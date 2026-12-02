@@ -1,0 +1,213 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <meta name="theme-color" content="#3b82f6">
+  <title>Petualangan Pintar</title>
+  <link rel="manifest" href="manifest.json">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <canvas id="confetti-canvas"></canvas>
+
+  <div class="app-container">
+
+    <!-- LAYAR 1: MENU UTAMA -->
+    <section id="menu-screen" class="screen active">
+      <!-- Bilah Atas: Skor Kiri & Pengaturan Kanan -->
+      <header class="menu-top-bar">
+        <div class="badge star-badge big-star">⭐ <span id="menu-stars">0</span></div>
+        <button class="icon-btn settings-btn" id="btn-settings" aria-label="Pengaturan">⚙️</button>
+      </header>
+
+      <!-- Judul Besar + Maskot Sapaan -->
+      <div class="hero-banner" id="btn-mascot-greet" title="Ketuk untuk sapaan">
+        <h1 class="app-title">Petualangan Pintar</h1>
+        <div class="hero-greeting-row">
+          <span class="hero-mascot" id="mascot-main">🐼</span>
+          <p class="greeting-bubble" id="greeting-bubble">Halo! Ayo main sambil belajar!</p>
+        </div>
+      </div>
+
+      <!-- Bilah Telur Kejutan & Buku Stiker -->
+      <div class="reward-bar">
+        <button class="egg-banner-btn" id="btn-egg-banner">
+          <span class="egg-icon" id="egg-banner-icon">🥚</span>
+          <div class="egg-info">
+            <strong id="egg-banner-title">Telur Kejutan</strong>
+            <div class="egg-progress-track">
+              <div class="egg-progress-fill" id="egg-progress-fill"></div>
+            </div>
+            <small id="egg-banner-sub">Kumpulkan 5 bintang untuk buka telur</small>
+          </div>
+        </button>
+        <button class="sticker-book-btn" id="btn-open-stickers" aria-label="Buku Stiker">
+          <span>📖</span>
+          <small id="sticker-mini-count">0/24</small>
+        </button>
+      </div>
+
+      <!-- Grid 4 Menu Game -->
+      <div class="menu-grid">
+        <button class="menu-card card-kata" data-game="kata">
+          <span class="menu-icon">🧩</span>
+          <strong class="menu-name">Susun Kata</strong>
+          <span class="menu-desc">Rangkai suku kata</span>
+          <span class="menu-lvl" id="menu-lvl-kata">Level 1</span>
+        </button>
+
+        <button class="menu-card card-angka" data-game="angka">
+          <span class="menu-icon">⚖️</span>
+          <strong class="menu-name">Timbangan Angka</strong>
+          <span class="menu-desc">Seimbangkan hitungan</span>
+          <span class="menu-lvl" id="menu-lvl-angka">Level 1</span>
+        </button>
+
+        <button class="menu-card card-bayangan" data-game="bayangan">
+          <span class="menu-icon">👤</span>
+          <strong class="menu-name">Tebak Bayangan</strong>
+          <span class="menu-desc">Cocokkan bentuknya</span>
+          <span class="menu-lvl" id="menu-lvl-bayangan">Level 1</span>
+        </button>
+
+        <div class="menu-card card-soon">
+          <span class="menu-icon">🎁</span>
+          <strong class="menu-name">Game Ke-4</strong>
+          <span class="menu-desc">Tantangan baru</span>
+          <span class="menu-lvl">Segera Hadir</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- LAYAR 2: AREA BERMAIN -->
+    <section id="game-screen" class="screen">
+      <header class="top-bar">
+        <button class="icon-btn home-btn" id="btn-home" aria-label="Menu Utama">🏠</button>
+        <div class="badge level-badge" id="level-display" title="Ketuk untuk ganti level">Level 1</div>
+        <div class="streak-dots" id="streak-display">
+          <span class="dot"></span>
+          <span class="dot"></span>
+          <span class="dot"></span>
+          <span class="dot"></span>
+          <span class="dot"></span>
+        </div>
+        <div class="badge star-badge">⭐ <span id="star-display">0</span></div>
+      </header>
+
+      <!-- Maskot Ekspresif & Pesan Umpan Balik -->
+      <div class="mascot-status-bar">
+        <span class="game-mascot" id="game-mascot">🐼</span>
+        <div class="feedback-msg" id="feedback-msg">Ayo selesaikan tantangannya!</div>
+      </div>
+
+      <!-- GAME 1: SUSUN KATA -->
+      <div id="view-kata" class="game-view">
+        <button class="mini-pill-btn" id="btn-toggle-blind">🙈 Mode Tebak Suara</button>
+        <button class="picture-card" id="kata-picture-btn" aria-label="Dengarkan kata">
+          <span id="kata-emoji">⚽</span>
+          <small class="hint-text">🔊 Ketuk untuk suara</small>
+        </button>
+        <div class="slots-container" id="kata-slots"></div>
+        <div class="options-container" id="kata-options"></div>
+      </div>
+
+      <!-- GAME 2: TIMBANGAN ANGKA -->
+      <div id="view-angka" class="game-view">
+        <p class="game-prompt" id="angka-prompt">Seimbangkan timbangannya!</p>
+        <div class="scale-wrapper">
+          <div class="scale-beam tilt-left" id="scale-beam">
+            <div class="scale-pan left-pan">
+              <div class="pan-formula">
+                <span id="angka-left-num">3</span> + <span class="target-box" id="angka-slot">?</span>
+              </div>
+            </div>
+            <div class="scale-pan right-pan">
+              <div class="pan-formula">
+                <strong id="angka-right-num">7</strong>
+              </div>
+            </div>
+          </div>
+          <div class="scale-base">▲</div>
+        </div>
+        <div class="number-options" id="angka-options"></div>
+      </div>
+
+      <!-- GAME 3: TEBAK BAYANGAN -->
+      <div id="view-bayangan" class="game-view">
+        <p class="game-prompt" id="bayangan-prompt">Bayangan siapa ini?</p>
+        <button class="shadow-card" id="bayangan-card" aria-label="Kartu Bayangan">
+          <span class="shadow-emoji" id="bayangan-emoji">🐘</span>
+        </button>
+        <div class="shadow-options" id="bayangan-options"></div>
+      </div>
+    </section>
+
+  </div>
+
+  <!-- MODAL 1: PENGATURAN -->
+  <div class="modal-backdrop" id="modal-settings">
+    <div class="modal-box">
+      <div class="modal-header">
+        <h2>⚙️ Pengaturan</h2>
+        <button class="close-modal-btn" id="btn-close-settings">✕</button>
+      </div>
+
+      <div class="setting-group">
+        <label for="input-child-name">Nama Panggilan Anak:</label>
+        <input type="text" id="input-child-name" maxlength="18" placeholder="Contoh: Kenzo / Aisyah">
+      </div>
+
+      <div class="setting-row">
+        <span>🎵 Musik Latar</span>
+        <label class="switch">
+          <input type="checkbox" id="toggle-music">
+          <span class="slider"></span>
+        </label>
+      </div>
+
+      <div class="setting-row">
+        <span>🔊 Suara Pemandu & Efek</span>
+        <label class="switch">
+          <input type="checkbox" id="toggle-sound">
+          <span class="slider"></span>
+        </label>
+      </div>
+
+      <button class="primary-modal-btn" id="btn-save-settings">Simpan Pengaturan</button>
+    </div>
+  </div>
+
+  <!-- MODAL 2: BUKU STIKER -->
+  <div class="modal-backdrop" id="modal-stickers">
+    <div class="modal-box modal-tall">
+      <div class="modal-header">
+        <h2>📖 Buku Stiker (<span id="sticker-count-label">0/24</span>)</h2>
+        <button class="close-modal-btn" id="btn-close-stickers">✕</button>
+      </div>
+      <p class="modal-sub">Setiap 5 bintang membuka 1 telur stiker baru!</p>
+      <div class="sticker-grid" id="sticker-grid"></div>
+    </div>
+  </div>
+
+  <!-- MODAL 3: TELUR KEJUTAN -->
+  <div class="modal-backdrop" id="modal-egg">
+    <div class="modal-box center-box">
+      <h2 id="egg-stage-title">Telur Kejutan!</h2>
+      <button class="egg-stage-btn" id="egg-stage-emoji">🥚</button>
+      <p class="egg-stage-desc" id="egg-stage-desc">Ketuk telurnya untuk memecahkan!</p>
+      <button class="primary-modal-btn hidden" id="btn-egg-action">Simpan ke Buku Stiker</button>
+    </div>
+  </div>
+
+  <!-- Memuat Bank Materi + Mesin Utama -->
+  <script src="data-kata.js"></script>
+  <script src="data-bayangan.js"></script>
+  <script src="app.js"></script>
+  <script>
+    if ("serviceWorker" in navigator) {
+      navigator.serviceWorker.register("./sw.js").catch(() => {});
+    }
+  </script>
+</body>
+</html>
