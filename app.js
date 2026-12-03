@@ -162,7 +162,7 @@ function renderConfetti() {
   }
 }
 
-// --- SISTEM AUDIO, MUSIK LATAR HARVEST MOON & KAMUS FONETIK ---
+// --- SISTEM AUDIO, MUSIK LATAR HARVEST MOON & SUARA ---
 const AudioContextClass = window.AudioContext || window.webkitAudioContext;
 const audioCtx = new AudioContextClass();
 const bgmAudio = document.getElementById("bgm-audio");
@@ -276,12 +276,19 @@ function playTone(freq, type = "sine", duration = 0.14) {
   const gain = audioCtx.createGain();
   osc.type = type;
   osc.frequency.setValueAtTime(freq, now);
-  gain.gain.setValueAtTime(0.15, now);
+  gain.gain.setValueAtTime(0.16, now);
   gain.gain.exponentialRampToValueAtTime(0.001, now + duration);
   osc.connect(gain);
   gain.connect(audioCtx.destination);
   osc.start(now);
   osc.stop(now + duration);
+}
+
+// Bunyi "ting" jernih dengan nada naik tiap urutan slot
+function playSlotTingSound(slotIndex = 0) {
+  const tingNotes = [587.33, 659.25, 783.99, 880.00];
+  const freq = tingNotes[slotIndex % tingNotes.length];
+  playTone(freq, "sine", 0.16);
 }
 
 function playWinSound() {
@@ -310,52 +317,15 @@ if ("speechSynthesis" in window) {
   window.speechSynthesis.onvoiceschanged = loadVoices;
 }
 
-// Kamus Ejaan Fonetik (Membedakan e pepet vs e taling & akhiran vokal)
-const PHONETIC_SYLLABLE_MAP = {
-  // E pepet (seperti 'kelapa', 'perahu')
-  ke: "keuh",
-  pe: "peuh",
-  me: "meuh",
-  re: "reuh",
-  se: "seuh",
-  te: "teuh",
-  be: "beuh",
-  ce: "ceuh",
-  je: "jeuh",
-  le: "leuh",
-  per: "peur",
-  mer: "meur",
-  ber: "beur",
-  ter: "teur",
-  ser: "seur",
-  ker: "keur",
+function speakText(text, isSingleChar = false) {
+  if (!state.soundOn || document.hidden || !("speechSynthesis" in window)) return;
+  if (window.speechSynthesis.speaking || window.speechSynthesis.pending) {
+    window.speechSynthesis.cancel();
+  }
+  window.speechSynthesis.resume();
 
-  // E taling (seperti 'raket', 'bebek', 'kakek')
-  ket: "kèt",
-  kek: "kèk",
-  nek: "nèk",
-  bek: "bèk",
-  pet: "pèt",
-  jeng: "jèng",
-  ne: "nè",
-  de: "dè",
-  he: "hè",
-
-  // Akhiran yang sering dibaca ala Inggris
-  war: "waar",
-  pan: "paan",
-  ban: "baan",
-  can: "caan",
-  man: "maan",
-  tan: "taan",
-  bus: "boos",
-  car: "kaar"
-};
-
-function toPhoneticSpeech(text, isSyllable) {
-  const clean = text.trim().toLowerCase();
-  if (!isSyllable) return clean;
-  if (clean.length === 1) {
+  let spokenForm = text.trim().toLowerCase();
+  if (isSingleChar && spokenForm.length === 1) {
     const letterSounds = {
       a: "aa", b: "bé", c: "cé", d: "dé", e: "é",
       f: "éf", g: "gé", h: "ha", i: "ii", j: "jé",
@@ -363,24 +333,14 @@ function toPhoneticSpeech(text, isSyllable) {
       p: "pé", q: "ki", r: "ér", s: "és", t: "té",
       u: "uu", v: "fé", w: "wé", x: "éks", y: "yé", z: "zét"
     };
-    return letterSounds[clean] || clean;
+    spokenForm = letterSounds[spokenForm] || spokenForm;
   }
-  return PHONETIC_SYLLABLE_MAP[clean] || clean;
-}
 
-function speakText(text, isSyllable = false) {
-  if (!state.soundOn || document.hidden || !("speechSynthesis" in window)) return;
-  if (window.speechSynthesis.speaking || window.speechSynthesis.pending) {
-    window.speechSynthesis.cancel();
-  }
-  window.speechSynthesis.resume();
-
-  const spokenForm = toPhoneticSpeech(text, isSyllable);
   const utterance = new SpeechSynthesisUtterance(spokenForm);
   utterance.lang = "id-ID";
   if (preferredVoice) utterance.voice = preferredVoice;
   utterance.pitch = 1.16;
-  utterance.rate = isSyllable ? 0.96 : 0.95;
+  utterance.rate = 0.95;
 
   window.speechSynthesis.speak(utterance);
 }
@@ -893,7 +853,7 @@ function renderMissingLetterBoard(choices) {
     btn.textContent = letter;
     btn.onclick = () => {
       if (isLocked) return;
-      playTone(460, "sine", 0.08);
+      playSlotTingSound(0);
       speakText(letter, true);
       checkMissingLetterAnswer(letter, btn, choices);
     };
@@ -951,8 +911,8 @@ function renderKataBoard() {
       const emptyPos = kataSelected.indexOf(null);
       if (emptyPos === -1) return;
 
-      playTone(440, "sine", 0.08);
-      speakText(syllable, true);
+      // Bunyi "ting" jernih setiap kali suku kata terpasang di kotak
+      playSlotTingSound(emptyPos);
       kataSelected[emptyPos] = idx;
       renderKataBoard();
 
@@ -1095,7 +1055,7 @@ function renderMathVisuals() {
       btn.dataset.counted = "1";
       mathTapCounter += 1;
       playTone(440 + mathTapCounter * 30, "sine", 0.08);
-      speakText(String(mathTapCounter), true);
+      speakText(String(mathTapCounter));
 
       const badge = document.createElement("span");
       badge.className = "count-bubble";
