@@ -1,4 +1,4 @@
-const CACHE_NAME = "petualangan-pintar-cache-v2";
+const CACHE_NAME = "petualangan-pintar-cache-v4";
 const ASSETS = [
   "./",
   "./index.html",

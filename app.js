@@ -182,7 +182,7 @@ const BGM_NOTES = [
 ];
 
 function playFallbackNote() {
-  if (!state.musicOn || audioCtx.state !== "running") return;
+  if (!state.musicOn || document.hidden || audioCtx.state !== "running") return;
   const freq = BGM_NOTES[bgmStep % BGM_NOTES.length];
   bgmStep += 1;
   const isSpeaking = "speechSynthesis" in window && window.speechSynthesis.speaking;
@@ -215,7 +215,7 @@ function stopFallbackBgm() {
 }
 
 function startBgm() {
-  if (!state.musicOn) return;
+  if (!state.musicOn || document.hidden) return;
   if (usingMp3Bgm && bgmAudio) {
     bgmAudio.volume = BGM_NORMAL_VOL;
     bgmAudio.play().catch(() => {
@@ -234,6 +234,32 @@ function stopBgm() {
   stopFallbackBgm();
 }
 
+// Hentikan audio otomatis saat aplikasi di-minimize / layar HP mati, lalu lanjut saat dibuka lagi
+function handleAppVisibilityChange() {
+  if (document.hidden) {
+    stopBgm();
+    if ("speechSynthesis" in window) {
+      window.speechSynthesis.cancel();
+    }
+  } else if (curtainOpened && state.musicOn) {
+    if (audioCtx.state === "suspended") {
+      audioCtx.resume().catch(() => {});
+    }
+    startBgm();
+  }
+}
+
+document.addEventListener("visibilitychange", handleAppVisibilityChange);
+window.addEventListener("pagehide", () => {
+  stopBgm();
+  if ("speechSynthesis" in window) window.speechSynthesis.cancel();
+});
+window.addEventListener("pageshow", () => {
+  if (!document.hidden && curtainOpened && state.musicOn) {
+    startBgm();
+  }
+});
+
 // Mengecilkan musik latar otomatis saat TTS sedang berbicara
 setInterval(() => {
   if (!bgmAudio || bgmAudio.paused) return;
@@ -243,7 +269,7 @@ setInterval(() => {
 }, 180);
 
 function playTone(freq, type = "sine", duration = 0.14) {
-  if (!state.soundOn) return;
+  if (!state.soundOn || document.hidden) return;
   if (audioCtx.state === "suspended") audioCtx.resume();
   const now = audioCtx.currentTime;
   const osc = audioCtx.createOscillator();
@@ -284,8 +310,9 @@ if ("speechSynthesis" in window) {
   window.speechSynthesis.onvoiceschanged = loadVoices;
 }
 
-// Kamus Ejaan Fonetik agar mesin suara HP membaca suku kata pepet & akhiran dengan pas
+// Kamus Ejaan Fonetik (Membedakan e pepet vs e taling & akhiran vokal)
 const PHONETIC_SYLLABLE_MAP = {
+  // E pepet (seperti 'kelapa', 'perahu')
   ke: "keuh",
   pe: "peuh",
   me: "meuh",
@@ -296,13 +323,26 @@ const PHONETIC_SYLLABLE_MAP = {
   ce: "ceuh",
   je: "jeuh",
   le: "leuh",
-  war: "waar",
   per: "peur",
   mer: "meur",
   ber: "beur",
   ter: "teur",
   ser: "seur",
   ker: "keur",
+
+  // E taling (seperti 'raket', 'bebek', 'kakek')
+  ket: "kèt",
+  kek: "kèk",
+  nek: "nèk",
+  bek: "bèk",
+  pet: "pèt",
+  jeng: "jèng",
+  ne: "nè",
+  de: "dè",
+  he: "hè",
+
+  // Akhiran yang sering dibaca ala Inggris
+  war: "waar",
   pan: "paan",
   ban: "baan",
   can: "caan",
@@ -329,7 +369,7 @@ function toPhoneticSpeech(text, isSyllable) {
 }
 
 function speakText(text, isSyllable = false) {
-  if (!state.soundOn || !("speechSynthesis" in window)) return;
+  if (!state.soundOn || document.hidden || !("speechSynthesis" in window)) return;
   if (window.speechSynthesis.speaking || window.speechSynthesis.pending) {
     window.speechSynthesis.cancel();
   }
@@ -977,32 +1017,29 @@ function loadAngkaQuestion() {
   let a, b, op, ans, key;
   do {
     if (lvl === 1) {
-      // Penjumlahan kecil (total maks 6)
       op = "+";
       a = Math.floor(Math.random() * 4) + 1;
       b = Math.floor(Math.random() * 3) + 1;
       ans = a + b;
     } else if (lvl === 2) {
-      // Campuran Penjumlahan (maks 10) & Pengurangan Sederhana (maks 7)
       op = Math.random() < 0.65 ? "+" : "-";
       if (op === "+") {
         a = Math.floor(Math.random() * 5) + 2;
         b = Math.floor(Math.random() * 4) + 1;
         ans = a + b;
       } else {
-        a = Math.floor(Math.random() * 4) + 4; // 4..7
+        a = Math.floor(Math.random() * 4) + 4;
         b = Math.floor(Math.random() * (a - 1)) + 1;
         ans = a - b;
       }
     } else {
-      // Level 3: Campuran Penjumlahan (maks 15) & Pengurangan (maks 10)
       op = Math.random() < 0.5 ? "+" : "-";
       if (op === "+") {
         a = Math.floor(Math.random() * 7) + 4;
         b = Math.floor(Math.random() * 6) + 2;
         ans = a + b;
       } else {
-        a = Math.floor(Math.random() * 5) + 6; // 6..10
+        a = Math.floor(Math.random() * 5) + 6;
         b = Math.floor(Math.random() * (a - 2)) + 1;
         ans = a - b;
       }
