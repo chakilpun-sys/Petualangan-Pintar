@@ -28,6 +28,110 @@ body {
   z-index: 999;
 }
 
+/* --- TIRAI PEMBUKA --- */
+.curtain-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 800;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  overflow: hidden;
+}
+
+.curtain-overlay.opened {
+  pointer-events: none;
+}
+
+.curtain-panel {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 52%;
+  background: linear-gradient(180deg, #ef4444 0%, #b91c1c 100%);
+  box-shadow: inset 0 0 40px rgba(0, 0, 0, 0.25);
+  transition: transform 0.85s cubic-bezier(0.77, 0, 0.175, 1);
+  z-index: 1;
+}
+
+.curtain-left {
+  left: 0;
+  border-right: 6px solid #facc15;
+}
+
+.curtain-right {
+  right: 0;
+  border-left: 6px solid #facc15;
+}
+
+.curtain-overlay.opened .curtain-left {
+  transform: translateX(-105%);
+}
+
+.curtain-overlay.opened .curtain-right {
+  transform: translateX(105%);
+}
+
+.curtain-content {
+  position: relative;
+  z-index: 2;
+  background: #ffffff;
+  border: 5px solid #facc15;
+  border-radius: 32px;
+  padding: 28px 24px;
+  width: 86%;
+  max-width: 360px;
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  box-shadow: 0 18px 40px rgba(0, 0, 0, 0.35);
+  transition: opacity 0.35s ease, transform 0.35s ease;
+}
+
+.curtain-overlay.opened .curtain-content {
+  opacity: 0;
+  transform: scale(0.85);
+}
+
+.curtain-mascot {
+  font-size: 4.5rem;
+  line-height: 1;
+  animation: gentleBounce 1.6s infinite ease-in-out;
+}
+
+.curtain-title {
+  font-size: 1.75rem;
+  font-weight: 900;
+  color: #0f172a;
+}
+
+.curtain-sub {
+  font-size: 0.92rem;
+  font-weight: 700;
+  color: #475569;
+}
+
+.curtain-start-btn {
+  margin-top: 6px;
+  width: 100%;
+  padding: 16px 20px;
+  border: none;
+  border-radius: 20px;
+  background: #22c55e;
+  color: #ffffff;
+  font-size: 1.25rem;
+  font-weight: 900;
+  box-shadow: 0 6px 0 #15803d;
+  cursor: pointer;
+}
+
+.curtain-start-btn:active {
+  transform: translateY(4px);
+  box-shadow: 0 2px 0 #15803d;
+}
+
 /* Wadah Layar Penuh di HP */
 .app-container {
   width: 100%;
@@ -253,7 +357,7 @@ body {
 
 .card-kata { background: #ffedd5; box-shadow: 0 6px 0 #fdba74; }
 .card-angka { background: #dbeafe; box-shadow: 0 6px 0 #93c5fd; }
-.card-bayangan { background: #f3e8ff; box-shadow: 0 6px 0 #d8b4fe; }
+.card-kategori { background: #dcfce7; box-shadow: 0 6px 0 #86efac; }
 .card-soon {
   background: #f1f5f9;
   box-shadow: 0 6px 0 #cbd5e1;
@@ -404,13 +508,13 @@ body {
 }
 
 .game-prompt {
-  font-size: 1.15rem;
+  font-size: 1.12rem;
   font-weight: 900;
   color: #334155;
   text-align: center;
 }
 
-/* --- GAME 1: SUSUN KATA --- */
+/* --- GAME 1: SUSUN KATA & HURUF HILANG --- */
 .mini-pill-btn {
   border: 2px solid #e2e8f0;
   background: #f8fafc;
@@ -429,8 +533,8 @@ body {
 }
 
 .picture-card {
-  width: 176px;
-  height: 176px;
+  width: 170px;
+  height: 170px;
   background: #f8fafc;
   border: 4px solid #bae6fd;
   border-radius: 28px;
@@ -447,13 +551,13 @@ body {
 }
 
 #kata-emoji {
-  font-size: 5.4rem;
+  font-size: 5.2rem;
   line-height: 1.1;
 }
 
 .hint-text {
-  margin-top: 8px;
-  font-size: 0.78rem;
+  margin-top: 6px;
+  font-size: 0.76rem;
   color: #64748b;
   font-weight: 700;
 }
@@ -462,23 +566,37 @@ body {
   display: flex;
   flex-wrap: wrap;
   justify-content: center;
-  gap: 10px;
-  min-height: 64px;
+  gap: 8px;
+  min-height: 62px;
 }
 
 .slot {
-  min-width: 68px;
-  height: 62px;
-  padding: 0 14px;
+  min-width: 66px;
+  height: 60px;
+  padding: 0 12px;
   border-radius: 16px;
   border: 3px dashed #94a3b8;
   background: #f1f5f9;
-  font-size: 1.5rem;
+  font-size: 1.45rem;
   font-weight: 900;
   display: flex;
   justify-content: center;
   align-items: center;
   cursor: pointer;
+}
+
+.slot.letter-slot {
+  min-width: 44px;
+  height: 54px;
+  padding: 0 6px;
+  font-size: 1.5rem;
+}
+
+.slot.letter-slot.fixed-letter {
+  border: 2px solid #cbd5e1;
+  background: #ffffff;
+  color: #0f172a;
+  cursor: default;
 }
 
 .slot.filled {
@@ -510,8 +628,8 @@ body {
 }
 
 .syllable-btn {
-  min-width: 76px;
-  height: 62px;
+  min-width: 74px;
+  height: 60px;
   padding: 0 18px;
   border: none;
   border-radius: 18px;
@@ -535,47 +653,105 @@ body {
   box-shadow: none;
 }
 
-/* --- GAME 2: TIMBANGAN ANGKA --- */
-.scale-wrapper {
+/* --- GAME 2: HITUNG CERIA --- */
+.math-visual-card {
   width: 100%;
+  background: #eff6ff;
+  border: 3px solid #bfdbfe;
+  border-radius: 26px;
+  padding: 16px 12px;
   display: flex;
   flex-direction: column;
   align-items: center;
-}
-
-.scale-beam {
-  width: 100%;
-  display: grid;
-  grid-template-columns: 1fr 1fr;
   gap: 12px;
-  padding-bottom: 12px;
-  border-bottom: 7px solid #475569;
-  border-radius: 4px;
-  transition: transform 0.4s ease;
 }
 
-.scale-beam.tilt-left { transform: rotate(-4deg); }
-.scale-beam.tilt-right { transform: rotate(4deg); }
-.scale-beam.balanced { transform: rotate(0deg); border-color: #16a34a; }
+.math-objects-area {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: center;
+  gap: 8px;
+  min-height: 76px;
+}
 
-.scale-pan {
-  background: #f8fafc;
-  border: 3px solid #cbd5e1;
-  border-radius: 20px;
-  padding: 24px 8px;
-  min-height: 128px;
+.math-group-box {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 6px;
+  background: #ffffff;
+  border: 2px solid #dbeafe;
+  border-radius: 16px;
+  padding: 8px 10px;
+}
+
+.math-op-badge {
+  font-size: 1.6rem;
+  font-weight: 900;
+  color: #2563eb;
+  padding: 0 4px;
+}
+
+.count-item-btn {
+  position: relative;
+  border: none;
+  background: none;
+  font-size: 2.15rem;
+  line-height: 1.1;
+  cursor: pointer;
+  transition: transform 0.15s;
+}
+
+.count-item-btn:active {
+  transform: scale(1.2);
+}
+
+.count-item-btn.crossed {
+  opacity: 0.35;
+  filter: grayscale(1);
+}
+
+.count-item-btn.crossed::after {
+  content: "✕";
+  position: absolute;
+  inset: 0;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  color: #ef4444;
+  font-size: 1.9rem;
+  font-weight: 900;
+}
+
+.count-bubble {
+  position: absolute;
+  top: -6px;
+  right: -6px;
+  background: #22c55e;
+  color: #ffffff;
+  font-size: 0.7rem;
+  font-weight: 900;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
   display: flex;
   justify-content: center;
   align-items: center;
 }
 
-.pan-formula {
-  font-size: 2.4rem;
-  font-weight: 900;
-  color: #0f172a;
+.math-equation-row {
   display: flex;
   align-items: center;
-  gap: 8px;
+  justify-content: center;
+  gap: 10px;
+  font-size: 2.3rem;
+  font-weight: 900;
+  color: #0f172a;
+}
+
+.math-op {
+  color: #2563eb;
 }
 
 .target-box {
@@ -583,11 +759,11 @@ body {
   justify-content: center;
   align-items: center;
   min-width: 58px;
-  height: 58px;
+  height: 56px;
   padding: 0 10px;
   border-radius: 16px;
   border: 3px dashed #3b82f6;
-  background: #eff6ff;
+  background: #ffffff;
   color: #1d4ed8;
 }
 
@@ -595,12 +771,6 @@ body {
   border: 3px solid #16a34a;
   background: #bbf7d0;
   color: #15803d;
-}
-
-.scale-base {
-  font-size: 2.5rem;
-  line-height: 0.9;
-  color: #475569;
 }
 
 .number-options {
@@ -633,75 +803,98 @@ body {
   animation: shake 0.4s;
 }
 
-/* --- GAME 3: TEBAK BAYANGAN --- */
-.shadow-card {
-  width: 196px;
-  height: 196px;
-  background: radial-gradient(circle, #ffffff 30%, #e2e8f0 100%);
-  border: 4px solid #c084fc;
-  border-radius: 30px;
-  display: flex;
-  justify-content: center;
-  align-items: center;
-  cursor: pointer;
-  transition: transform 0.2s, border-color 0.3s;
-}
-
-.shadow-card:active {
-  transform: scale(0.95);
-}
-
-.shadow-card.revealed-card {
-  border-color: #16a34a;
-  background: #f0fdf4;
-}
-
-.shadow-emoji {
-  font-size: 6.2rem;
-  line-height: 1.1;
-  filter: brightness(0);
-  transition: filter 0.4s ease, transform 0.4s ease;
-}
-
-.shadow-emoji.revealed {
-  filter: brightness(1);
-}
-
-.shadow-options {
-  display: grid;
-  grid-template-columns: repeat(2, 1fr);
-  gap: 12px;
+/* --- GAME 3: TANGKAP KATEGORI --- */
+.mission-banner {
   width: 100%;
-}
-
-.shadow-opt-btn {
-  height: 88px;
-  border: 3px solid #e9d5ff;
+  background: #f0fdf4;
+  border: 3px solid #86efac;
   border-radius: 22px;
-  background: #faf5ff;
-  font-size: 3.2rem;
+  padding: 12px 14px;
   display: flex;
-  justify-content: center;
+  flex-direction: column;
   align-items: center;
-  box-shadow: 0 5px 0 #d8b4fe;
+  gap: 4px;
   cursor: pointer;
 }
 
-.shadow-opt-btn:active {
-  transform: translateY(4px);
-  box-shadow: 0 1px 0 #d8b4fe;
+.mission-banner:active {
+  transform: scale(0.98);
 }
 
-.shadow-opt-btn.correct {
+.mission-badge {
+  background: #16a34a;
+  color: #ffffff;
+  font-size: 0.82rem;
+  font-weight: 900;
+  padding: 3px 12px;
+  border-radius: 99px;
+}
+
+.mission-title {
+  font-size: 1.15rem;
+  font-weight: 900;
+  color: #14532d;
+  text-align: center;
+}
+
+.mission-sub {
+  font-size: 0.74rem;
+  font-weight: 700;
+  color: #15803d;
+}
+
+.sorting-board {
+  width: 100%;
+  flex: 1;
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 10px;
+  align-content: center;
+}
+
+.sort-item-btn {
+  aspect-ratio: 1 / 1;
+  border: 3px solid #e2e8f0;
+  border-radius: 22px;
+  background: #ffffff;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  gap: 4px;
+  box-shadow: 0 5px 0 #cbd5e1;
+  cursor: pointer;
+  transition: transform 0.15s, opacity 0.25s;
+}
+
+.sort-item-btn:active {
+  transform: translateY(4px);
+  box-shadow: 0 1px 0 #cbd5e1;
+}
+
+.sort-item-btn span {
+  font-size: 3rem;
+  line-height: 1.1;
+}
+
+.sort-item-btn small {
+  font-size: 0.72rem;
+  font-weight: 800;
+  color: #475569;
+}
+
+.sort-item-btn.caught {
   background: #bbf7d0;
   border-color: #16a34a;
-  box-shadow: 0 5px 0 #15803d;
+  box-shadow: 0 4px 0 #15803d;
+  transform: scale(0.92);
+  pointer-events: none;
 }
 
-.shadow-opt-btn.wrong {
+.sort-item-btn.wrong {
   background: #fee2e2;
   border-color: #ef4444;
-  box-shadow: 0 5px 0 #b91c1c;
+  box-shadow: 0 4px 0 #b91c1c;
   animation: shake 0.4s;
 }
 
@@ -812,7 +1005,6 @@ body {
   border-radius: 14px;
 }
 
-/* Toggle Switch */
 .switch {
   position: relative;
   display: inline-block;
@@ -877,7 +1069,6 @@ input:checked + .slider:before {
   display: none;
 }
 
-/* Grid Buku Stiker */
 .sticker-grid {
   overflow-y: auto;
   display: grid;
@@ -920,7 +1111,6 @@ input:checked + .slider:before {
   text-align: center;
 }
 
-/* Animasi Telur Kejutan */
 .egg-stage-btn {
   border: none;
   background: none;
@@ -940,7 +1130,6 @@ input:checked + .slider:before {
   color: #475569;
 }
 
-/* --- KEYFRAMES --- */
 @keyframes shake {
   0%, 100% { transform: translateX(0); }
   25% { transform: translateX(-6px); }

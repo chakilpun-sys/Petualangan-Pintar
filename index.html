@@ -6,22 +6,34 @@
   <meta name="theme-color" content="#3b82f6">
   <title>Petualangan Pintar</title>
   <link rel="manifest" href="manifest.json">
+  <link rel="apple-touch-icon" sizes="180x180" href="icon.png">
+  <link rel="icon" type="image/png" href="icon.png">
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
   <canvas id="confetti-canvas"></canvas>
 
+  <!-- TIRAI PEMBUKA (Memastikan Audio & Musik Latar Langsung Aktif Saat Diketuk) -->
+  <div id="curtain-overlay" class="curtain-overlay">
+    <div class="curtain-panel curtain-left"></div>
+    <div class="curtain-panel curtain-right"></div>
+    <div class="curtain-content" id="curtain-content">
+      <div class="curtain-mascot">🐼</div>
+      <h1 class="curtain-title">Petualangan Pintar</h1>
+      <p class="curtain-sub">Belajar sambil bermain dengan seru!</p>
+      <button class="curtain-start-btn" id="btn-open-curtain">▶ Mulai Bermain!</button>
+    </div>
+  </div>
+
   <div class="app-container">
 
     <!-- LAYAR 1: MENU UTAMA -->
     <section id="menu-screen" class="screen active">
-      <!-- Bilah Atas: Skor Kiri & Pengaturan Kanan -->
       <header class="menu-top-bar">
         <div class="badge star-badge big-star">⭐ <span id="menu-stars">0</span></div>
         <button class="icon-btn settings-btn" id="btn-settings" aria-label="Pengaturan">⚙️</button>
       </header>
 
-      <!-- Judul Besar + Maskot Sapaan -->
       <div class="hero-banner" id="btn-mascot-greet" title="Ketuk untuk sapaan">
         <h1 class="app-title">Petualangan Pintar</h1>
         <div class="hero-greeting-row">
@@ -30,7 +42,6 @@
         </div>
       </div>
 
-      <!-- Bilah Telur Kejutan & Buku Stiker -->
       <div class="reward-bar">
         <button class="egg-banner-btn" id="btn-egg-banner">
           <span class="egg-icon" id="egg-banner-icon">🥚</span>
@@ -48,27 +59,26 @@
         </button>
       </div>
 
-      <!-- Grid 4 Menu Game -->
       <div class="menu-grid">
         <button class="menu-card card-kata" data-game="kata">
           <span class="menu-icon">🧩</span>
           <strong class="menu-name">Susun Kata</strong>
-          <span class="menu-desc">Rangkai suku kata</span>
+          <span class="menu-desc">Suku kata & huruf</span>
           <span class="menu-lvl" id="menu-lvl-kata">Level 1</span>
         </button>
 
         <button class="menu-card card-angka" data-game="angka">
-          <span class="menu-icon">⚖️</span>
-          <strong class="menu-name">Timbangan Angka</strong>
-          <span class="menu-desc">Seimbangkan hitungan</span>
+          <span class="menu-icon">🧮</span>
+          <strong class="menu-name">Hitung Ceria</strong>
+          <span class="menu-desc">Tambah & kurang</span>
           <span class="menu-lvl" id="menu-lvl-angka">Level 1</span>
         </button>
 
-        <button class="menu-card card-bayangan" data-game="bayangan">
-          <span class="menu-icon">👤</span>
-          <strong class="menu-name">Tebak Bayangan</strong>
-          <span class="menu-desc">Cocokkan bentuknya</span>
-          <span class="menu-lvl" id="menu-lvl-bayangan">Level 1</span>
+        <button class="menu-card card-kategori" data-game="kategori">
+          <span class="menu-icon">🧺</span>
+          <strong class="menu-name">Tangkap Benda</strong>
+          <span class="menu-desc">Kumpulkan kategori</span>
+          <span class="menu-lvl" id="menu-lvl-kategori">Level 1</span>
         </button>
 
         <div class="menu-card card-soon">
@@ -95,13 +105,12 @@
         <div class="badge star-badge">⭐ <span id="star-display">0</span></div>
       </header>
 
-      <!-- Maskot Ekspresif & Pesan Umpan Balik -->
       <div class="mascot-status-bar">
         <span class="game-mascot" id="game-mascot">🐼</span>
         <div class="feedback-msg" id="feedback-msg">Ayo selesaikan tantangannya!</div>
       </div>
 
-      <!-- GAME 1: SUSUN KATA -->
+      <!-- GAME 1: SUSUN KATA & TEBAK HURUF HILANG -->
       <div id="view-kata" class="game-view">
         <button class="mini-pill-btn" id="btn-toggle-blind">🙈 Mode Tebak Suara</button>
         <button class="picture-card" id="kata-picture-btn" aria-label="Dengarkan kata">
@@ -112,34 +121,31 @@
         <div class="options-container" id="kata-options"></div>
       </div>
 
-      <!-- GAME 2: TIMBANGAN ANGKA -->
+      <!-- GAME 2: HITUNG CERIA (PENJUMLAHAN & PENGURANGAN VISUAL) -->
       <div id="view-angka" class="game-view">
-        <p class="game-prompt" id="angka-prompt">Seimbangkan timbangannya!</p>
-        <div class="scale-wrapper">
-          <div class="scale-beam tilt-left" id="scale-beam">
-            <div class="scale-pan left-pan">
-              <div class="pan-formula">
-                <span id="angka-left-num">3</span> + <span class="target-box" id="angka-slot">?</span>
-              </div>
-            </div>
-            <div class="scale-pan right-pan">
-              <div class="pan-formula">
-                <strong id="angka-right-num">7</strong>
-              </div>
-            </div>
+        <p class="game-prompt" id="angka-prompt">Hitung jumlah bendanya!</p>
+        <div class="math-visual-card">
+          <div class="math-objects-area" id="math-objects-area"></div>
+          <div class="math-equation-row">
+            <span id="math-num-a">3</span>
+            <span class="math-op" id="math-op">+</span>
+            <span id="math-num-b">2</span>
+            <span>=</span>
+            <span class="target-box" id="angka-slot">?</span>
           </div>
-          <div class="scale-base">▲</div>
+          <small class="hint-text">👆 Ketuk gambar untuk menghitung bersama</small>
         </div>
         <div class="number-options" id="angka-options"></div>
       </div>
 
-      <!-- GAME 3: TEBAK BAYANGAN -->
-      <div id="view-bayangan" class="game-view">
-        <p class="game-prompt" id="bayangan-prompt">Bayangan siapa ini?</p>
-        <button class="shadow-card" id="bayangan-card" aria-label="Kartu Bayangan">
-          <span class="shadow-emoji" id="bayangan-emoji">🐘</span>
-        </button>
-        <div class="shadow-options" id="bayangan-options"></div>
+      <!-- GAME 3: TANGKAP BENDA SESUAI KATEGORI -->
+      <div id="view-kategori" class="game-view">
+        <div class="mission-banner" id="kategori-mission-btn">
+          <span class="mission-badge" id="kategori-progress">0 / 3</span>
+          <strong class="mission-title" id="kategori-title">Kumpulkan semua HEWAN!</strong>
+          <small class="mission-sub">🔊 Ketuk misi untuk dengar lagi</small>
+        </div>
+        <div class="sorting-board" id="kategori-board"></div>
       </div>
     </section>
 
@@ -159,7 +165,7 @@
       </div>
 
       <div class="setting-row">
-        <span>🎵 Musik Latar</span>
+        <span>🎵 Musik Latar (Harvest Moon)</span>
         <label class="switch">
           <input type="checkbox" id="toggle-music">
           <span class="slider"></span>
@@ -200,9 +206,10 @@
     </div>
   </div>
 
-  <!-- Memuat Bank Materi + Mesin Utama -->
+  <!-- Audio Musik Latar Harvest Moon -->
+  <audio id="bgm-audio" src="bgm.mp3" loop preload="auto"></audio>
+
   <script src="data-kata.js"></script>
-  <script src="data-bayangan.js"></script>
   <script src="app.js"></script>
   <script>
     if ("serviceWorker" in navigator) {

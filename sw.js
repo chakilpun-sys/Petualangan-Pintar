@@ -1,11 +1,12 @@
-const CACHE_NAME = "petualangan-pintar-cache-v1";
+const CACHE_NAME = "petualangan-pintar-cache-v2";
 const ASSETS = [
   "./",
   "./index.html",
   "./style.css",
   "./app.js",
   "./data-kata.js",
-  "./data-bayangan.js",
+  "./bgm.mp3",
+  "./icon.png",
   "./manifest.json"
 ];
 

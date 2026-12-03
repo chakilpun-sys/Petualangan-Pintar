@@ -1,5 +1,5 @@
-const STORAGE_KEY = "petualangan_pintar_v3";
-const OLD_STORAGE_KEY = "petualangan_pintar_v2";
+const STORAGE_KEY = "petualangan_pintar_v4";
+const OLD_STORAGE_KEYS = ["petualangan_pintar_v3", "petualangan_pintar_v2"];
 const STARS_PER_EGG = 5;
 const STREAK_LEVEL_UP = 5;
 const FAIL_LEVEL_DOWN = 3;
@@ -31,27 +31,42 @@ const STICKER_POOL = [
   { id: "naga", icon: "🐉", nama: "Naga" }
 ];
 
-// Muat progres tersimpan
+// Muat & migrasi progres tersimpan tanpa kehilangan bintang & stiker lama
 let savedData = JSON.parse(localStorage.getItem(STORAGE_KEY));
 if (!savedData) {
-  const legacyData = JSON.parse(localStorage.getItem(OLD_STORAGE_KEY));
+  let legacy = null;
+  for (const oldKey of OLD_STORAGE_KEYS) {
+    const raw = localStorage.getItem(oldKey);
+    if (raw) {
+      legacy = JSON.parse(raw);
+      break;
+    }
+  }
   savedData = {
-    stars: legacyData ? legacyData.stars || 0 : 0,
-    levels: legacyData && legacyData.levels ? legacyData.levels : { kata: 1, angka: 1, bayangan: 1 },
-    streaks: legacyData && legacyData.streaks ? legacyData.streaks : { kata: 0, angka: 0, bayangan: 0 },
-    blindMode: legacyData ? !!legacyData.blindMode : false,
-    childName: "",
-    musicOn: true,
-    soundOn: true,
-    stickers: [],
-    openedEggs: 0
+    stars: legacy ? legacy.stars || 0 : 0,
+    levels: {
+      kata: legacy?.levels?.kata || 1,
+      angka: legacy?.levels?.angka || 1,
+      kategori: legacy?.levels?.kategori || 1
+    },
+    streaks: {
+      kata: legacy?.streaks?.kata || 0,
+      angka: legacy?.streaks?.angka || 0,
+      kategori: legacy?.streaks?.kategori || 0
+    },
+    blindMode: legacy ? !!legacy.blindMode : false,
+    childName: legacy ? legacy.childName || "" : "",
+    musicOn: legacy && legacy.musicOn !== undefined ? legacy.musicOn : true,
+    soundOn: legacy && legacy.soundOn !== undefined ? legacy.soundOn : true,
+    stickers: legacy && Array.isArray(legacy.stickers) ? legacy.stickers : [],
+    openedEggs: legacy ? legacy.openedEggs || 0 : 0
   };
 }
 
 let state = {
   stars: savedData.stars || 0,
-  levels: { kata: 1, angka: 1, bayangan: 1, ...(savedData.levels || {}) },
-  streaks: { kata: 0, angka: 0, bayangan: 0, ...(savedData.streaks || {}) },
+  levels: { kata: 1, angka: 1, kategori: 1, ...(savedData.levels || {}) },
+  streaks: { kata: 0, angka: 0, kategori: 0, ...(savedData.streaks || {}) },
   blindMode: !!savedData.blindMode,
   childName: savedData.childName || "",
   musicOn: savedData.musicOn !== undefined ? savedData.musicOn : true,
@@ -60,14 +75,17 @@ let state = {
   openedEggs: savedData.openedEggs || 0
 };
 
-let failStreaks = { kata: 0, angka: 0, bayangan: 0 };
+const MAX_LEVELS = { kata: 4, angka: 3, kategori: 3 };
+let failStreaks = { kata: 0, angka: 0, kategori: 0 };
 let activeGame = null;
 let isLocked = false;
 let roundToken = 0;
 let preferredVoice = null;
-let hasGreeted = false;
+let curtainOpened = false;
 
 // --- ELEMEN DOM UTAMA ---
+const curtainOverlay = document.getElementById("curtain-overlay");
+const btnOpenCurtain = document.getElementById("btn-open-curtain");
 const menuScreen = document.getElementById("menu-screen");
 const gameScreen = document.getElementById("game-screen");
 const menuStars = document.getElementById("menu-stars");
@@ -144,11 +162,17 @@ function renderConfetti() {
   }
 }
 
-// --- SISTEM AUDIO, MUSIK LATAR & SUARA PEMANDU ---
+// --- SISTEM AUDIO, MUSIK LATAR HARVEST MOON & KAMUS FONETIK ---
 const AudioContextClass = window.AudioContext || window.webkitAudioContext;
 const audioCtx = new AudioContextClass();
-let bgmTimer = null;
+const bgmAudio = document.getElementById("bgm-audio");
+const BGM_NORMAL_VOL = 0.28;
+const BGM_DUCK_VOL = 0.08;
+bgmAudio.volume = BGM_NORMAL_VOL;
+
+let bgmFallbackTimer = null;
 let bgmStep = 0;
+let usingMp3Bgm = true;
 
 const BGM_NOTES = [
   523.25, 659.25, 783.99, 659.25,
@@ -157,45 +181,66 @@ const BGM_NOTES = [
   783.99, 659.25, 587.33, 523.25
 ];
 
-function playSingleBgmNote() {
+function playFallbackNote() {
   if (!state.musicOn || audioCtx.state !== "running") return;
-
   const freq = BGM_NOTES[bgmStep % BGM_NOTES.length];
   bgmStep += 1;
-
   const isSpeaking = "speechSynthesis" in window && window.speechSynthesis.speaking;
-  const peakVolume = isSpeaking ? 0.022 : 0.065;
+  const peakVolume = isSpeaking ? 0.02 : 0.06;
 
   const now = audioCtx.currentTime;
   const osc = audioCtx.createOscillator();
   const gain = audioCtx.createGain();
-
   osc.type = "triangle";
   osc.frequency.setValueAtTime(freq, now);
-
   gain.gain.setValueAtTime(0.0001, now);
   gain.gain.linearRampToValueAtTime(peakVolume, now + 0.03);
   gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.44);
-
   osc.connect(gain);
   gain.connect(audioCtx.destination);
   osc.start(now);
   osc.stop(now + 0.45);
 }
 
-function startBgm(playImmediately = false) {
+function startFallbackBgm() {
+  if (bgmFallbackTimer) return;
+  bgmFallbackTimer = setInterval(playFallbackNote, 560);
+}
+
+function stopFallbackBgm() {
+  if (bgmFallbackTimer) {
+    clearInterval(bgmFallbackTimer);
+    bgmFallbackTimer = null;
+  }
+}
+
+function startBgm() {
   if (!state.musicOn) return;
-  if (playImmediately) playSingleBgmNote();
-  if (bgmTimer) return;
-  bgmTimer = setInterval(playSingleBgmNote, 560);
+  if (usingMp3Bgm && bgmAudio) {
+    bgmAudio.volume = BGM_NORMAL_VOL;
+    bgmAudio.play().catch(() => {
+      usingMp3Bgm = false;
+      startFallbackBgm();
+    });
+  } else {
+    startFallbackBgm();
+  }
 }
 
 function stopBgm() {
-  if (bgmTimer) {
-    clearInterval(bgmTimer);
-    bgmTimer = null;
+  if (bgmAudio) {
+    bgmAudio.pause();
   }
+  stopFallbackBgm();
 }
+
+// Mengecilkan musik latar otomatis saat TTS sedang berbicara
+setInterval(() => {
+  if (!bgmAudio || bgmAudio.paused) return;
+  const isSpeaking = "speechSynthesis" in window && window.speechSynthesis.speaking;
+  const targetVol = isSpeaking ? BGM_DUCK_VOL : BGM_NORMAL_VOL;
+  bgmAudio.volume += (targetVol - bgmAudio.volume) * 0.35;
+}, 180);
 
 function playTone(freq, type = "sine", duration = 0.14) {
   if (!state.soundOn) return;
@@ -239,27 +284,68 @@ if ("speechSynthesis" in window) {
   window.speechSynthesis.onvoiceschanged = loadVoices;
 }
 
-function speakText(text, isSyllable = false, onStartCallback = null) {
+// Kamus Ejaan Fonetik agar mesin suara HP membaca suku kata pepet & akhiran dengan pas
+const PHONETIC_SYLLABLE_MAP = {
+  ke: "keuh",
+  pe: "peuh",
+  me: "meuh",
+  re: "reuh",
+  se: "seuh",
+  te: "teuh",
+  be: "beuh",
+  ce: "ceuh",
+  je: "jeuh",
+  le: "leuh",
+  war: "waar",
+  per: "peur",
+  mer: "meur",
+  ber: "beur",
+  ter: "teur",
+  ser: "seur",
+  ker: "keur",
+  pan: "paan",
+  ban: "baan",
+  can: "caan",
+  man: "maan",
+  tan: "taan",
+  bus: "boos",
+  car: "kaar"
+};
+
+function toPhoneticSpeech(text, isSyllable) {
+  const clean = text.trim().toLowerCase();
+  if (!isSyllable) return clean;
+  if (clean.length === 1) {
+    const letterSounds = {
+      a: "aa", b: "bé", c: "cé", d: "dé", e: "é",
+      f: "éf", g: "gé", h: "ha", i: "ii", j: "jé",
+      k: "ka", l: "él", m: "ém", n: "én", o: "oo",
+      p: "pé", q: "ki", r: "ér", s: "és", t: "té",
+      u: "uu", v: "fé", w: "wé", x: "éks", y: "yé", z: "zét"
+    };
+    return letterSounds[clean] || clean;
+  }
+  return PHONETIC_SYLLABLE_MAP[clean] || clean;
+}
+
+function speakText(text, isSyllable = false) {
   if (!state.soundOn || !("speechSynthesis" in window)) return;
   if (window.speechSynthesis.speaking || window.speechSynthesis.pending) {
     window.speechSynthesis.cancel();
   }
   window.speechSynthesis.resume();
 
-  const utterance = new SpeechSynthesisUtterance(text.toLowerCase());
+  const spokenForm = toPhoneticSpeech(text, isSyllable);
+  const utterance = new SpeechSynthesisUtterance(spokenForm);
   utterance.lang = "id-ID";
   if (preferredVoice) utterance.voice = preferredVoice;
-  utterance.pitch = 1.18;
-  utterance.rate = isSyllable ? 1.0 : 0.96;
-
-  if (onStartCallback) {
-    utterance.onstart = onStartCallback;
-  }
+  utterance.pitch = 1.16;
+  utterance.rate = isSyllable ? 0.96 : 0.95;
 
   window.speechSynthesis.speak(utterance);
 }
 
-// --- SAPAAN REAL-TIME SAAT BUKA APLIKASI ---
+// --- SAPAAN REAL-TIME & TIRAI PEMBUKA ---
 function getDisplayName() {
   const clean = state.childName.trim();
   return clean.length > 0 ? clean : "anak pintar";
@@ -283,39 +369,32 @@ function buildRealtimeGreeting() {
   return templates[Math.floor(Math.random() * templates.length)];
 }
 
-function initWelcomeGreeting() {
-  const text = buildRealtimeGreeting();
-  greetingBubble.textContent = text;
-  speakText(text, false, () => {
-    hasGreeted = true;
-  });
-}
-
-function unlockAudioAndGreet() {
-  ["pointerdown", "touchstart", "click"].forEach(evt => {
-    document.removeEventListener(evt, unlockAudioAndGreet);
-  });
+btnOpenCurtain.onclick = () => {
+  if (curtainOpened) return;
+  curtainOpened = true;
 
   if (audioCtx.state === "suspended") {
-    audioCtx.resume().then(() => {
-      if (state.musicOn) startBgm(true);
-    });
-  } else if (state.musicOn) {
-    startBgm(true);
+    audioCtx.resume();
   }
+  playTone(523.25, "triangle", 0.12);
+  setTimeout(() => playTone(659.25, "triangle", 0.14), 100);
+  setTimeout(() => playTone(783.99, "triangle", 0.22), 200);
 
-  if (!hasGreeted && activeGame === null) {
-    hasGreeted = true;
-    speakText(greetingBubble.textContent);
-  }
-}
+  startBgm();
+  curtainOverlay.classList.add("opened");
 
-["pointerdown", "touchstart", "click"].forEach(evt => {
-  document.addEventListener(evt, unlockAudioAndGreet, { passive: true });
-});
+  const greetingText = buildRealtimeGreeting();
+  greetingBubble.textContent = greetingText;
+  setTimeout(() => {
+    speakText(greetingText);
+  }, 450);
+
+  setTimeout(() => {
+    curtainOverlay.style.display = "none";
+  }, 950);
+};
 
 btnMascotGreet.onclick = () => {
-  hasGreeted = true;
   playTone(540, "sine", 0.08);
   const text = buildRealtimeGreeting();
   greetingBubble.textContent = text;
@@ -345,7 +424,7 @@ function updateMenuUI() {
   menuStars.textContent = state.stars;
   document.getElementById("menu-lvl-kata").textContent = `Level ${state.levels.kata}`;
   document.getElementById("menu-lvl-angka").textContent = `Level ${state.levels.angka}`;
-  document.getElementById("menu-lvl-bayangan").textContent = `Level ${state.levels.bayangan}`;
+  document.getElementById("menu-lvl-kategori").textContent = `Level ${state.levels.kategori}`;
   stickerMiniCount.textContent = `${state.stickers.length}/${STICKER_POOL.length}`;
 
   const readyEggs = getAvailableEggsCount();
@@ -403,6 +482,7 @@ function prepareNewRound(defaultPrompt = "Ayo selesaikan tantangannya!") {
 function handleWin(spokenText, bannerText, nextCallback, delay = 1800) {
   const currentToken = roundToken;
   const gameAtWin = activeGame;
+  const maxLvl = MAX_LEVELS[activeGame] || 3;
 
   playWinSound();
   launchConfetti();
@@ -422,14 +502,14 @@ function handleWin(spokenText, bannerText, nextCallback, delay = 1800) {
 
   if (state.streaks[activeGame] >= STREAK_LEVEL_UP) {
     state.streaks[activeGame] = 0;
-    if (state.levels[activeGame] < 3) {
+    if (state.levels[activeGame] < maxLvl) {
       state.levels[activeGame] += 1;
       msg = `🚀 Hebat! Naik ke Level ${state.levels[activeGame]}!`;
       extraVoice = `Naik ke level ${state.levels[activeGame]}!`;
     } else {
       state.stars += 2;
-      msg = "🏆 Juara Level 3! Bonus +2 Bintang!";
-      extraVoice = "Juara level tiga! Dapat bonus dua bintang!";
+      msg = `🏆 Juara Level ${maxLvl}! Bonus +2 Bintang!`;
+      extraVoice = `Juara level ${maxLvl}! Dapat bonus dua bintang!`;
     }
   }
 
@@ -450,7 +530,6 @@ function handleFail(spokenHint, bannerHint, onLevelDownCallback = null) {
   state.streaks[activeGame] = 0;
   failStreaks[activeGame] = (failStreaks[activeGame] || 0) + 1;
 
-  // Turun level otomatis jika salah 3 kali beruntun di Level 2 atau Level 3
   if (failStreaks[activeGame] >= FAIL_LEVEL_DOWN && state.levels[activeGame] > 1) {
     failStreaks[activeGame] = 0;
     state.levels[activeGame] -= 1;
@@ -489,7 +568,6 @@ const toggleMusic = document.getElementById("toggle-music");
 const toggleSound = document.getElementById("toggle-sound");
 
 btnSettings.onclick = () => {
-  hasGreeted = true;
   playTone(500, "sine", 0.08);
   inputChildName.value = state.childName;
   toggleMusic.checked = state.musicOn;
@@ -508,17 +586,12 @@ document.getElementById("btn-save-settings").onclick = () => {
   saveProgress();
 
   if (state.musicOn) {
-    if (audioCtx.state === "suspended") {
-      audioCtx.resume().then(() => startBgm(true));
-    } else {
-      startBgm(true);
-    }
+    startBgm();
   } else {
     stopBgm();
   }
 
   modalSettings.classList.remove("open");
-  hasGreeted = true;
   const text = buildRealtimeGreeting();
   greetingBubble.textContent = text;
   speakText(text);
@@ -548,7 +621,6 @@ function renderStickerBook() {
 }
 
 btnOpenStickers.onclick = () => {
-  hasGreeted = true;
   playTone(520, "sine", 0.08);
   renderStickerBook();
   modalStickers.classList.add("open");
@@ -567,7 +639,6 @@ const btnEggAction = document.getElementById("btn-egg-action");
 let eggHatched = false;
 
 btnEggBanner.onclick = () => {
-  hasGreeted = true;
   const readyEggs = getAvailableEggsCount();
   if (readyEggs <= 0) {
     playTone(400, "sine", 0.08);
@@ -618,7 +689,6 @@ btnEggAction.onclick = () => {
 
 // --- NAVIGASI MENU & LAYAR ---
 function openGame(gameName) {
-  hasGreeted = true;
   activeGame = gameName;
   failStreaks[gameName] = 0;
   menuScreen.classList.remove("active");
@@ -645,7 +715,7 @@ function goHome() {
 function loadCurrentGameQuestion() {
   if (activeGame === "kata") loadKataQuestion();
   if (activeGame === "angka") loadAngkaQuestion();
-  if (activeGame === "bayangan") loadBayanganQuestion();
+  if (activeGame === "kategori") loadKategoriQuestion();
 }
 
 document.querySelectorAll(".menu-card[data-game]").forEach(card => {
@@ -662,8 +732,9 @@ btnHome.onclick = () => {
 
 levelDisplay.onclick = () => {
   if (!activeGame || isLocked) return;
+  const maxLvl = MAX_LEVELS[activeGame] || 3;
   const cur = state.levels[activeGame];
-  state.levels[activeGame] = cur >= 3 ? 1 : cur + 1;
+  state.levels[activeGame] = cur >= maxLvl ? 1 : cur + 1;
   state.streaks[activeGame] = 0;
   failStreaks[activeGame] = 0;
   saveProgress();
@@ -672,13 +743,14 @@ levelDisplay.onclick = () => {
 };
 
 // =========================================================
-// GAME 1: SUSUN KATA
+// GAME 1: SUSUN KATA (LVL 1-3) & TEBAK HURUF HILANG (LVL 4+)
 // =========================================================
 let kataDeck = {};
 let kataLastWord = "";
 let kataCurrent = null;
 let kataOptions = [];
 let kataSelected = [];
+let letterChallenge = null;
 
 const btnToggleBlind = document.getElementById("btn-toggle-blind");
 const kataPictureBtn = document.getElementById("kata-picture-btn");
@@ -706,28 +778,34 @@ btnToggleBlind.onclick = () => {
 };
 
 function getNextKata(level) {
-  if (!kataDeck[level] || kataDeck[level].length === 0) {
-    const pool = DATA_KATA[level] || DATA_KATA[1];
+  const poolKey = level >= 4 ? "level4" : level;
+  if (!kataDeck[poolKey] || kataDeck[poolKey].length === 0) {
+    const pool = level >= 4 ? [...DATA_KATA[1], ...DATA_KATA[2]] : (DATA_KATA[level] || DATA_KATA[1]);
     const shuffled = shuffleArray(pool);
     if (shuffled.length > 1 && shuffled[0].kata === kataLastWord) {
       [shuffled[0], shuffled[1]] = [shuffled[1], shuffled[0]];
     }
-    kataDeck[level] = shuffled;
+    kataDeck[poolKey] = shuffled;
   }
-  const nextQ = kataDeck[level].shift();
+  const nextQ = kataDeck[poolKey].shift();
   kataLastWord = nextQ.kata;
   return nextQ;
 }
 
 function loadKataQuestion() {
-  prepareNewRound("Susun suku katanya menjadi kata!");
   const lvl = state.levels.kata;
   kataCurrent = getNextKata(lvl);
-  kataSelected = Array(kataCurrent.suku.length).fill(null);
-  kataOptions = shuffleArray([...kataCurrent.suku, ...kataCurrent.pengecoh]);
-
   updateBlindButtonUI();
-  renderKataBoard();
+
+  if (lvl >= 4) {
+    prepareNewRound("Lengkapi 1 huruf yang hilang!");
+    setupMissingLetterRound();
+  } else {
+    prepareNewRound("Susun suku katanya menjadi kata!");
+    kataSelected = Array(kataCurrent.suku.length).fill(null);
+    kataOptions = shuffleArray([...kataCurrent.suku, ...kataCurrent.pengecoh]);
+    renderKataBoard();
+  }
 
   if (state.blindMode) {
     const tokenNow = roundToken;
@@ -736,6 +814,75 @@ function loadKataQuestion() {
         speakText(kataCurrent.kata);
       }
     }, 250);
+  }
+}
+
+function setupMissingLetterRound() {
+  const cleanWord = kataCurrent.kata.replace(/[^A-Z]/g, "");
+  const chars = cleanWord.split("");
+  const missingIdx = Math.floor(Math.random() * chars.length);
+  const targetChar = chars[missingIdx];
+
+  const alphabet = "AIUEOBCDGHJKLMNPRSTWY".split("").filter(c => c !== targetChar);
+  const distractors = shuffleArray(alphabet).slice(0, 3);
+  const choices = shuffleArray([targetChar, ...distractors]);
+
+  letterChallenge = { chars, missingIdx, targetChar, chosen: null };
+  renderMissingLetterBoard(choices);
+}
+
+function renderMissingLetterBoard(choices) {
+  kataSlots.innerHTML = "";
+  letterChallenge.chars.forEach((ch, idx) => {
+    const slot = document.createElement("div");
+    if (idx === letterChallenge.missingIdx) {
+      slot.className = "slot letter-slot" + (letterChallenge.chosen ? " filled" : "");
+      slot.textContent = letterChallenge.chosen || "_";
+      slot.id = "missing-letter-slot";
+    } else {
+      slot.className = "slot letter-slot fixed-letter";
+      slot.textContent = ch;
+    }
+    kataSlots.appendChild(slot);
+  });
+
+  kataOptionsEl.innerHTML = "";
+  choices.forEach(letter => {
+    const btn = document.createElement("button");
+    btn.className = "syllable-btn";
+    btn.textContent = letter;
+    btn.onclick = () => {
+      if (isLocked) return;
+      playTone(460, "sine", 0.08);
+      speakText(letter, true);
+      checkMissingLetterAnswer(letter, btn, choices);
+    };
+    kataOptionsEl.appendChild(btn);
+  });
+}
+
+function checkMissingLetterAnswer(letter, btnEl, choices) {
+  isLocked = true;
+  const currentToken = roundToken;
+  const slotEl = document.getElementById("missing-letter-slot");
+  slotEl.textContent = letter;
+  slotEl.classList.add("filled");
+
+  if (letter === letterChallenge.targetChar) {
+    slotEl.classList.add("correct");
+    kataEmoji.textContent = kataCurrent.gambar;
+    handleWin(kataCurrent.kata, kataCurrent.kata, loadKataQuestion, 1800);
+  } else {
+    slotEl.classList.add("wrong");
+    const didLevelDown = handleFail("Bukan huruf itu, coba huruf lain yuk", "Coba huruf lain yuk!", loadKataQuestion);
+    if (!didLevelDown) {
+      setTimeout(() => {
+        if (activeGame !== "kata" || roundToken !== currentToken) return;
+        isLocked = false;
+        setMascotState("neutral", "Lengkapi 1 huruf yang hilang!");
+        renderMissingLetterBoard(choices);
+      }, 1000);
+    }
   }
 }
 
@@ -808,58 +955,87 @@ kataPictureBtn.onclick = () => {
 };
 
 // =========================================================
-// GAME 2: TIMBANGAN ANGKA
+// GAME 2: HITUNG CERIA (PENJUMLAHAN & PENGURANGAN VISUAL)
 // =========================================================
+const MATH_ICONS = ["🍎", "🍌", "🍓", "🍊", "⭐", "🚗", "⚽", "🐥", "🐟", "🍪"];
 let angkaCurrent = null;
 let angkaLastKey = "";
+let mathTapCounter = 0;
 
-const scaleBeam = document.getElementById("scale-beam");
-const angkaLeftNum = document.getElementById("angka-left-num");
-const angkaRightNum = document.getElementById("angka-right-num");
+const angkaPrompt = document.getElementById("angka-prompt");
+const mathObjectsArea = document.getElementById("math-objects-area");
+const mathNumA = document.getElementById("math-num-a");
+const mathOp = document.getElementById("math-op");
+const mathNumB = document.getElementById("math-num-b");
 const angkaSlot = document.getElementById("angka-slot");
 const angkaOptionsEl = document.getElementById("angka-options");
 
 function loadAngkaQuestion() {
-  prepareNewRound("Pilih angka agar timbangannya seimbang!");
   const lvl = state.levels.angka;
+  mathTapCounter = 0;
 
-  let target, left, missing, key;
+  let a, b, op, ans, key;
   do {
     if (lvl === 1) {
-      target = Math.floor(Math.random() * 7) + 4;
-      left = Math.floor(Math.random() * (target - 1)) + 1;
+      // Penjumlahan kecil (total maks 6)
+      op = "+";
+      a = Math.floor(Math.random() * 4) + 1;
+      b = Math.floor(Math.random() * 3) + 1;
+      ans = a + b;
     } else if (lvl === 2) {
-      target = Math.floor(Math.random() * 10) + 11;
-      left = Math.floor(Math.random() * (target - 2)) + 2;
+      // Campuran Penjumlahan (maks 10) & Pengurangan Sederhana (maks 7)
+      op = Math.random() < 0.65 ? "+" : "-";
+      if (op === "+") {
+        a = Math.floor(Math.random() * 5) + 2;
+        b = Math.floor(Math.random() * 4) + 1;
+        ans = a + b;
+      } else {
+        a = Math.floor(Math.random() * 4) + 4; // 4..7
+        b = Math.floor(Math.random() * (a - 1)) + 1;
+        ans = a - b;
+      }
     } else {
-      target = Math.floor(Math.random() * 25) + 21;
-      left = Math.floor(Math.random() * (target - 5)) + 5;
+      // Level 3: Campuran Penjumlahan (maks 15) & Pengurangan (maks 10)
+      op = Math.random() < 0.5 ? "+" : "-";
+      if (op === "+") {
+        a = Math.floor(Math.random() * 7) + 4;
+        b = Math.floor(Math.random() * 6) + 2;
+        ans = a + b;
+      } else {
+        a = Math.floor(Math.random() * 5) + 6; // 6..10
+        b = Math.floor(Math.random() * (a - 2)) + 1;
+        ans = a - b;
+      }
     }
-    missing = target - left;
-    key = `${left}+${missing}`;
+    key = `${a}${op}${b}`;
   } while (key === angkaLastKey);
 
   angkaLastKey = key;
-  angkaCurrent = { left, missing, target };
+  const icon = MATH_ICONS[Math.floor(Math.random() * MATH_ICONS.length)];
+  angkaCurrent = { a, b, op, ans, icon };
 
-  scaleBeam.className = "scale-beam tilt-left";
-  angkaLeftNum.textContent = left;
-  angkaRightNum.textContent = target;
+  const promptText = op === "+" ? "Hitung gabungan bendanya!" : "Berapa sisa benda yang tidak dicoret?";
+  prepareNewRound(promptText);
+  angkaPrompt.textContent = promptText;
+
+  mathNumA.textContent = a;
+  mathOp.textContent = op;
+  mathNumB.textContent = b;
   angkaSlot.textContent = "?";
   angkaSlot.className = "target-box";
 
-  const minPool = Math.max(1, missing - 5);
-  const maxPool = Math.max(target + 3, missing + 6);
-  const pool = [];
-  for (let n = minPool; n <= maxPool; n++) {
-    if (n !== missing) pool.push(n);
-  }
+  renderMathVisuals();
 
-  const distractors = shuffleArray(pool).slice(0, 5);
-  const shuffledChoices = shuffleArray([missing, ...distractors]);
+  const pool = [];
+  const minChoice = Math.max(0, ans - 4);
+  const maxChoice = Math.max(ans + 5, 6);
+  for (let n = minChoice; n <= maxChoice; n++) {
+    if (n !== ans) pool.push(n);
+  }
+  const choices = shuffleArray([ans, ...shuffleArray(pool).slice(0, 5)]);
 
   angkaOptionsEl.innerHTML = "";
-  shuffledChoices.forEach(num => {
+  choices.forEach(num => {
     const btn = document.createElement("button");
     btn.className = "num-btn";
     btn.textContent = num;
@@ -868,20 +1044,71 @@ function loadAngkaQuestion() {
   });
 }
 
+function renderMathVisuals() {
+  mathObjectsArea.innerHTML = "";
+  const { a, b, op, icon } = angkaCurrent;
+
+  function createCountBtn(isCrossed = false) {
+    const btn = document.createElement("button");
+    btn.className = "count-item-btn" + (isCrossed ? " crossed" : "");
+    btn.textContent = icon;
+    btn.onclick = () => {
+      if (isLocked || isCrossed) return;
+      if (btn.dataset.counted === "1") return;
+      btn.dataset.counted = "1";
+      mathTapCounter += 1;
+      playTone(440 + mathTapCounter * 30, "sine", 0.08);
+      speakText(String(mathTapCounter), true);
+
+      const badge = document.createElement("span");
+      badge.className = "count-bubble";
+      badge.textContent = mathTapCounter;
+      btn.appendChild(badge);
+    };
+    return btn;
+  }
+
+  if (op === "+") {
+    const groupA = document.createElement("div");
+    groupA.className = "math-group-box";
+    for (let i = 0; i < a; i++) groupA.appendChild(createCountBtn(false));
+
+    const plusSign = document.createElement("span");
+    plusSign.className = "math-op-badge";
+    plusSign.textContent = "+";
+
+    const groupB = document.createElement("div");
+    groupB.className = "math-group-box";
+    for (let i = 0; i < b; i++) groupB.appendChild(createCountBtn(false));
+
+    mathObjectsArea.appendChild(groupA);
+    mathObjectsArea.appendChild(plusSign);
+    mathObjectsArea.appendChild(groupB);
+  } else {
+    const groupTotal = document.createElement("div");
+    groupTotal.className = "math-group-box";
+    const sisa = a - b;
+    for (let i = 0; i < a; i++) {
+      groupTotal.appendChild(createCountBtn(i >= sisa));
+    }
+    mathObjectsArea.appendChild(groupTotal);
+  }
+}
+
 function checkAngkaAnswer(chosen, btnEl) {
   if (isLocked) return;
 
-  if (chosen === angkaCurrent.missing) {
+  if (chosen === angkaCurrent.ans) {
     isLocked = true;
     angkaSlot.textContent = chosen;
     angkaSlot.classList.add("solved");
-    scaleBeam.className = "scale-beam balanced";
 
-    const kalimat = `${angkaCurrent.left} ditambah ${chosen} sama dengan ${angkaCurrent.target}`;
-    handleWin(kalimat, `${angkaCurrent.left} + ${chosen} = ${angkaCurrent.target}`, loadAngkaQuestion, 1900);
+    const opWord = angkaCurrent.op === "+" ? "ditambah" : "dikurangi";
+    const kalimat = `${angkaCurrent.a} ${opWord} ${angkaCurrent.b} sama dengan ${chosen}`;
+    handleWin(kalimat, `${angkaCurrent.a} ${angkaCurrent.op} ${angkaCurrent.b} = ${chosen}`, loadAngkaQuestion, 1900);
   } else {
     btnEl.classList.add("wrong");
-    const didLevelDown = handleFail("Belum seimbang, coba angka lain", "Belum seimbang, coba lagi!", loadAngkaQuestion);
+    const didLevelDown = handleFail("Belum tepat, coba hitung lagi bendanya", "Belum tepat, hitung lagi yuk!", loadAngkaQuestion);
     if (!didLevelDown) {
       setTimeout(() => btnEl.classList.remove("wrong"), 500);
     }
@@ -889,113 +1116,138 @@ function checkAngkaAnswer(chosen, btnEl) {
 }
 
 // =========================================================
-// GAME 3: TEBAK BAYANGAN
+// GAME 3: TANGKAP BENDA SESUAI KATEGORI (SORTING)
 // =========================================================
-let bayanganDeck = [];
-let bayanganLastNama = "";
-let bayanganCurrent = null;
+const KATEGORI_ITEMS = [
+  { icon: "🐱", nama: "Kucing", tags: ["hewan"] },
+  { icon: "🐶", nama: "Anjing", tags: ["hewan"] },
+  { icon: "🐘", nama: "Gajah", tags: ["hewan"] },
+  { icon: "🦁", nama: "Singa", tags: ["hewan"] },
+  { icon: "🐇", nama: "Kelinci", tags: ["hewan"] },
+  { icon: "🦅", nama: "Elang", tags: ["hewan", "terbang"] },
+  { icon: "🦋", nama: "Kupu-kupu", tags: ["hewan", "terbang"] },
+  { icon: "🐝", nama: "Lebah", tags: ["hewan", "terbang"] },
+  { icon: "🐟", nama: "Ikan", tags: ["hewan", "air"] },
+  { icon: "🐬", nama: "Lumba-lumba", tags: ["hewan", "air"] },
+  { icon: "🐙", nama: "Gurita", tags: ["hewan", "air"] },
+  { icon: "🐢", nama: "Kura-kura", tags: ["hewan", "air"] },
+  { icon: "🍎", nama: "Apel", tags: ["buah", "merah"] },
+  { icon: "🍓", nama: "Stroberi", tags: ["buah", "merah"] },
+  { icon: "🍉", nama: "Semangka", tags: ["buah", "merah"] },
+  { icon: "🍌", nama: "Pisang", tags: ["buah"] },
+  { icon: "🍊", nama: "Jeruk", tags: ["buah"] },
+  { icon: "🍇", nama: "Anggur", tags: ["buah"] },
+  { icon: "🚗", nama: "Mobil", tags: ["kendaraan", "merah"] },
+  { icon: "🚒", nama: "Pemadam", tags: ["kendaraan", "merah"] },
+  { icon: "🚌", nama: "Bus", tags: ["kendaraan"] },
+  { icon: "🚂", nama: "Kereta", tags: ["kendaraan"] },
+  { icon: "🚲", nama: "Sepeda", tags: ["kendaraan"] },
+  { icon: "✈️", nama: "Pesawat", tags: ["kendaraan", "terbang"] },
+  { icon: "🚁", nama: "Helikopter", tags: ["kendaraan", "terbang"] },
+  { icon: "🚀", nama: "Roket", tags: ["kendaraan", "terbang"] },
+  { icon: "⛵", nama: "Perahu", tags: ["kendaraan", "air"] }
+];
 
-const bayanganPrompt = document.getElementById("bayangan-prompt");
-const bayanganCard = document.getElementById("bayangan-card");
-const bayanganEmoji = document.getElementById("bayangan-emoji");
-const bayanganOptionsEl = document.getElementById("bayangan-options");
+const KATEGORI_MISSIONS = {
+  1: [
+    { tag: "hewan", title: "Kumpulkan semua HEWAN!", voice: "Kumpulkan semua hewan!" },
+    { tag: "buah", title: "Kumpulkan semua BUAH!", voice: "Kumpulkan semua buah!" },
+    { tag: "kendaraan", title: "Kumpulkan semua KENDARAAN!", voice: "Kumpulkan semua kendaraan!" }
+  ],
+  2: [
+    { tag: "terbang", title: "Cari yang bisa TERBANG!", voice: "Cari benda yang bisa terbang!" },
+    { tag: "air", title: "Cari yang hidup di AIR!", voice: "Cari yang hidup di air!" },
+    { tag: "merah", title: "Kumpulkan yang berwarna MERAH!", voice: "Kumpulkan yang berwarna merah!" }
+  ]
+};
 
-function getNextBayanganItem() {
-  if (bayanganDeck.length === 0) {
-    const allItems = [];
-    DATA_BAYANGAN.forEach(group => {
-      group.item.forEach(entry => {
-        allItems.push({ ...entry, grup: group.grup });
-      });
-    });
-    const shuffled = shuffleArray(allItems);
-    if (shuffled.length > 1 && shuffled[0].nama === bayanganLastNama) {
-      [shuffled[0], shuffled[1]] = [shuffled[1], shuffled[0]];
-    }
-    bayanganDeck = shuffled;
-  }
-  const picked = bayanganDeck.shift();
-  bayanganLastNama = picked.nama;
-  return picked;
-}
+let kategoriLastTag = "";
+let kategoriMission = null;
+let kategoriTargetCount = 3;
+let kategoriCaughtCount = 0;
 
-function loadBayanganQuestion() {
-  prepareNewRound("Perhatikan bentuk bayangannya!");
-  const lvl = state.levels.bayangan;
-  bayanganCurrent = getNextBayanganItem();
+const kategoriMissionBtn = document.getElementById("kategori-mission-btn");
+const kategoriProgress = document.getElementById("kategori-progress");
+const kategoriTitle = document.getElementById("kategori-title");
+const kategoriBoard = document.getElementById("kategori-board");
 
-  bayanganCard.classList.remove("revealed-card");
-  bayanganEmoji.classList.remove("revealed");
-  bayanganEmoji.textContent = bayanganCurrent.gambar;
+function loadKategoriQuestion() {
+  const lvl = state.levels.kategori;
+  const missionPool = lvl === 1
+    ? KATEGORI_MISSIONS[1]
+    : [...KATEGORI_MISSIONS[1], ...KATEGORI_MISSIONS[2]];
 
-  if (lvl === 3) {
-    bayanganPrompt.textContent = "Bayangannya miring, siapa ini?";
-    const angles = ["rotate(90deg)", "rotate(-90deg)", "rotate(180deg)"];
-    bayanganEmoji.style.transform = angles[Math.floor(Math.random() * angles.length)];
-  } else {
-    bayanganPrompt.textContent = "Bayangan siapa ini?";
-    bayanganEmoji.style.transform = "rotate(0deg)";
-  }
+  let picked;
+  do {
+    picked = missionPool[Math.floor(Math.random() * missionPool.length)];
+  } while (picked.tag === kategoriLastTag && missionPool.length > 1);
 
-  const sameGroup = DATA_BAYANGAN.find(g => g.grup === bayanganCurrent.grup).item
-    .filter(i => i.nama !== bayanganCurrent.nama);
-  const otherItems = [];
-  DATA_BAYANGAN.forEach(g => {
-    if (g.grup !== bayanganCurrent.grup) {
-      otherItems.push(...g.item);
-    }
-  });
+  kategoriLastTag = picked.tag;
+  kategoriMission = picked;
+  kategoriTargetCount = lvl === 1 ? 3 : 4;
+  kategoriCaughtCount = 0;
 
-  const choiceCount = lvl === 1 ? 3 : 4;
-  const distractorPool = [
-    ...shuffleArray(sameGroup),
-    ...shuffleArray(otherItems)
-  ].slice(0, choiceCount - 1);
+  prepareNewRound(picked.title);
+  kategoriTitle.textContent = picked.title;
+  kategoriProgress.textContent = `0 / ${kategoriTargetCount}`;
 
-  const options = shuffleArray([bayanganCurrent, ...distractorPool]);
+  const matching = shuffleArray(KATEGORI_ITEMS.filter(i => i.tags.includes(picked.tag))).slice(0, kategoriTargetCount);
+  const nonMatching = shuffleArray(KATEGORI_ITEMS.filter(i => !i.tags.includes(picked.tag))).slice(0, 9 - kategoriTargetCount);
+  const boardItems = shuffleArray([...matching, ...nonMatching]);
 
-  bayanganOptionsEl.innerHTML = "";
-  options.forEach(opt => {
+  kategoriBoard.innerHTML = "";
+  boardItems.forEach(item => {
     const btn = document.createElement("button");
-    btn.className = "shadow-opt-btn";
-    btn.textContent = opt.gambar;
-    btn.onclick = () => checkBayanganAnswer(opt, btn);
-    bayanganOptionsEl.appendChild(btn);
+    btn.className = "sort-item-btn";
+    btn.innerHTML = `<span>${item.icon}</span><small>${item.nama}</small>`;
+    btn.onclick = () => handleKategoriTap(item, btn);
+    kategoriBoard.appendChild(btn);
   });
+
+  const tokenNow = roundToken;
+  setTimeout(() => {
+    if (activeGame === "kategori" && roundToken === tokenNow) {
+      speakText(picked.voice);
+    }
+  }, 250);
 }
 
-function checkBayanganAnswer(chosenOpt, btnEl) {
-  if (isLocked) return;
+function handleKategoriTap(item, btnEl) {
+  if (isLocked || btnEl.classList.contains("caught")) return;
 
-  if (chosenOpt.nama === bayanganCurrent.nama) {
-    isLocked = true;
-    btnEl.classList.add("correct");
-    bayanganCard.classList.add("revealed-card");
-    bayanganEmoji.classList.add("revealed");
-    bayanganEmoji.style.transform = "rotate(0deg) scale(1.08)";
+  if (item.tags.includes(kategoriMission.tag)) {
+    btnEl.classList.add("caught");
+    kategoriCaughtCount += 1;
+    kategoriProgress.textContent = `${kategoriCaughtCount} / ${kategoriTargetCount}`;
+    playTone(520 + kategoriCaughtCount * 40, "sine", 0.09);
+    speakText(item.nama);
 
-    handleWin(
-      `Bayangan ${bayanganCurrent.nama}`,
-      `Bayangan ${bayanganCurrent.nama}`,
-      loadBayanganQuestion,
-      1900
-    );
+    if (kategoriCaughtCount >= kategoriTargetCount) {
+      isLocked = true;
+      setTimeout(() => {
+        handleWin("Semua terkumpul!", kategoriMission.title, loadKategoriQuestion, 1700);
+      }, 450);
+    }
   } else {
     btnEl.classList.add("wrong");
-    const didLevelDown = handleFail("Bukan itu, lihat lagi bentuk bayangannya", "Bukan itu, perhatikan bentuknya!", loadBayanganQuestion);
+    const didLevelDown = handleFail(
+      `Bukan, ${item.nama} tidak termasuk`,
+      `Ups, ${item.nama} bukan yang dicari!`,
+      loadKategoriQuestion
+    );
     if (!didLevelDown) {
       setTimeout(() => btnEl.classList.remove("wrong"), 500);
     }
   }
 }
 
-bayanganCard.onclick = () => {
-  if (!isLocked && bayanganCurrent) {
+kategoriMissionBtn.onclick = () => {
+  if (kategoriMission && !isLocked) {
     playTone(460, "sine", 0.08);
-    speakText("Bayangan apakah ini?");
+    speakText(kategoriMission.voice);
   }
 };
 
 // --- INISIALISASI AWAL ---
 updateMenuUI();
-initWelcomeGreeting();
+greetingBubble.textContent = buildRealtimeGreeting();
