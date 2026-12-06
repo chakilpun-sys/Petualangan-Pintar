@@ -4,6 +4,10 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
   <meta name="theme-color" content="#3b82f6">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="Petualangan Pintar">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
   <title>Petualangan Pintar</title>
   <link rel="manifest" href="manifest.json">
   <link rel="apple-touch-icon" sizes="180x180" href="icon.png">
@@ -123,7 +127,7 @@
 
       <!-- GAME 2: HITUNG CERIA (PENJUMLAHAN & PENGURANGAN VISUAL) -->
       <div id="view-angka" class="game-view">
-        <p class="game-prompt" id="angka-prompt">Hitung jumlah bendanya!</p>
+        <p class="game-prompt tappable" id="angka-prompt">🔊 Hitung jumlah bendanya!</p>
         <div class="math-visual-card">
           <div class="math-objects-area" id="math-objects-area"></div>
           <div class="math-equation-row">
@@ -133,7 +137,7 @@
             <span>=</span>
             <span class="target-box" id="angka-slot">?</span>
           </div>
-          <small class="hint-text">👆 Ketuk gambar untuk menghitung bersama</small>
+          <small class="hint-text">👆 Ketuk gambar untuk menghitung • 🔊 ketuk soal untuk dengar lagi</small>
         </div>
         <div class="number-options" id="angka-options"></div>
       </div>
@@ -164,8 +168,14 @@
         <input type="text" id="input-child-name" maxlength="18" placeholder="Contoh: Kenzo / Aisyah">
       </div>
 
+      <div class="setting-group">
+        <label for="select-voice">Suara Pemandu:</label>
+        <select id="select-voice"></select>
+        <button class="secondary-modal-btn" id="btn-test-voice" type="button">🔔 Tes bunyi &amp; suara</button>
+      </div>
+
       <div class="setting-row">
-        <span>🎵 Musik Latar (Harvest Moon)</span>
+        <span>🎵 Musik Latar</span>
         <label class="switch">
           <input type="checkbox" id="toggle-music">
           <span class="slider"></span>
@@ -181,6 +191,7 @@
       </div>
 
       <button class="primary-modal-btn" id="btn-save-settings">Simpan Pengaturan</button>
+      <p class="diag-info" id="diag-info"></p>
     </div>
   </div>
 
@@ -206,15 +217,11 @@
     </div>
   </div>
 
-  <!-- Audio Musik Latar Harvest Moon -->
-  <audio id="bgm-audio" src="bgm.mp3" loop preload="auto"></audio>
+  <!-- Musik latar (berganti otomatis per layar lewat app.js) -->
+  <audio id="bgm-audio" src="musik-menu-ceria.mp3" data-file="musik-menu-ceria.mp3" loop preload="auto"></audio>
 
   <script src="data-kata.js"></script>
+  <script src="ucapan.js"></script>
   <script src="app.js"></script>
-  <script>
-    if ("serviceWorker" in navigator) {
-      navigator.serviceWorker.register("./sw.js").catch(() => {});
-    }
-  </script>
 </body>
 </html>

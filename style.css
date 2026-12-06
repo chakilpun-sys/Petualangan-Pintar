@@ -514,6 +514,68 @@ body {
   text-align: center;
 }
 
+/* --- PENGATURAN TAMBAHAN: PILIHAN SUARA & DIAGNOSA --- */
+#modal-settings .modal-box {
+  max-height: 92dvh;
+  overflow-y: auto;
+}
+
+.setting-group select {
+  width: 100%;
+  padding: 12px 14px;
+  border: 2px solid #cbd5e1;
+  border-radius: 14px;
+  font-size: 0.95rem;
+  font-weight: 700;
+  color: #0f172a;
+  background: #ffffff;
+  outline: none;
+}
+
+.setting-group select:focus {
+  border-color: #3b82f6;
+}
+
+.secondary-modal-btn {
+  width: 100%;
+  padding: 11px;
+  border: 2px solid #bfdbfe;
+  border-radius: 14px;
+  background: #eff6ff;
+  color: #1d4ed8;
+  font-size: 0.92rem;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.secondary-modal-btn:active {
+  transform: translateY(2px);
+}
+
+.diag-info {
+  font-size: 0.7rem;
+  font-weight: 600;
+  line-height: 1.4;
+  color: #94a3b8;
+  text-align: center;
+  user-select: text;
+}
+
+.game-prompt.tappable {
+  cursor: pointer;
+  background: #f1f5f9;
+  border-radius: 99px;
+  padding: 6px 16px;
+}
+
+.game-prompt.tappable:active {
+  transform: scale(0.97);
+}
+
+.math-equation-row {
+  cursor: pointer;
+}
+
 /* --- GAME 1: SUSUN KATA & HURUF HILANG --- */
 .mini-pill-btn {
   border: 2px solid #e2e8f0;

@@ -31,15 +31,34 @@ const STICKER_POOL = [
   { id: "naga", icon: "🐉", nama: "Naga" }
 ];
 
+// Versi aplikasi: tampil di Pengaturan supaya mudah memastikan update dari GitHub sudah sampai ke HP
+const APP_VERSION = "2026.12.06-a";
+
+function safeGet(key) {
+  try {
+    return localStorage.getItem(key);
+  } catch (e) {
+    return null;
+  }
+}
+
+function safeParse(raw) {
+  try {
+    return raw ? JSON.parse(raw) : null;
+  } catch (e) {
+    return null;
+  }
+}
+
 // Muat & migrasi progres tersimpan tanpa kehilangan bintang & stiker lama
-let savedData = JSON.parse(localStorage.getItem(STORAGE_KEY));
+let savedData = safeParse(safeGet(STORAGE_KEY));
 if (!savedData) {
   let legacy = null;
   for (const oldKey of OLD_STORAGE_KEYS) {
-    const raw = localStorage.getItem(oldKey);
+    const raw = safeGet(oldKey);
     if (raw) {
-      legacy = JSON.parse(raw);
-      break;
+      legacy = safeParse(raw);
+      if (legacy) break;
     }
   }
   savedData = {
@@ -71,6 +90,7 @@ let state = {
   childName: savedData.childName || "",
   musicOn: savedData.musicOn !== undefined ? savedData.musicOn : true,
   soundOn: savedData.soundOn !== undefined ? savedData.soundOn : true,
+  voiceURI: savedData.voiceURI || "",
   stickers: Array.isArray(savedData.stickers) ? savedData.stickers : [],
   openedEggs: savedData.openedEggs || 0
 };
@@ -162,13 +182,31 @@ function renderConfetti() {
   }
 }
 
-// --- SISTEM AUDIO, MUSIK LATAR HARVEST MOON & SUARA ---
+// --- SISTEM AUDIO: MUSIK LATAR PER LAYAR, EFEK BUNYI, & SUARA PEMANDU ---
 const AudioContextClass = window.AudioContext || window.webkitAudioContext;
 const audioCtx = new AudioContextClass();
 const bgmAudio = document.getElementById("bgm-audio");
-const BGM_NORMAL_VOL = 0.28;
-const BGM_DUCK_VOL = 0.08;
+const IS_IOS =
+  /iPad|iPhone|iPod/.test(navigator.userAgent) ||
+  (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+
+// iPhone: pastikan bunyi tetap keluar walau tombol silent aktif
+try {
+  if (navigator.audioSession) navigator.audioSession.type = "playback";
+} catch (e) {}
+
+// Catatan: volume elemen <audio> tidak bisa diatur di iPhone (selalu penuh),
+// jadi file musik sengaja dibuat pelan. Pengecilan otomatis saat TTS hanya jalan di Android/desktop.
+const BGM_NORMAL_VOL = 0.75;
+const BGM_DUCK_VOL = 0.28;
 bgmAudio.volume = BGM_NORMAL_VOL;
+
+const BGM_TRACKS = {
+  menu: "musik-menu-ceria.mp3",
+  kata: "musik-belajar-tenang.mp3",
+  angka: "musik-belajar-tenang.mp3",
+  kategori: "musik-tangkap-semangat.mp3"
+};
 
 let bgmFallbackTimer = null;
 let bgmStep = 0;
@@ -181,12 +219,35 @@ const BGM_NOTES = [
   783.99, 659.25, 587.33, 523.25
 ];
 
+// Buka kunci audio pada sentuhan pertama (aturan iPhone & Chrome Android)
+let audioUnlocked = false;
+function unlockAudio() {
+  if (audioCtx.state !== "running") {
+    audioCtx.resume().catch(() => {});
+  }
+  if (audioUnlocked) return;
+  try {
+    const buf = audioCtx.createBuffer(1, 1, 22050);
+    const src = audioCtx.createBufferSource();
+    src.buffer = buf;
+    src.connect(audioCtx.destination);
+    src.start(0);
+    audioUnlocked = true;
+  } catch (e) {}
+}
+["touchstart", "pointerdown", "click", "keydown"].forEach(evt => {
+  document.addEventListener(evt, unlockAudio, { passive: true });
+});
+
+function isSpeechActive() {
+  return "speechSynthesis" in window && window.speechSynthesis.speaking;
+}
+
 function playFallbackNote() {
   if (!state.musicOn || document.hidden || audioCtx.state !== "running") return;
   const freq = BGM_NOTES[bgmStep % BGM_NOTES.length];
   bgmStep += 1;
-  const isSpeaking = "speechSynthesis" in window && window.speechSynthesis.speaking;
-  const peakVolume = isSpeaking ? 0.02 : 0.06;
+  const peakVolume = isSpeechActive() ? 0.02 : 0.06;
 
   const now = audioCtx.currentTime;
   const osc = audioCtx.createOscillator();
@@ -218,10 +279,13 @@ function startBgm() {
   if (!state.musicOn || document.hidden) return;
   if (usingMp3Bgm && bgmAudio) {
     bgmAudio.volume = BGM_NORMAL_VOL;
-    bgmAudio.play().catch(() => {
-      usingMp3Bgm = false;
-      startFallbackBgm();
-    });
+    const p = bgmAudio.play();
+    if (p && p.catch) {
+      p.catch(() => {
+        usingMp3Bgm = false;
+        startFallbackBgm();
+      });
+    }
   } else {
     startFallbackBgm();
   }
@@ -234,6 +298,22 @@ function stopBgm() {
   stopFallbackBgm();
 }
 
+// Ganti musik sesuai layar (menu / game). Lagu yang sama tidak diputar ulang dari awal.
+function setBgmScene(key) {
+  const file = BGM_TRACKS[key] || BGM_TRACKS.menu;
+  if (bgmAudio.getAttribute("data-file") === file) return;
+  bgmAudio.setAttribute("data-file", file);
+  bgmAudio.src = file;
+  usingMp3Bgm = true;
+  stopFallbackBgm();
+  if (curtainOpened && state.musicOn && !document.hidden) startBgm();
+}
+
+bgmAudio.addEventListener("error", () => {
+  usingMp3Bgm = false;
+  if (curtainOpened && state.musicOn && !document.hidden) startFallbackBgm();
+});
+
 // Hentikan audio otomatis saat aplikasi di-minimize / layar HP mati, lalu lanjut saat dibuka lagi
 function handleAppVisibilityChange() {
   if (document.hidden) {
@@ -242,7 +322,7 @@ function handleAppVisibilityChange() {
       window.speechSynthesis.cancel();
     }
   } else if (curtainOpened && state.musicOn) {
-    if (audioCtx.state === "suspended") {
+    if (audioCtx.state !== "running") {
       audioCtx.resume().catch(() => {});
     }
     startBgm();
@@ -260,35 +340,67 @@ window.addEventListener("pageshow", () => {
   }
 });
 
-// Mengecilkan musik latar otomatis saat TTS sedang berbicara
-setInterval(() => {
-  if (!bgmAudio || bgmAudio.paused) return;
-  const isSpeaking = "speechSynthesis" in window && window.speechSynthesis.speaking;
-  const targetVol = isSpeaking ? BGM_DUCK_VOL : BGM_NORMAL_VOL;
-  bgmAudio.volume += (targetVol - bgmAudio.volume) * 0.35;
-}, 180);
-
-function playTone(freq, type = "sine", duration = 0.14) {
-  if (!state.soundOn || document.hidden) return;
-  if (audioCtx.state === "suspended") audioCtx.resume();
-  const now = audioCtx.currentTime;
-  const osc = audioCtx.createOscillator();
-  const gain = audioCtx.createGain();
-  osc.type = type;
-  osc.frequency.setValueAtTime(freq, now);
-  gain.gain.setValueAtTime(0.16, now);
-  gain.gain.exponentialRampToValueAtTime(0.001, now + duration);
-  osc.connect(gain);
-  gain.connect(audioCtx.destination);
-  osc.start(now);
-  osc.stop(now + duration);
+// Mengecilkan musik latar otomatis saat suara pemandu berbicara (tidak berlaku di iPhone)
+if (!IS_IOS) {
+  setInterval(() => {
+    if (!bgmAudio || bgmAudio.paused) return;
+    const targetVol = isSpeechActive() ? BGM_DUCK_VOL : BGM_NORMAL_VOL;
+    bgmAudio.volume = Math.min(1, Math.max(0, bgmAudio.volume + (targetVol - bgmAudio.volume) * 0.35));
+  }, 180);
 }
 
-// Bunyi "ting" jernih dengan nada naik tiap urutan slot
+// Efek bunyi sintetis. Jika audio belum "running", dibangunkan dulu baru dibunyikan.
+function playTone(freq, type = "sine", duration = 0.14, vol = 0.16) {
+  if (!state.soundOn || document.hidden) return;
+  const go = () => {
+    const now = audioCtx.currentTime;
+    const osc = audioCtx.createOscillator();
+    const gain = audioCtx.createGain();
+    osc.type = type;
+    osc.frequency.setValueAtTime(freq, now);
+    gain.gain.setValueAtTime(vol, now);
+    gain.gain.exponentialRampToValueAtTime(0.001, now + duration);
+    osc.connect(gain);
+    gain.connect(audioCtx.destination);
+    osc.start(now);
+    osc.stop(now + duration);
+  };
+  if (audioCtx.state === "running") {
+    go();
+  } else {
+    audioCtx.resume().then(go).catch(() => {});
+  }
+}
+
+// Bunyi "ting" jernih seperti lonceng kecil, nada naik tiap urutan slot
+function playTing(freq) {
+  if (!state.soundOn || document.hidden) return;
+  const go = () => {
+    const now = audioCtx.currentTime;
+    [[1, 0.26, 0.42], [2, 0.1, 0.25], [3.01, 0.04, 0.14]].forEach(([mult, vol, dur]) => {
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      osc.type = "sine";
+      osc.frequency.setValueAtTime(freq * mult, now);
+      gain.gain.setValueAtTime(0.0001, now);
+      gain.gain.linearRampToValueAtTime(vol, now + 0.008);
+      gain.gain.exponentialRampToValueAtTime(0.0001, now + dur);
+      osc.connect(gain);
+      gain.connect(audioCtx.destination);
+      osc.start(now);
+      osc.stop(now + dur + 0.02);
+    });
+  };
+  if (audioCtx.state === "running") {
+    go();
+  } else {
+    audioCtx.resume().then(go).catch(() => {});
+  }
+}
+
 function playSlotTingSound(slotIndex = 0) {
-  const tingNotes = [587.33, 659.25, 783.99, 880.00];
-  const freq = tingNotes[slotIndex % tingNotes.length];
-  playTone(freq, "sine", 0.16);
+  const tingNotes = [587.33, 659.25, 783.99, 880.00, 987.77];
+  playTing(tingNotes[slotIndex % tingNotes.length]);
 }
 
 function playWinSound() {
@@ -301,15 +413,50 @@ function playWrongSound() {
   playTone(180, "sawtooth", 0.24);
 }
 
+// --- SUARA PEMANDU (TTS) ---
+let idVoices = [];
+let speechSeq = 0;
+const liveUtterances = []; // cegah utterance dibuang garbage collector sebelum selesai
+
+function isIdVoice(v) {
+  return /^id([-_]|$)/i.test(v.lang || "");
+}
+
+function rankVoice(v) {
+  const n = (v.name || "").toLowerCase();
+  let score = 0;
+  if (/enhanced|ditingkatkan|premium|lanjutan|neural|natural/.test(n)) score += 10;
+  if (/damayanti/.test(n)) score += 5;
+  if (/google/.test(n)) score += 3;
+  if (v.localService) score += 1;
+  return score;
+}
+
+function refreshVoiceSelect() {
+  const sel = document.getElementById("select-voice");
+  if (!sel) return;
+  sel.innerHTML = "";
+  const auto = document.createElement("option");
+  auto.value = "";
+  auto.textContent = "Otomatis (suara terbaik)";
+  sel.appendChild(auto);
+  idVoices.forEach(v => {
+    const opt = document.createElement("option");
+    opt.value = v.voiceURI;
+    opt.textContent = `${v.name} (${v.lang})`;
+    sel.appendChild(opt);
+  });
+  sel.value = idVoices.some(v => v.voiceURI === state.voiceURI) ? state.voiceURI : "";
+}
+
 function loadVoices() {
   if (!("speechSynthesis" in window)) return;
-  const voices = window.speechSynthesis.getVoices();
-  const idVoices = voices.filter(v => v.lang.toLowerCase().includes("id"));
-  if (idVoices.length > 0) {
-    preferredVoice =
-      idVoices.find(v => /female|perempuan|damayanti|google/i.test(v.name)) ||
-      idVoices[0];
-  }
+  idVoices = window.speechSynthesis.getVoices().filter(isIdVoice);
+  preferredVoice =
+    idVoices.find(v => v.voiceURI === state.voiceURI) ||
+    idVoices.slice().sort((a, b) => rankVoice(b) - rankVoice(a))[0] ||
+    null;
+  refreshVoiceSelect();
 }
 
 if ("speechSynthesis" in window) {
@@ -317,32 +464,80 @@ if ("speechSynthesis" in window) {
   window.speechSynthesis.onvoiceschanged = loadVoices;
 }
 
-function speakText(text, isSingleChar = false) {
-  if (!state.soundOn || document.hidden || !("speechSynthesis" in window)) return;
-  if (window.speechSynthesis.speaking || window.speechSynthesis.pending) {
-    window.speechSynthesis.cancel();
-  }
-  window.speechSynthesis.resume();
+// Kamus ucapan (ucapan.js): ganti ejaan kata hanya untuk mesin suara, tulisan di layar tetap
+function applyUcapan(text) {
+  if (typeof UCAP === "undefined") return text;
+  return text.replace(/[a-zà-ÿ]+(?:-[a-zà-ÿ]+)*/gi, w => UCAP[w.toLowerCase()] || w);
+}
 
-  let spokenForm = text.trim().toLowerCase();
-  if (isSingleChar && spokenForm.length === 1) {
-    const letterSounds = {
-      a: "aa", b: "bé", c: "cé", d: "dé", e: "é",
-      f: "éf", g: "gé", h: "ha", i: "ii", j: "jé",
-      k: "ka", l: "él", m: "ém", n: "én", o: "oo",
-      p: "pé", q: "ki", r: "ér", s: "és", t: "té",
-      u: "uu", v: "fé", w: "wé", x: "éks", y: "yé", z: "zét"
+function wait(ms) {
+  return new Promise(resolve => setTimeout(resolve, ms));
+}
+
+// Membacakan teks dan mengembalikan Promise yang selesai saat suara habis.
+// Dengan begitu layar baru berganti setelah pemandu selesai bicara.
+function speakText(text, isSingleChar = false, opts = {}) {
+  return new Promise(resolve => {
+    if (!state.soundOn || document.hidden || !("speechSynthesis" in window) || !text) {
+      resolve();
+      return;
+    }
+    const synth = window.speechSynthesis;
+    const mySeq = ++speechSeq;
+
+    let spokenForm = String(text).trim().toLowerCase();
+    if (isSingleChar && spokenForm.length === 1) {
+      const letterSounds = {
+        a: "aa", b: "bé", c: "cé", d: "dé", e: "é",
+        f: "éf", g: "gé", h: "ha", i: "ii", j: "jé",
+        k: "ka", l: "él", m: "ém", n: "én", o: "oo",
+        p: "pé", q: "ki", r: "ér", s: "és", t: "té",
+        u: "uu", v: "fé", w: "wé", x: "éks", y: "yé", z: "zét"
+      };
+      spokenForm = letterSounds[spokenForm] || spokenForm;
+    } else {
+      spokenForm = applyUcapan(spokenForm);
+    }
+
+    const start = () => {
+      if (mySeq !== speechSeq) {
+        resolve();
+        return;
+      }
+      const utterance = new SpeechSynthesisUtterance(spokenForm);
+      utterance.lang = "id-ID";
+      const voice = opts.voice || preferredVoice;
+      if (voice) utterance.voice = voice;
+      utterance.pitch = 1.1;
+      utterance.rate = 0.92;
+
+      let done = false;
+      let timer = null;
+      const finish = () => {
+        if (done) return;
+        done = true;
+        clearTimeout(timer);
+        const idx = liveUtterances.indexOf(utterance);
+        if (idx >= 0) liveUtterances.splice(idx, 1);
+        resolve();
+      };
+      utterance.onend = finish;
+      utterance.onerror = finish;
+      // Pengaman: beberapa HP kadang tidak mengirim event "selesai"
+      timer = setTimeout(finish, Math.max(2500, spokenForm.length * 150 + 2000));
+
+      liveUtterances.push(utterance);
+      synth.speak(utterance);
     };
-    spokenForm = letterSounds[spokenForm] || spokenForm;
-  }
 
-  const utterance = new SpeechSynthesisUtterance(spokenForm);
-  utterance.lang = "id-ID";
-  if (preferredVoice) utterance.voice = preferredVoice;
-  utterance.pitch = 1.16;
-  utterance.rate = 0.95;
-
-  window.speechSynthesis.speak(utterance);
+    if (synth.speaking || synth.pending) {
+      synth.cancel();
+      setTimeout(start, 80);
+    } else {
+      synth.resume();
+      start();
+    }
+  });
 }
 
 // --- SAPAAN REAL-TIME & TIRAI PEMBUKA ---
@@ -373,9 +568,7 @@ btnOpenCurtain.onclick = () => {
   if (curtainOpened) return;
   curtainOpened = true;
 
-  if (audioCtx.state === "suspended") {
-    audioCtx.resume();
-  }
+  unlockAudio();
   playTone(523.25, "triangle", 0.12);
   setTimeout(() => playTone(659.25, "triangle", 0.14), 100);
   setTimeout(() => playTone(783.99, "triangle", 0.22), 200);
@@ -403,7 +596,9 @@ btnMascotGreet.onclick = () => {
 
 // --- UTILITAS & MANAJEMEN PROGRES ---
 function saveProgress() {
-  localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+  try {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+  } catch (e) {}
 }
 
 function shuffleArray(arr) {
@@ -513,16 +708,19 @@ function handleWin(spokenText, bannerText, nextCallback, delay = 1800) {
     }
   }
 
-  speakText(extraVoice ? `${ucapPujian} ${extraVoice}` : ucapPujian);
+  const talk = speakText(extraVoice ? `${ucapPujian} ${extraVoice}` : ucapPujian);
   setMascotState("happy", msg);
   saveProgress();
   updateTopBar();
 
-  setTimeout(() => {
-    if (activeGame === gameAtWin && roundToken === currentToken) {
-      nextCallback();
-    }
-  }, delay);
+  // Soal berikutnya baru muncul setelah suara pemandu selesai (dan jeda minimal agar konfeti sempat terlihat)
+  Promise.all([talk, wait(Math.max(900, delay - 600))])
+    .then(() => wait(450))
+    .then(() => {
+      if (activeGame === gameAtWin && roundToken === currentToken) {
+        nextCallback();
+      }
+    });
 }
 
 function handleFail(spokenHint, bannerHint, onLevelDownCallback = null) {
@@ -536,7 +734,7 @@ function handleFail(spokenHint, bannerHint, onLevelDownCallback = null) {
     const newLvl = state.levels[activeGame];
     const downMsg = `Turun ke Level ${newLvl} dulu ya, semangat!`;
 
-    speakText(`Tidak apa-apa, kita latihan di level ${newLvl} dulu ya!`);
+    const talkDown = speakText(`Tidak apa-apa, kita latihan di level ${newLvl} dulu ya!`);
     setMascotState("sad", downMsg);
     saveProgress();
     updateTopBar();
@@ -545,11 +743,13 @@ function handleFail(spokenHint, bannerHint, onLevelDownCallback = null) {
       isLocked = true;
       const currentToken = roundToken;
       const gameAtFail = activeGame;
-      setTimeout(() => {
-        if (activeGame === gameAtFail && roundToken === currentToken) {
-          onLevelDownCallback();
-        }
-      }, 1500);
+      Promise.all([talkDown, wait(1200)])
+        .then(() => wait(350))
+        .then(() => {
+          if (activeGame === gameAtFail && roundToken === currentToken) {
+            onLevelDownCallback();
+          }
+        });
     }
     return true;
   }
@@ -567,11 +767,44 @@ const inputChildName = document.getElementById("input-child-name");
 const toggleMusic = document.getElementById("toggle-music");
 const toggleSound = document.getElementById("toggle-sound");
 
+const selectVoice = document.getElementById("select-voice");
+const btnTestVoice = document.getElementById("btn-test-voice");
+const diagInfo = document.getElementById("diag-info");
+
+function updateDiagInfo() {
+  const voiceName = preferredVoice ? preferredVoice.name : "bawaan perangkat";
+  diagInfo.textContent =
+    `Versi ${APP_VERSION} • Audio: ${audioCtx.state} • ` +
+    `Suara Indonesia ditemukan: ${idVoices.length} • Dipakai: ${voiceName}`;
+}
+
+function getSelectedVoice() {
+  const uri = selectVoice.value;
+  if (!uri) {
+    return idVoices.slice().sort((a, b) => rankVoice(b) - rankVoice(a))[0] || null;
+  }
+  return idVoices.find(v => v.voiceURI === uri) || null;
+}
+
+btnTestVoice.onclick = () => {
+  unlockAudio();
+  playSlotTingSound(0);
+  setTimeout(() => playSlotTingSound(1), 160);
+  setTimeout(() => playSlotTingSound(2), 320);
+  const nama = inputChildName.value.trim() || "anak pintar";
+  speakText(`Halo ${nama}, ini suara pemandu. Ayo belajar sambil bermain!`, false, {
+    voice: getSelectedVoice()
+  });
+  updateDiagInfo();
+};
+
 btnSettings.onclick = () => {
   playTone(500, "sine", 0.08);
+  loadVoices();
   inputChildName.value = state.childName;
   toggleMusic.checked = state.musicOn;
   toggleSound.checked = state.soundOn;
+  updateDiagInfo();
   modalSettings.classList.add("open");
 };
 
@@ -583,6 +816,8 @@ document.getElementById("btn-save-settings").onclick = () => {
   state.childName = inputChildName.value.trim();
   state.musicOn = toggleMusic.checked;
   state.soundOn = toggleSound.checked;
+  state.voiceURI = selectVoice.value;
+  loadVoices();
   saveProgress();
 
   if (state.musicOn) {
@@ -688,9 +923,12 @@ btnEggAction.onclick = () => {
 };
 
 // --- NAVIGASI MENU & LAYAR ---
+let updatePending = false; // versi baru aplikasi sudah terpasang, muat ulang saat kembali ke menu
+
 function openGame(gameName) {
   activeGame = gameName;
   failStreaks[gameName] = 0;
+  setBgmScene(gameName);
   menuScreen.classList.remove("active");
   gameScreen.classList.add("active");
 
@@ -710,6 +948,12 @@ function goHome() {
   gameScreen.classList.remove("active");
   menuScreen.classList.add("active");
   updateMenuUI();
+  setBgmScene("menu");
+
+  if (updatePending) {
+    updatePending = false;
+    location.reload();
+  }
 }
 
 function loadCurrentGameQuestion() {
@@ -957,7 +1201,18 @@ kataPictureBtn.onclick = () => {
 // =========================================================
 // GAME 2: HITUNG CERIA (PENJUMLAHAN & PENGURANGAN VISUAL)
 // =========================================================
-const MATH_ICONS = ["🍎", "🍌", "🍓", "🍊", "⭐", "🚗", "⚽", "🐥", "🐟", "🍪"];
+const MATH_ICONS = [
+  { icon: "🍎", nama: "apel" },
+  { icon: "🍌", nama: "pisang" },
+  { icon: "🍓", nama: "stroberi" },
+  { icon: "🍊", nama: "jeruk" },
+  { icon: "⭐", nama: "bintang" },
+  { icon: "🚗", nama: "mobil" },
+  { icon: "⚽", nama: "bola" },
+  { icon: "🐥", nama: "anak ayam" },
+  { icon: "🐟", nama: "ikan" },
+  { icon: "🍪", nama: "kue" }
+];
 let angkaCurrent = null;
 let angkaLastKey = "";
 let mathTapCounter = 0;
@@ -1008,12 +1263,20 @@ function loadAngkaQuestion() {
   } while (key === angkaLastKey);
 
   angkaLastKey = key;
-  const icon = MATH_ICONS[Math.floor(Math.random() * MATH_ICONS.length)];
-  angkaCurrent = { a, b, op, ans, icon };
+  const iconObj = MATH_ICONS[Math.floor(Math.random() * MATH_ICONS.length)];
+  angkaCurrent = { a, b, op, ans, icon: iconObj.icon, nama: iconObj.nama };
 
   const promptText = op === "+" ? "Hitung gabungan bendanya!" : "Berapa sisa benda yang tidak dicoret?";
   prepareNewRound(promptText);
-  angkaPrompt.textContent = promptText;
+  angkaPrompt.textContent = `🔊 ${promptText}`;
+
+  // Soal dibacakan otomatis saat dimuat
+  const tokenNow = roundToken;
+  setTimeout(() => {
+    if (activeGame === "angka" && roundToken === tokenNow) {
+      speakAngkaQuestion();
+    }
+  }, 300);
 
   mathNumA.textContent = a;
   mathOp.textContent = op;
@@ -1040,6 +1303,25 @@ function loadAngkaQuestion() {
     angkaOptionsEl.appendChild(btn);
   });
 }
+
+function speakAngkaQuestion() {
+  if (!angkaCurrent) return Promise.resolve();
+  const { a, b, op, nama } = angkaCurrent;
+  const kalimat =
+    op === "+"
+      ? `${a} ${nama} ditambah ${b} ${nama}. Ada berapa semuanya?`
+      : `Ada ${a} ${nama}. Diambil ${b}. Tinggal berapa?`;
+  return speakText(kalimat);
+}
+
+// Ketuk tulisan soal atau persamaan untuk mendengar soalnya lagi
+function replayAngkaQuestion() {
+  if (isLocked || !angkaCurrent) return;
+  playTone(460, "sine", 0.08);
+  speakAngkaQuestion();
+}
+angkaPrompt.onclick = replayAngkaQuestion;
+document.querySelector(".math-equation-row").onclick = replayAngkaQuestion;
 
 function renderMathVisuals() {
   mathObjectsArea.innerHTML = "";
@@ -1248,3 +1530,27 @@ kategoriMissionBtn.onclick = () => {
 // --- INISIALISASI AWAL ---
 updateMenuUI();
 greetingBubble.textContent = buildRealtimeGreeting();
+
+// --- SERVICE WORKER: offline + update otomatis dari GitHub ---
+if ("serviceWorker" in navigator) {
+  const hadController = !!navigator.serviceWorker.controller;
+
+  navigator.serviceWorker
+    .register("./sw.js", { updateViaCache: "none" })
+    .then(reg => {
+      reg.update().catch(() => {});
+      document.addEventListener("visibilitychange", () => {
+        if (!document.hidden) reg.update().catch(() => {});
+      });
+    })
+    .catch(() => {});
+
+  navigator.serviceWorker.addEventListener("controllerchange", () => {
+    if (!hadController) return; // pemasangan pertama, tidak perlu muat ulang
+    if (menuScreen.classList.contains("active")) {
+      location.reload();
+    } else {
+      updatePending = true; // jangan ganggu anak yang sedang bermain
+    }
+  });
+}
