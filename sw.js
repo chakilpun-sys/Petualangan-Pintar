@@ -12,6 +12,8 @@ const CORE = [
   "./style.css",
   "./app.js",
   "./data-kata.js",
+  "./data-angka.js",
+  "./data-kategori.js",
   "./ucapan.js",
   "./manifest.json",
   "./icon.png",

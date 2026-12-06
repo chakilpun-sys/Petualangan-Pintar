@@ -561,6 +561,108 @@ body {
   user-select: text;
 }
 
+.level-grid {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 8px 10px;
+  align-items: center;
+  font-size: 0.9rem;
+  font-weight: 800;
+  color: #334155;
+}
+
+.level-grid select {
+  padding: 8px 10px;
+  font-size: 0.9rem;
+}
+
+.settings-btn {
+  -webkit-touch-callout: none;
+  transition: transform 0.15s, background 0.15s;
+}
+
+.settings-btn.holding {
+  transform: scale(1.25);
+  background: #fde68a;
+  transition: transform 2s linear, background 2s linear;
+}
+
+.toast {
+  position: fixed;
+  left: 50%;
+  bottom: 28px;
+  transform: translate(-50%, 20px);
+  background: rgba(15, 23, 42, 0.92);
+  color: #ffffff;
+  font-size: 0.85rem;
+  font-weight: 700;
+  padding: 10px 16px;
+  border-radius: 14px;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.25s, transform 0.25s;
+  z-index: 700;
+  max-width: 88%;
+  text-align: center;
+}
+
+.toast.show {
+  opacity: 1;
+  transform: translate(-50%, 0);
+}
+
+.level-badge {
+  cursor: default;
+}
+
+.seq-row {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.seq-tile {
+  min-width: 54px;
+  height: 58px;
+  padding: 0 10px;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  background: #ffffff;
+  border: 3px solid #bfdbfe;
+  border-radius: 16px;
+  font-size: 1.9rem;
+  font-weight: 900;
+  color: #1e3a8a;
+}
+
+.sorting-board.dense {
+  grid-template-columns: repeat(4, 1fr);
+  gap: 8px;
+}
+
+.sorting-board.dense .sort-item-btn {
+  border-radius: 18px;
+  padding: 2px;
+}
+
+.sorting-board.dense .sort-item-btn span {
+  font-size: 2.2rem;
+}
+
+.sorting-board.dense .sort-item-btn small {
+  font-size: 0.62rem;
+  line-height: 1.1;
+  text-align: center;
+}
+
+.sort-item-btn small {
+  text-align: center;
+  line-height: 1.1;
+}
+
 .game-prompt.tappable {
   cursor: pointer;
   background: #f1f5f9;

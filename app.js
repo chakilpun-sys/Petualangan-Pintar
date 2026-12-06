@@ -32,7 +32,7 @@ const STICKER_POOL = [
 ];
 
 // Versi aplikasi: tampil di Pengaturan supaya mudah memastikan update dari GitHub sudah sampai ke HP
-const APP_VERSION = "2026.12.06-a";
+const APP_VERSION = "2026.12.07-a";
 
 function safeGet(key) {
   try {
@@ -92,10 +92,15 @@ let state = {
   soundOn: savedData.soundOn !== undefined ? savedData.soundOn : true,
   voiceURI: savedData.voiceURI || "",
   stickers: Array.isArray(savedData.stickers) ? savedData.stickers : [],
-  openedEggs: savedData.openedEggs || 0
+  openedEggs: savedData.openedEggs || 0,
+  // Riwayat soal yang baru muncul (tersimpan antar sesi) supaya soal tidak cepat berulang
+  recent: { kata: [], angka: [], kategori: [] }
 };
+["kata", "angka", "kategori"].forEach(k => {
+  if (savedData.recent && Array.isArray(savedData.recent[k])) state.recent[k] = savedData.recent[k].slice(-120);
+});
 
-const MAX_LEVELS = { kata: 4, angka: 3, kategori: 3 };
+const MAX_LEVELS = { kata: 4, angka: 4, kategori: 4 };
 let failStreaks = { kata: 0, angka: 0, kategori: 0 };
 let activeGame = null;
 let isLocked = false;
@@ -377,7 +382,7 @@ function playTing(freq) {
   if (!state.soundOn || document.hidden) return;
   const go = () => {
     const now = audioCtx.currentTime;
-    [[1, 0.26, 0.42], [2, 0.1, 0.25], [3.01, 0.04, 0.14]].forEach(([mult, vol, dur]) => {
+    [[1, 0.42, 0.45], [2, 0.16, 0.28], [3.01, 0.06, 0.16]].forEach(([mult, vol, dur]) => {
       const osc = audioCtx.createOscillator();
       const gain = audioCtx.createGain();
       osc.type = "sine";
@@ -798,15 +803,69 @@ btnTestVoice.onclick = () => {
   updateDiagInfo();
 };
 
-btnSettings.onclick = () => {
+const LEVEL_SELECTS = {
+  kata: document.getElementById("select-level-kata"),
+  angka: document.getElementById("select-level-angka"),
+  kategori: document.getElementById("select-level-kategori")
+};
+
+function fillLevelSelects() {
+  Object.keys(LEVEL_SELECTS).forEach(game => {
+    const sel = LEVEL_SELECTS[game];
+    sel.innerHTML = "";
+    for (let i = 1; i <= MAX_LEVELS[game]; i++) {
+      const opt = document.createElement("option");
+      opt.value = String(i);
+      opt.textContent = `Level ${i}`;
+      sel.appendChild(opt);
+    }
+    sel.value = String(state.levels[game]);
+  });
+}
+
+function openSettings() {
   playTone(500, "sine", 0.08);
   loadVoices();
   inputChildName.value = state.childName;
   toggleMusic.checked = state.musicOn;
   toggleSound.checked = state.soundOn;
+  fillLevelSelects();
   updateDiagInfo();
   modalSettings.classList.add("open");
-};
+}
+
+// Pengaturan dikunci untuk orang tua: tombol harus DITAHAN 2 detik
+const toastEl = document.getElementById("toast");
+let toastTimer = null;
+function showToast(text) {
+  toastEl.textContent = text;
+  toastEl.classList.add("show");
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => toastEl.classList.remove("show"), 2200);
+}
+
+let holdTimer = null;
+function cancelSettingsHold(showHint) {
+  btnSettings.classList.remove("holding");
+  if (holdTimer) {
+    clearTimeout(holdTimer);
+    holdTimer = null;
+    if (showHint) showToast("⚙️ Untuk orang tua: tahan tombol ini 2 detik");
+  }
+}
+btnSettings.addEventListener("pointerdown", () => {
+  cancelSettingsHold(false);
+  btnSettings.classList.add("holding");
+  holdTimer = setTimeout(() => {
+    holdTimer = null;
+    btnSettings.classList.remove("holding");
+    openSettings();
+  }, 2000);
+});
+btnSettings.addEventListener("pointerup", () => cancelSettingsHold(true));
+btnSettings.addEventListener("pointerleave", () => cancelSettingsHold(false));
+btnSettings.addEventListener("pointercancel", () => cancelSettingsHold(false));
+btnSettings.addEventListener("contextmenu", e => e.preventDefault());
 
 document.getElementById("btn-close-settings").onclick = () => {
   modalSettings.classList.remove("open");
@@ -818,7 +877,18 @@ document.getElementById("btn-save-settings").onclick = () => {
   state.soundOn = toggleSound.checked;
   state.voiceURI = selectVoice.value;
   loadVoices();
+
+  // Level yang dipilih orang tua
+  Object.keys(LEVEL_SELECTS).forEach(game => {
+    const chosen = parseInt(LEVEL_SELECTS[game].value, 10);
+    if (chosen && chosen !== state.levels[game]) {
+      state.levels[game] = chosen;
+      state.streaks[game] = 0;
+      failStreaks[game] = 0;
+    }
+  });
   saveProgress();
+  updateMenuUI();
 
   if (state.musicOn) {
     startBgm();
@@ -974,23 +1044,26 @@ btnHome.onclick = () => {
   goHome();
 };
 
-levelDisplay.onclick = () => {
-  if (!activeGame || isLocked) return;
-  const maxLvl = MAX_LEVELS[activeGame] || 3;
-  const cur = state.levels[activeGame];
-  state.levels[activeGame] = cur >= maxLvl ? 1 : cur + 1;
-  state.streaks[activeGame] = 0;
-  failStreaks[activeGame] = 0;
-  saveProgress();
-  updateTopBar();
-  loadCurrentGameQuestion();
-};
+// Level hanya bisa diubah orang tua lewat Pengaturan (tombol Level di layar game tidak bisa diketuk)
+
+// Memilih soal yang belum lama muncul. Riwayat tersimpan di state.recent sehingga
+// tidak terulang walau level berganti atau aplikasi ditutup.
+function pickFresh(pool, listName, keyFn) {
+  const recent = state.recent[listName];
+  const keep = Math.min(recent.length, Math.floor(pool.length * 0.6));
+  const blocked = new Set(recent.slice(-keep));
+  let cands = pool.filter(x => !blocked.has(keyFn(x)));
+  if (cands.length === 0) cands = pool;
+  const pick = cands[Math.floor(Math.random() * cands.length)];
+  recent.push(keyFn(pick));
+  if (recent.length > 120) recent.splice(0, recent.length - 120);
+  return pick;
+}
 
 // =========================================================
 // GAME 1: SUSUN KATA (LVL 1-3) & TEBAK HURUF HILANG (LVL 4+)
+// Daftar kata ada di data-kata.js
 // =========================================================
-let kataDeck = {};
-let kataLastWord = "";
 let kataCurrent = null;
 let kataOptions = [];
 let kataSelected = [];
@@ -1022,18 +1095,17 @@ btnToggleBlind.onclick = () => {
 };
 
 function getNextKata(level) {
-  const poolKey = level >= 4 ? "level4" : level;
-  if (!kataDeck[poolKey] || kataDeck[poolKey].length === 0) {
-    const pool = level >= 4 ? [...DATA_KATA[1], ...DATA_KATA[2]] : (DATA_KATA[level] || DATA_KATA[1]);
-    const shuffled = shuffleArray(pool);
-    if (shuffled.length > 1 && shuffled[0].kata === kataLastWord) {
-      [shuffled[0], shuffled[1]] = [shuffled[1], shuffled[0]];
-    }
-    kataDeck[poolKey] = shuffled;
-  }
-  const nextQ = kataDeck[poolKey].shift();
-  kataLastWord = nextQ.kata;
-  return nextQ;
+  const pool = level >= 4 ? [...DATA_KATA[1], ...DATA_KATA[2]] : (DATA_KATA[level] || DATA_KATA[1]);
+  return pickFresh(pool, "kata", x => x.kata);
+}
+
+// Pengecoh: pakai yang tertulis di data; jika kosong, ambil suku kata acak dari kata lain
+function getPengecoh(word, level) {
+  if (word.pengecoh && word.pengecoh.length) return word.pengecoh;
+  const pool = new Set();
+  (DATA_KATA[level] || DATA_KATA[1]).forEach(k => k.suku.forEach(s => pool.add(s)));
+  word.suku.forEach(s => pool.delete(s));
+  return shuffleArray([...pool]).slice(0, 2);
 }
 
 function loadKataQuestion() {
@@ -1047,7 +1119,7 @@ function loadKataQuestion() {
   } else {
     prepareNewRound("Susun suku katanya menjadi kata!");
     kataSelected = Array(kataCurrent.suku.length).fill(null);
-    kataOptions = shuffleArray([...kataCurrent.suku, ...kataCurrent.pengecoh]);
+    kataOptions = shuffleArray([...kataCurrent.suku, ...getPengecoh(kataCurrent, lvl)]);
     renderKataBoard();
   }
 
@@ -1199,119 +1271,127 @@ kataPictureBtn.onclick = () => {
 };
 
 // =========================================================
-// GAME 2: HITUNG CERIA (PENJUMLAHAN & PENGURANGAN VISUAL)
+// GAME 2: HITUNG CERIA
+// Data soal ada di data-angka.js. Jenis soal: tambah, kurang, hitung benda, urutan angka.
 // =========================================================
-const MATH_ICONS = [
-  { icon: "🍎", nama: "apel" },
-  { icon: "🍌", nama: "pisang" },
-  { icon: "🍓", nama: "stroberi" },
-  { icon: "🍊", nama: "jeruk" },
-  { icon: "⭐", nama: "bintang" },
-  { icon: "🚗", nama: "mobil" },
-  { icon: "⚽", nama: "bola" },
-  { icon: "🐥", nama: "anak ayam" },
-  { icon: "🐟", nama: "ikan" },
-  { icon: "🍪", nama: "kue" }
-];
 let angkaCurrent = null;
-let angkaLastKey = "";
 let mathTapCounter = 0;
+let activeSlot = null;
 
 const angkaPrompt = document.getElementById("angka-prompt");
 const mathObjectsArea = document.getElementById("math-objects-area");
+const mathEquationRow = document.querySelector(".math-equation-row");
 const mathNumA = document.getElementById("math-num-a");
 const mathOp = document.getElementById("math-op");
 const mathNumB = document.getElementById("math-num-b");
+const mathEq = document.getElementById("math-eq");
 const angkaSlot = document.getElementById("angka-slot");
 const angkaOptionsEl = document.getElementById("angka-options");
 
-function loadAngkaQuestion() {
-  const lvl = state.levels.angka;
-  mathTapCounter = 0;
+const ANGKA_PROMPTS = {
+  tambah: "Hitung gabungan bendanya!",
+  kurang: "Berapa sisa benda yang tidak dicoret?",
+  hitung: "Ada berapa semuanya?",
+  urutan: "Angka berapa yang hilang?"
+};
 
-  let a, b, op, ans, key;
-  do {
-    if (lvl === 1) {
-      op = "+";
-      a = Math.floor(Math.random() * 4) + 1;
-      b = Math.floor(Math.random() * 3) + 1;
-      ans = a + b;
-    } else if (lvl === 2) {
-      op = Math.random() < 0.65 ? "+" : "-";
-      if (op === "+") {
-        a = Math.floor(Math.random() * 5) + 2;
-        b = Math.floor(Math.random() * 4) + 1;
-        ans = a + b;
-      } else {
-        a = Math.floor(Math.random() * 4) + 4;
-        b = Math.floor(Math.random() * (a - 1)) + 1;
-        ans = a - b;
-      }
-    } else {
-      op = Math.random() < 0.5 ? "+" : "-";
-      if (op === "+") {
-        a = Math.floor(Math.random() * 7) + 4;
-        b = Math.floor(Math.random() * 6) + 2;
-        ans = a + b;
-      } else {
-        a = Math.floor(Math.random() * 5) + 6;
-        b = Math.floor(Math.random() * (a - 2)) + 1;
-        ans = a - b;
-      }
-    }
-    key = `${a}${op}${b}`;
-  } while (key === angkaLastKey);
+function randInt(min, max) {
+  return Math.floor(Math.random() * (max - min + 1)) + min;
+}
 
-  angkaLastKey = key;
-  const iconObj = MATH_ICONS[Math.floor(Math.random() * MATH_ICONS.length)];
-  angkaCurrent = { a, b, op, ans, icon: iconObj.icon, nama: iconObj.nama };
-
-  const promptText = op === "+" ? "Hitung gabungan bendanya!" : "Berapa sisa benda yang tidak dicoret?";
-  prepareNewRound(promptText);
-  angkaPrompt.textContent = `🔊 ${promptText}`;
-
-  // Soal dibacakan otomatis saat dimuat
-  const tokenNow = roundToken;
-  setTimeout(() => {
-    if (activeGame === "angka" && roundToken === tokenNow) {
-      speakAngkaQuestion();
-    }
-  }, 300);
-
-  mathNumA.textContent = a;
-  mathOp.textContent = op;
-  mathNumB.textContent = b;
-  angkaSlot.textContent = "?";
-  angkaSlot.className = "target-box";
-
-  renderMathVisuals();
-
-  const pool = [];
-  const minChoice = Math.max(0, ans - 4);
-  const maxChoice = Math.max(ans + 5, 6);
-  for (let n = minChoice; n <= maxChoice; n++) {
-    if (n !== ans) pool.push(n);
+function pickWeighted(cfg) {
+  const entries = Object.entries(cfg);
+  const total = entries.reduce((sum, [, v]) => sum + v.w, 0);
+  let r = Math.random() * total;
+  for (const [type, v] of entries) {
+    r -= v.w;
+    if (r <= 0) return [type, v];
   }
-  const choices = shuffleArray([ans, ...shuffleArray(pool).slice(0, 5)]);
+  return entries[0];
+}
 
-  angkaOptionsEl.innerHTML = "";
-  choices.forEach(num => {
-    const btn = document.createElement("button");
-    btn.className = "num-btn";
-    btn.textContent = num;
-    btn.onclick = () => checkAngkaAnswer(num, btn);
-    angkaOptionsEl.appendChild(btn);
-  });
+function buildAngkaQuestion(lvl) {
+  const levelKeys = Object.keys(ANGKA_LEVELS).map(Number);
+  const cfg = ANGKA_LEVELS[Math.min(lvl, Math.max(...levelKeys))];
+  const recent = state.recent.angka.slice(-10);
+  let q = null;
+
+  for (let tries = 0; tries < 40; tries++) {
+    const [type, c] = pickWeighted(cfg);
+    if (type === "tambah") {
+      const a = randInt(c.a[0], c.a[1]);
+      const b = randInt(c.b[0], c.b[1]);
+      q = { type, a, b, op: "+", ans: a + b, key: `${a}+${b}` };
+    } else if (type === "kurang") {
+      const a = randInt(c.a[0], c.a[1]);
+      const b = randInt(1, a - c.sisaMin);
+      q = { type, a, b, op: "-", ans: a - b, key: `${a}-${b}` };
+    } else if (type === "hitung") {
+      const n = randInt(c.n[0], c.n[1]);
+      q = { type, n, ans: n, key: `n${n}` };
+    } else {
+      const step = c.steps[randInt(0, c.steps.length - 1)];
+      const down = c.down && Math.random() < 0.4;
+      const start = randInt(c.start[0], c.start[1]);
+      const first = down ? start + step * (c.len - 1) : start;
+      const seq = [];
+      for (let i = 0; i < c.len; i++) seq.push(down ? first - step * i : first + step * i);
+      const hidden = randInt(1, c.len - 1);
+      q = { type, seq, hidden, step, ans: seq[hidden], key: `s${seq.join(",")}h${hidden}` };
+    }
+    if (q.type === "urutan" && Math.max(...q.seq) > 30) continue; // angka terlalu besar untuk anak kecil
+    if (!recent.includes(q.key)) break;
+  }
+
+  state.recent.angka.push(q.key);
+  if (state.recent.angka.length > 60) state.recent.angka.splice(0, state.recent.angka.length - 60);
+  return q;
+}
+
+function angkaChoices(q) {
+  const ans = q.ans;
+  let pool;
+  if (q.type === "urutan") {
+    const s = q.step;
+    pool = [ans - s, ans + s, ans - 1, ans + 1, ans + 2, ans - 2];
+  } else {
+    pool = [];
+    for (let n = Math.max(0, ans - 4); n <= Math.max(ans + 5, 6); n++) pool.push(n);
+  }
+  pool = [...new Set(pool)].filter(n => n >= 0 && n !== ans);
+  let extra = ans + 3;
+  while (pool.length < 5) {
+    extra += 1;
+    if (extra !== ans && !pool.includes(extra)) pool.push(extra);
+  }
+  return shuffleArray([ans, ...shuffleArray(pool).slice(0, 5)]);
+}
+
+function angkaQuestionSentence(q) {
+  if (q.type === "tambah") return `${q.a} ${q.nama} ditambah ${q.b} ${q.nama}. Ada berapa semuanya?`;
+  if (q.type === "kurang") return `Ada ${q.a} ${q.nama}. Diambil ${q.b}. Tinggal berapa?`;
+  if (q.type === "hitung") return `Ada berapa ${q.nama}? Ayo hitung bersama!`;
+  const parts = q.seq.map((n, i) => (i === q.hidden ? "berapa" : String(n)));
+  return `Angka berapa yang hilang? ${parts.join(", ")}?`;
+}
+
+function angkaWinTexts(q) {
+  if (q.type === "tambah" || q.type === "kurang") {
+    const opWord = q.op === "+" ? "ditambah" : "dikurangi";
+    return {
+      spoken: `${q.a} ${opWord} ${q.b} sama dengan ${q.ans}`,
+      banner: `${q.a} ${q.op} ${q.b} = ${q.ans}`
+    };
+  }
+  if (q.type === "hitung") {
+    return { spoken: `Ada ${q.ans} ${q.nama}`, banner: `Ada ${q.ans} ${q.nama}` };
+  }
+  return { spoken: q.seq.join(", "), banner: q.seq.join(", ") };
 }
 
 function speakAngkaQuestion() {
   if (!angkaCurrent) return Promise.resolve();
-  const { a, b, op, nama } = angkaCurrent;
-  const kalimat =
-    op === "+"
-      ? `${a} ${nama} ditambah ${b} ${nama}. Ada berapa semuanya?`
-      : `Ada ${a} ${nama}. Diambil ${b}. Tinggal berapa?`;
-  return speakText(kalimat);
+  return speakText(angkaQuestionSentence(angkaCurrent));
 }
 
 // Ketuk tulisan soal atau persamaan untuk mendengar soalnya lagi
@@ -1321,36 +1401,113 @@ function replayAngkaQuestion() {
   speakAngkaQuestion();
 }
 angkaPrompt.onclick = replayAngkaQuestion;
-document.querySelector(".math-equation-row").onclick = replayAngkaQuestion;
+mathEquationRow.onclick = replayAngkaQuestion;
+
+function loadAngkaQuestion() {
+  const lvl = state.levels.angka;
+  mathTapCounter = 0;
+
+  const q = buildAngkaQuestion(lvl);
+  const iconObj = ANGKA_ICONS[randInt(0, ANGKA_ICONS.length - 1)];
+  q.icon = iconObj.icon;
+  q.nama = iconObj.nama;
+  angkaCurrent = q;
+
+  const promptText = ANGKA_PROMPTS[q.type];
+  prepareNewRound(promptText);
+  angkaPrompt.textContent = `🔊 ${promptText}`;
+
+  const showEquation = q.type === "tambah" || q.type === "kurang";
+  mathEquationRow.style.display = q.type === "urutan" ? "none" : "";
+  [mathNumA, mathOp, mathNumB, mathEq].forEach(el => {
+    el.style.display = showEquation ? "" : "none";
+  });
+  if (showEquation) {
+    mathNumA.textContent = q.a;
+    mathOp.textContent = q.op;
+    mathNumB.textContent = q.b;
+  }
+  angkaSlot.textContent = "?";
+  angkaSlot.className = "target-box";
+  activeSlot = angkaSlot;
+
+  renderMathVisuals();
+
+  // Soal dibacakan otomatis saat dimuat
+  const tokenNow = roundToken;
+  setTimeout(() => {
+    if (activeGame === "angka" && roundToken === tokenNow) {
+      speakAngkaQuestion();
+    }
+  }, 300);
+
+  angkaOptionsEl.innerHTML = "";
+  angkaChoices(q).forEach(num => {
+    const btn = document.createElement("button");
+    btn.className = "num-btn";
+    btn.textContent = num;
+    btn.onclick = () => checkAngkaAnswer(num, btn);
+    angkaOptionsEl.appendChild(btn);
+  });
+}
+
+function createCountBtn(icon, isCrossed = false) {
+  const btn = document.createElement("button");
+  btn.className = "count-item-btn" + (isCrossed ? " crossed" : "");
+  btn.textContent = icon;
+  btn.onclick = () => {
+    if (isLocked || isCrossed) return;
+    if (btn.dataset.counted === "1") return;
+    btn.dataset.counted = "1";
+    mathTapCounter += 1;
+    playTone(440 + mathTapCounter * 30, "sine", 0.08);
+    speakText(String(mathTapCounter));
+
+    const badge = document.createElement("span");
+    badge.className = "count-bubble";
+    badge.textContent = mathTapCounter;
+    btn.appendChild(badge);
+  };
+  return btn;
+}
 
 function renderMathVisuals() {
   mathObjectsArea.innerHTML = "";
-  const { a, b, op, icon } = angkaCurrent;
+  const q = angkaCurrent;
 
-  function createCountBtn(isCrossed = false) {
-    const btn = document.createElement("button");
-    btn.className = "count-item-btn" + (isCrossed ? " crossed" : "");
-    btn.textContent = icon;
-    btn.onclick = () => {
-      if (isLocked || isCrossed) return;
-      if (btn.dataset.counted === "1") return;
-      btn.dataset.counted = "1";
-      mathTapCounter += 1;
-      playTone(440 + mathTapCounter * 30, "sine", 0.08);
-      speakText(String(mathTapCounter));
-
-      const badge = document.createElement("span");
-      badge.className = "count-bubble";
-      badge.textContent = mathTapCounter;
-      btn.appendChild(badge);
-    };
-    return btn;
+  if (q.type === "urutan") {
+    const row = document.createElement("div");
+    row.className = "seq-row";
+    q.seq.forEach((n, i) => {
+      if (i === q.hidden) {
+        const slot = document.createElement("div");
+        slot.className = "target-box seq-slot";
+        slot.textContent = "?";
+        row.appendChild(slot);
+        activeSlot = slot;
+      } else {
+        const tile = document.createElement("div");
+        tile.className = "seq-tile";
+        tile.textContent = n;
+        row.appendChild(tile);
+      }
+    });
+    mathObjectsArea.appendChild(row);
+    return;
   }
 
-  if (op === "+") {
+  if (q.type === "hitung") {
+    const group = document.createElement("div");
+    group.className = "math-group-box";
+    for (let i = 0; i < q.n; i++) group.appendChild(createCountBtn(q.icon));
+    mathObjectsArea.appendChild(group);
+    return;
+  }
+
+  if (q.op === "+") {
     const groupA = document.createElement("div");
     groupA.className = "math-group-box";
-    for (let i = 0; i < a; i++) groupA.appendChild(createCountBtn(false));
+    for (let i = 0; i < q.a; i++) groupA.appendChild(createCountBtn(q.icon));
 
     const plusSign = document.createElement("span");
     plusSign.className = "math-op-badge";
@@ -1358,7 +1515,7 @@ function renderMathVisuals() {
 
     const groupB = document.createElement("div");
     groupB.className = "math-group-box";
-    for (let i = 0; i < b; i++) groupB.appendChild(createCountBtn(false));
+    for (let i = 0; i < q.b; i++) groupB.appendChild(createCountBtn(q.icon));
 
     mathObjectsArea.appendChild(groupA);
     mathObjectsArea.appendChild(plusSign);
@@ -1366,9 +1523,9 @@ function renderMathVisuals() {
   } else {
     const groupTotal = document.createElement("div");
     groupTotal.className = "math-group-box";
-    const sisa = a - b;
-    for (let i = 0; i < a; i++) {
-      groupTotal.appendChild(createCountBtn(i >= sisa));
+    const sisa = q.a - q.b;
+    for (let i = 0; i < q.a; i++) {
+      groupTotal.appendChild(createCountBtn(q.icon, i >= sisa));
     }
     mathObjectsArea.appendChild(groupTotal);
   }
@@ -1379,15 +1536,14 @@ function checkAngkaAnswer(chosen, btnEl) {
 
   if (chosen === angkaCurrent.ans) {
     isLocked = true;
-    angkaSlot.textContent = chosen;
-    angkaSlot.classList.add("solved");
+    activeSlot.textContent = chosen;
+    activeSlot.classList.add("solved");
 
-    const opWord = angkaCurrent.op === "+" ? "ditambah" : "dikurangi";
-    const kalimat = `${angkaCurrent.a} ${opWord} ${angkaCurrent.b} sama dengan ${chosen}`;
-    handleWin(kalimat, `${angkaCurrent.a} ${angkaCurrent.op} ${angkaCurrent.b} = ${chosen}`, loadAngkaQuestion, 1900);
+    const t = angkaWinTexts(angkaCurrent);
+    handleWin(t.spoken, t.banner, loadAngkaQuestion, 1900);
   } else {
     btnEl.classList.add("wrong");
-    const didLevelDown = handleFail("Belum tepat, coba hitung lagi bendanya", "Belum tepat, hitung lagi yuk!", loadAngkaQuestion);
+    const didLevelDown = handleFail("Belum tepat, coba lagi ya", "Belum tepat, coba lagi yuk!", loadAngkaQuestion);
     if (!didLevelDown) {
       setTimeout(() => btnEl.classList.remove("wrong"), 500);
     }
@@ -1395,52 +1551,9 @@ function checkAngkaAnswer(chosen, btnEl) {
 }
 
 // =========================================================
-// GAME 3: TANGKAP BENDA SESUAI KATEGORI (SORTING)
+// GAME 3: TANGKAP BENDA SESUAI KATEGORI
+// Data benda, misi, dan ukuran papan ada di data-kategori.js.
 // =========================================================
-const KATEGORI_ITEMS = [
-  { icon: "🐱", nama: "Kucing", tags: ["hewan"] },
-  { icon: "🐶", nama: "Anjing", tags: ["hewan"] },
-  { icon: "🐘", nama: "Gajah", tags: ["hewan"] },
-  { icon: "🦁", nama: "Singa", tags: ["hewan"] },
-  { icon: "🐇", nama: "Kelinci", tags: ["hewan"] },
-  { icon: "🦅", nama: "Elang", tags: ["hewan", "terbang"] },
-  { icon: "🦋", nama: "Kupu-kupu", tags: ["hewan", "terbang"] },
-  { icon: "🐝", nama: "Lebah", tags: ["hewan", "terbang"] },
-  { icon: "🐟", nama: "Ikan", tags: ["hewan", "air"] },
-  { icon: "🐬", nama: "Lumba-lumba", tags: ["hewan", "air"] },
-  { icon: "🐙", nama: "Gurita", tags: ["hewan", "air"] },
-  { icon: "🐢", nama: "Kura-kura", tags: ["hewan", "air"] },
-  { icon: "🍎", nama: "Apel", tags: ["buah", "merah"] },
-  { icon: "🍓", nama: "Stroberi", tags: ["buah", "merah"] },
-  { icon: "🍉", nama: "Semangka", tags: ["buah", "merah"] },
-  { icon: "🍌", nama: "Pisang", tags: ["buah"] },
-  { icon: "🍊", nama: "Jeruk", tags: ["buah"] },
-  { icon: "🍇", nama: "Anggur", tags: ["buah"] },
-  { icon: "🚗", nama: "Mobil", tags: ["kendaraan", "merah"] },
-  { icon: "🚒", nama: "Pemadam", tags: ["kendaraan", "merah"] },
-  { icon: "🚌", nama: "Bus", tags: ["kendaraan"] },
-  { icon: "🚂", nama: "Kereta", tags: ["kendaraan"] },
-  { icon: "🚲", nama: "Sepeda", tags: ["kendaraan"] },
-  { icon: "✈️", nama: "Pesawat", tags: ["kendaraan", "terbang"] },
-  { icon: "🚁", nama: "Helikopter", tags: ["kendaraan", "terbang"] },
-  { icon: "🚀", nama: "Roket", tags: ["kendaraan", "terbang"] },
-  { icon: "⛵", nama: "Perahu", tags: ["kendaraan", "air"] }
-];
-
-const KATEGORI_MISSIONS = {
-  1: [
-    { tag: "hewan", title: "Kumpulkan semua HEWAN!", voice: "Kumpulkan semua hewan!" },
-    { tag: "buah", title: "Kumpulkan semua BUAH!", voice: "Kumpulkan semua buah!" },
-    { tag: "kendaraan", title: "Kumpulkan semua KENDARAAN!", voice: "Kumpulkan semua kendaraan!" }
-  ],
-  2: [
-    { tag: "terbang", title: "Cari yang bisa TERBANG!", voice: "Cari benda yang bisa terbang!" },
-    { tag: "air", title: "Cari yang hidup di AIR!", voice: "Cari yang hidup di air!" },
-    { tag: "merah", title: "Kumpulkan yang berwarna MERAH!", voice: "Kumpulkan yang berwarna merah!" }
-  ]
-};
-
-let kategoriLastTag = "";
 let kategoriMission = null;
 let kategoriTargetCount = 3;
 let kategoriCaughtCount = 0;
@@ -1450,32 +1563,75 @@ const kategoriProgress = document.getElementById("kategori-progress");
 const kategoriTitle = document.getElementById("kategori-title");
 const kategoriBoard = document.getElementById("kategori-board");
 
+function itemMatchesMission(item, mission) {
+  const all = mission.all || [];
+  const none = mission.none || [];
+  return all.every(t => item.tags.includes(t)) && !none.some(t => item.tags.includes(t));
+}
+
+function pickKategoriMission(lvl) {
+  const pool = [];
+  KATEGORI_MISSIONS.filter(m => m.level <= lvl).forEach(m => {
+    const weight = m.level === lvl ? 3 : 1; // misi level ini lebih sering, misi lama sesekali untuk latihan
+    for (let i = 0; i < weight; i++) pool.push(m);
+  });
+  const recent = state.recent.kategori;
+  const uniqueCount = new Set(pool.map(m => m.id)).size;
+  const keep = Math.min(recent.length, Math.max(1, Math.floor(uniqueCount * 0.5)), 8);
+  const blocked = new Set(recent.slice(-keep));
+  let cands = pool.filter(m => !blocked.has(m.id));
+  if (cands.length === 0) cands = pool;
+  const picked = cands[Math.floor(Math.random() * cands.length)];
+
+  recent.push(picked.id);
+  if (recent.length > 40) recent.splice(0, recent.length - 40);
+  return picked;
+}
+
+function buildKategoriBoard(mission, lvl) {
+  const cfg = KATEGORI_LEVELS[Math.min(lvl, 4)];
+  const matches = KATEGORI_ITEMS.filter(i => itemMatchesMission(i, mission));
+  const others = KATEGORI_ITEMS.filter(i => !itemMatchesMission(i, mission));
+
+  let target = cfg.target;
+  if (cfg.targetMax) target = randInt(cfg.target, cfg.targetMax);
+  target = Math.min(target, matches.length);
+  const decoyCount = cfg.board - target;
+
+  const picks = shuffleArray(matches).slice(0, target);
+
+  // Pengecoh: di level tinggi sebagian besar dipilih yang mirip (sekelompok atau yang melanggar syarat)
+  let decoys = [];
+  if (cfg.nearShare) {
+    const nearTags = mission.near || [...(mission.all || []), ...(mission.none || [])];
+    const nearPool = shuffleArray(
+      others.filter(i => nearTags.some(t => i.tags.includes(t)) || (mission.none || []).some(t => i.tags.includes(t)))
+    );
+    decoys = nearPool.slice(0, Math.round(decoyCount * cfg.nearShare));
+  }
+  const used = new Set(decoys);
+  const rest = shuffleArray(others.filter(i => !used.has(i)));
+  decoys = decoys.concat(rest.slice(0, decoyCount - decoys.length));
+
+  return { target, board: shuffleArray([...picks, ...decoys]) };
+}
+
 function loadKategoriQuestion() {
-  const lvl = state.levels.kategori;
-  const missionPool = lvl === 1
-    ? KATEGORI_MISSIONS[1]
-    : [...KATEGORI_MISSIONS[1], ...KATEGORI_MISSIONS[2]];
+  const lvl = Math.min(state.levels.kategori, 4);
+  const picked = pickKategoriMission(lvl);
+  const { target, board } = buildKategoriBoard(picked, lvl);
 
-  let picked;
-  do {
-    picked = missionPool[Math.floor(Math.random() * missionPool.length)];
-  } while (picked.tag === kategoriLastTag && missionPool.length > 1);
-
-  kategoriLastTag = picked.tag;
   kategoriMission = picked;
-  kategoriTargetCount = lvl === 1 ? 3 : 4;
+  kategoriTargetCount = target;
   kategoriCaughtCount = 0;
 
   prepareNewRound(picked.title);
   kategoriTitle.textContent = picked.title;
   kategoriProgress.textContent = `0 / ${kategoriTargetCount}`;
 
-  const matching = shuffleArray(KATEGORI_ITEMS.filter(i => i.tags.includes(picked.tag))).slice(0, kategoriTargetCount);
-  const nonMatching = shuffleArray(KATEGORI_ITEMS.filter(i => !i.tags.includes(picked.tag))).slice(0, 9 - kategoriTargetCount);
-  const boardItems = shuffleArray([...matching, ...nonMatching]);
-
+  kategoriBoard.classList.toggle("dense", board.length > 9);
   kategoriBoard.innerHTML = "";
-  boardItems.forEach(item => {
+  board.forEach(item => {
     const btn = document.createElement("button");
     btn.className = "sort-item-btn";
     btn.innerHTML = `<span>${item.icon}</span><small>${item.nama}</small>`;
@@ -1494,18 +1650,22 @@ function loadKategoriQuestion() {
 function handleKategoriTap(item, btnEl) {
   if (isLocked || btnEl.classList.contains("caught")) return;
 
-  if (item.tags.includes(kategoriMission.tag)) {
+  if (itemMatchesMission(item, kategoriMission)) {
     btnEl.classList.add("caught");
     kategoriCaughtCount += 1;
     kategoriProgress.textContent = `${kategoriCaughtCount} / ${kategoriTargetCount}`;
     playTone(520 + kategoriCaughtCount * 40, "sine", 0.09);
-    speakText(item.nama);
+    const talk = speakText(item.nama);
 
     if (kategoriCaughtCount >= kategoriTargetCount) {
       isLocked = true;
-      setTimeout(() => {
-        handleWin("Semua terkumpul!", kategoriMission.title, loadKategoriQuestion, 1700);
-      }, 450);
+      const tokenNow = roundToken;
+      // tunggu nama benda terakhir selesai dibacakan sebelum pujian
+      talk.then(() => wait(250)).then(() => {
+        if (activeGame === "kategori" && roundToken === tokenNow) {
+          handleWin("Semua terkumpul!", kategoriMission.title, loadKategoriQuestion, 1700);
+        }
+      });
     }
   } else {
     btnEl.classList.add("wrong");

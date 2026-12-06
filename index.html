@@ -98,7 +98,7 @@
     <section id="game-screen" class="screen">
       <header class="top-bar">
         <button class="icon-btn home-btn" id="btn-home" aria-label="Menu Utama">🏠</button>
-        <div class="badge level-badge" id="level-display" title="Ketuk untuk ganti level">Level 1</div>
+        <div class="badge level-badge" id="level-display">Level 1</div>
         <div class="streak-dots" id="streak-display">
           <span class="dot"></span>
           <span class="dot"></span>
@@ -134,7 +134,7 @@
             <span id="math-num-a">3</span>
             <span class="math-op" id="math-op">+</span>
             <span id="math-num-b">2</span>
-            <span>=</span>
+            <span id="math-eq">=</span>
             <span class="target-box" id="angka-slot">?</span>
           </div>
           <small class="hint-text">👆 Ketuk gambar untuk menghitung • 🔊 ketuk soal untuk dengar lagi</small>
@@ -172,6 +172,15 @@
         <label for="select-voice">Suara Pemandu:</label>
         <select id="select-voice"></select>
         <button class="secondary-modal-btn" id="btn-test-voice" type="button">🔔 Tes bunyi &amp; suara</button>
+      </div>
+
+      <div class="setting-group">
+        <label>Level Permainan (diatur orang tua):</label>
+        <div class="level-grid">
+          <span>🧩 Susun Kata</span><select id="select-level-kata"></select>
+          <span>🧮 Hitung Ceria</span><select id="select-level-angka"></select>
+          <span>🧺 Tangkap Benda</span><select id="select-level-kategori"></select>
+        </div>
       </div>
 
       <div class="setting-row">
@@ -220,7 +229,11 @@
   <!-- Musik latar (berganti otomatis per layar lewat app.js) -->
   <audio id="bgm-audio" src="musik-menu-ceria.mp3" data-file="musik-menu-ceria.mp3" loop preload="auto"></audio>
 
+  <div class="toast" id="toast"></div>
+
   <script src="data-kata.js"></script>
+  <script src="data-angka.js"></script>
+  <script src="data-kategori.js"></script>
   <script src="ucapan.js"></script>
   <script src="app.js"></script>
 </body>
