@@ -8,5 +8,6 @@
 //
 // Hanya kata utuh yang diganti. Satu huruf (mode huruf hilang) memakai daftar sendiri di app.js.
 const UCAP = {
-  // Tambahkan kata di sini
+  "karin": "karin",
+  "sepeda": "sepéda"
 };
