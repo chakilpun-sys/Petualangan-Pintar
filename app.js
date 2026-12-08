@@ -32,7 +32,7 @@ const STICKER_POOL = [
 ];
 
 // Versi aplikasi: tampil di Pengaturan supaya mudah memastikan update dari GitHub sudah sampai ke HP
-const APP_VERSION = "2026.12.08-a";
+const APP_VERSION = "2026.12.08-b";
 
 function safeGet(key) {
   try {
@@ -839,38 +839,9 @@ function openSettings() {
   modalSettings.classList.add("open");
 }
 
-// Pengaturan dikunci untuk orang tua: tombol harus DITAHAN 2 detik
-const toastEl = document.getElementById("toast");
-let toastTimer = null;
-function showToast(text) {
-  toastEl.textContent = text;
-  toastEl.classList.add("show");
-  clearTimeout(toastTimer);
-  toastTimer = setTimeout(() => toastEl.classList.remove("show"), 2200);
-}
-
-let holdTimer = null;
-function cancelSettingsHold(showHint) {
-  btnSettings.classList.remove("holding");
-  if (holdTimer) {
-    clearTimeout(holdTimer);
-    holdTimer = null;
-    if (showHint) showToast("⚙️ Untuk orang tua: tahan tombol ini 2 detik");
-  }
-}
-btnSettings.addEventListener("pointerdown", () => {
-  cancelSettingsHold(false);
-  btnSettings.classList.add("holding");
-  holdTimer = setTimeout(() => {
-    holdTimer = null;
-    btnSettings.classList.remove("holding");
-    openSettings();
-  }, 2000);
-});
-btnSettings.addEventListener("pointerup", () => cancelSettingsHold(true));
-btnSettings.addEventListener("pointerleave", () => cancelSettingsHold(false));
-btnSettings.addEventListener("pointercancel", () => cancelSettingsHold(false));
-btnSettings.addEventListener("contextmenu", e => e.preventDefault());
+btnSettings.onclick = () => {
+  openSettings();
+};
 
 document.getElementById("btn-close-settings").onclick = () => {
   modalSettings.classList.remove("open");
