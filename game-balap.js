@@ -154,6 +154,7 @@
   // ---------- Three.js ----------
   let renderer = null, scene = null, camera = null, root = null;
   let threeOk = false;
+  let contextLost = false;
   let pixelRatio = Math.min(window.devicePixelRatio || 1, 1.5);
 
   function initThree() {
@@ -163,6 +164,17 @@
       renderer = new THREE.WebGLRenderer({ canvas: elCanvas, antialias: false, alpha: false, powerPreference: "high-performance" });
       renderer.setPixelRatio(pixelRatio);
       camera = new THREE.PerspectiveCamera(62, 1, 0.5, 520);
+      elCanvas.addEventListener("webglcontextlost", e => {
+        e.preventDefault();
+        contextLost = true;
+      }, false);
+      elCanvas.addEventListener("webglcontextrestored", () => {
+        contextLost = false;
+        resize();
+        if (race && scene && camera) {
+          try { renderer.render(scene, camera); } catch (_) {}
+        }
+      }, false);
       threeOk = true;
       resize();
       if (window.ResizeObserver) new ResizeObserver(resize).observe(elStage);
@@ -174,7 +186,7 @@
     }
   }
   function resize() {
-    if (!threeOk) return;
+    if (!threeOk || !renderer || !camera) return;
     const w = elStage.clientWidth || 360, h = elStage.clientHeight || 520;
     renderer.setSize(w, h, false);
     camera.aspect = w / h;
@@ -363,6 +375,7 @@
   let race = null;
   let rafId = 0, lastT = 0, fpsAcc = 0, fpsN = 0;
   let sessionToken = 0;
+  let failBal = 0;
 
   function toastMsg(text, ms = 1100) {
     elToast.textContent = text;
@@ -396,7 +409,7 @@
 
     const gates = [];
     for (let i = 0; i < CFG.gates; i++) {
-      const d = (CFG.gateStart + i * (CFG.gateEnd - CFG.gateStart) / (CFG.gates - 1)) * L;
+      const d = (CFG.gateStart + i * (CFG.gateEnd - CFG.gateStart) / Math.max(1, CFG.gates - 1)) * L;
       const q = buildQuestion();
       const grp = new THREE.Group();
       grp.position.z = -d;
@@ -409,7 +422,7 @@
 
     race = {
       gates, correct: 0, answered: 0, t: 0, gi: 0,
-      me: { x: 0, boost: 0, slow: 0, lane: 0, fin: null, mesh: makeRacer(BALAP_RACERS[0], isRocket, 0) },
+      me: { x: 0, speed: BASE, boost: 0, slow: 0, lane: 0, fin: null, mesh: makeRacer(BALAP_RACERS[0], isRocket, 0) },
       opps: [1, 2].map(i => ({
         x: 0, skill: i === 1 ? 0.98 + Math.random() * 0.08 : 0.95 + Math.random() * 0.08,
         ph: Math.random() * 6, fin: null, mesh: makeRacer(BALAP_RACERS[i], isRocket, LANES[i === 1 ? 0 : 2])
@@ -444,7 +457,7 @@
       else { playTone(880, "square", 0.3, 0.14); speakText("Mulai!"); phase = "race"; lastT = performance.now(); }
       i++;
       if (i < steps.length) setTimeout(step, 900);
-      else setTimeout(() => elCount.classList.add("hidden"), 700);
+      else setTimeout(() => { if (my === sessionToken) elCount.classList.add("hidden"); }, 700);
     }
     step();
     startLoop();
@@ -455,14 +468,26 @@
     lastT = performance.now();
     const tick = now => {
       rafId = requestAnimationFrame(tick);
-      const dt = Math.min(0.05, (now - lastT) / 1000);
-      lastT = now;
-      update(dt);
-      renderFrame(dt);
-      // turunkan resolusi otomatis bila perangkat lambat
-      if (dt > 0) { fpsAcc += dt; fpsN++; if (fpsN >= 90) {
-        if (fpsAcc / fpsN > 0.03 && pixelRatio > 0.75) { pixelRatio -= 0.25; renderer.setPixelRatio(pixelRatio); resize(); }
-        fpsAcc = 0; fpsN = 0; } }
+      try {
+        const dt = Math.min(0.05, Math.max(0, (now - lastT) / 1000));
+        lastT = now;
+        update(dt);
+        renderFrame(dt);
+        // turunkan resolusi otomatis bila perangkat lambat
+        if (dt > 0) {
+          fpsAcc += dt; fpsN++;
+          if (fpsN >= 90) {
+            if (fpsAcc / fpsN > 0.03 && pixelRatio > 0.75) {
+              pixelRatio = Math.max(0.75, pixelRatio - 0.25);
+              renderer.setPixelRatio(pixelRatio);
+              resize();
+            }
+            fpsAcc = 0; fpsN = 0;
+          }
+        }
+      } catch (e) {
+        console.warn("Balap loop error:", e);
+      }
     };
     rafId = requestAnimationFrame(tick);
   }
@@ -487,30 +512,45 @@
   }
 
   function answer(g, k, auto) {
-    if (g.state !== "active" || phase !== "race") return;
-    g.state = "done";
-    const ch = g.q.choices[k];
-    race.answered++;
-    race.me.lane = LANES[k];
-    const btns = elQChoices.children;
-    for (let i = 0; i < btns.length; i++) {
-      btns[i].disabled = true;
-      if (g.q.choices[i].ok) btns[i].classList.add("right");
-      else if (i === k) btns[i].classList.add("wrong");
+    try {
+      if (!g || !race || g.state !== "active" || phase !== "race") return;
+      g.state = "done";
+      if (g.grp) g.grp.visible = false;
+
+      const ch = k >= 0 && Array.isArray(g.q?.choices) ? g.q.choices[k] : null;
+      race.answered++;
+      if (k >= 0 && LANES[k] !== undefined) race.me.lane = LANES[k];
+
+      const btns = elQChoices.children;
+      for (let i = 0; i < btns.length; i++) {
+        btns[i].disabled = true;
+        if (g.q.choices[i] && g.q.choices[i].ok) btns[i].classList.add("right");
+        else if (i === k) btns[i].classList.add("wrong");
+      }
+
+      if (ch && ch.ok) {
+        race.correct++;
+        race.me.boost = CFG.boostAmount; race.me.slow = 0;
+        try { playTing(784); playTone(660, "triangle", 0.2, 0.1); } catch (_) {}
+        toastMsg("⚡ Turbo!");
+        try { speakText(pick(["Betul!", "Hebat!", "Keren!", "Pintar!"])); } catch (_) {}
+      } else {
+        race.me.slow = CFG.slowDuration;
+        try { playWrongSound(); } catch (_) {}
+        toastMsg(auto ? "⏰ Terlewat!" : "💨 Ups, coba lagi!");
+        try { speakText(auto ? "Ayo lebih cepat ya!" : "Ups, belum tepat!"); } catch (_) {}
+      }
+
+      const my = sessionToken;
+      if (auto) {
+        elQ.classList.add("hidden");
+      } else {
+        setTimeout(() => { if (my === sessionToken) elQ.classList.add("hidden"); }, 650);
+      }
+    } catch (e) {
+      console.warn("Balap answer error:", e);
+      elQ.classList.add("hidden");
     }
-    if (ch && ch.ok) {
-      race.correct++;
-      race.me.boost = CFG.boostAmount; race.me.slow = 0;
-      playTing(784); playTone(660, "triangle", 0.2, 0.1);
-      toastMsg("⚡ Turbo!");
-      speakText(pick(["Betul!", "Hebat!", "Keren!", "Pintar!"]));
-    } else {
-      race.me.slow = CFG.slowDuration;
-      playWrongSound();
-      toastMsg(auto ? "⏰ Terlewat!" : "💨 Ups, coba lagi!");
-      speakText(auto ? "Ayo lebih cepat ya!" : "Ups, belum tepat!");
-    }
-    setTimeout(() => { if (g.q === race?.gates[race.gi - 1]?.q || true) elQ.classList.add("hidden"); }, 650);
   }
 
   // ---------- Update per frame ----------
@@ -530,6 +570,7 @@
         race.gates.forEach(g => {
           if (g.state === "wait" && me.x >= g.d - CFG.activateDistance) { g.state = "active"; showQuestion(g); }
           if (g.state === "active" && me.x >= g.d) { answer(g, -1, true); }
+          if (g.grp && (g.state === "done" || me.x > g.d + 1.5)) { g.grp.visible = false; }
         });
         if (me.x >= L) {
           me.fin = race.t;
@@ -538,6 +579,7 @@
         }
       } else {
         me.x += BASE * 0.6 * dt; me.speed = BASE * 0.6;
+        race.gates.forEach(g => { if (g.grp && me.x > g.d + 1.5) g.grp.visible = false; });
       }
       // lawan
       race.opps.forEach(o => {
@@ -567,7 +609,7 @@
   }
 
   function renderFrame(dt) {
-    if (!race || !renderer) return;
+    if (!race || !renderer || !scene || !camera || contextLost) return;
     const t = race.t;
     const all = [race.me, ...race.opps];
     all.forEach((r, idx) => {
@@ -596,10 +638,11 @@
   // ---------- Selesai ----------
   function finishRace() {
     phase = "finish";
+    elQ.classList.add("hidden");
     const my = sessionToken;
-    const place = 1 + race.opps.filter(o => o.fin !== null).length;
+    const place = Math.min(3, Math.max(1, 1 + race.opps.filter(o => o.fin !== null && o.fin < race.me.fin).length));
     const perfect = race.correct === CFG.gates;
-    let stars = CFG.starsByPlace[place] + (perfect ? CFG.perfectBonus : 0);
+    let stars = (CFG.starsByPlace[place] || 1) + (perfect ? CFG.perfectBonus : 0);
     state.stars += stars;
     if (place === 1) { state.trophies = (state.trophies || 0) + 1; }
 
@@ -626,7 +669,7 @@
     const say = place === 1
       ? `Juara satu! Hebat sekali${nama ? " " + nama : ""}!`
       : place === 2 ? `Juara dua! Bagus${nama ? " " + nama : ""}, ayo coba lagi!` : `Juara tiga! Semangat${nama ? " " + nama : ""}, ayo coba lagi!`;
-    if (place === 1) { playWinSound(); launchConfetti(); setTimeout(launchConfetti, 900); }
+    if (place === 1) { playWinSound(); launchConfetti(); setTimeout(() => { if (my === sessionToken) launchConfetti(); }, 900); }
     else playTing(784);
 
     setTimeout(() => {
@@ -634,10 +677,8 @@
       showResult(place, stars, perfect, levelMsg, say);
     }, 1400);
   }
-  let failBal = 0;
 
   function showResult(place, stars, perfect, levelMsg, say) {
-    const order = [{ id: "panda", icon: "🐼", x: race.me.x, me: true }, ...race.opps.map((o, i) => ({ icon: BALAP_RACERS[i + 1].icon, x: o.x, fin: o.fin }))];
     const podium = [];
     podium[place - 1] = { icon: "🐼", me: true };
     const others = race.opps.map((o, i) => ({ icon: BALAP_RACERS[i + 1].icon, fin: o.fin, x: o.x })).sort((a, b) => (a.fin ?? 1e9) - (b.fin ?? 1e9) || b.x - a.x);
@@ -693,6 +734,8 @@
     phase = "select";
     sessionToken++;
     stopLoop();
+    clearTimeout(toastMsg.t);
+    elToast.classList.add("hidden");
     elStage.classList.add("hidden");
     elResult.classList.add("hidden");
     elCert.classList.add("hidden");
@@ -715,6 +758,8 @@
   window.balapStop = function () {
     sessionToken++;
     stopLoop();
+    clearTimeout(toastMsg.t);
+    elToast.classList.add("hidden");
     phase = "select";
     elQ.classList.add("hidden");
     elCount.classList.add("hidden");
