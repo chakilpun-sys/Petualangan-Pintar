@@ -32,7 +32,7 @@ const STICKER_POOL = [
 ];
 
 // Versi aplikasi: tampil di Pengaturan supaya mudah memastikan update dari GitHub sudah sampai ke HP
-const APP_VERSION = "2026.12.08-b";
+const APP_VERSION = "2026.12.08-c";
 
 function safeGet(key) {
   try {
@@ -63,12 +63,7 @@ if (!savedData) {
   }
   savedData = {
     stars: legacy ? legacy.stars || 0 : 0,
-    levels: {
-      kata: legacy?.levels?.kata || 1,
-      angka: legacy?.levels?.angka || 1,
-      kategori: legacy?.levels?.kategori || 1,
-      balap: legacy?.levels?.balap || 1
-    },
+    levels: { kata: 1, angka: 1, kategori: 1, balap: 1 },
     streaks: {
       kata: legacy?.streaks?.kata || 0,
       angka: legacy?.streaks?.angka || 0,
@@ -85,7 +80,7 @@ if (!savedData) {
 
 let state = {
   stars: savedData.stars || 0,
-  levels: { kata: 1, angka: 1, kategori: 1, balap: 1, ...(savedData.levels || {}) },
+  levels: { kata: 1, angka: 1, kategori: 1, balap: 1 },
   streaks: { kata: 0, angka: 0, kategori: 0, balap: 0, ...(savedData.streaks || {}) },
   blindMode: !!savedData.blindMode,
   childName: savedData.childName || "",
@@ -202,8 +197,6 @@ try {
   if (navigator.audioSession) navigator.audioSession.type = "playback";
 } catch (e) {}
 
-// Catatan: volume elemen <audio> tidak bisa diatur di iPhone (selalu penuh),
-// jadi file musik sengaja dibuat pelan. Pengecilan otomatis saat TTS hanya jalan di Android/desktop.
 const BGM_NORMAL_VOL = 0.75;
 const BGM_DUCK_VOL = 0.28;
 bgmAudio.volume = BGM_NORMAL_VOL;
@@ -548,6 +541,15 @@ function speakText(text, isSingleChar = false, opts = {}) {
   });
 }
 
+// --- RESET LEVEL OTOMATIS SAAT MULAI APP ---
+function resetLevelsToStart() {
+  state.levels = { kata: 1, angka: 1, kategori: 1, balap: 1 };
+  state.streaks = { kata: 0, angka: 0, kategori: 0, balap: 0 };
+  failStreaks = { kata: 0, angka: 0, kategori: 0, balap: 0 };
+  saveProgress();
+  updateMenuUI();
+}
+
 // --- SAPAAN REAL-TIME & TIRAI PEMBUKA ---
 function getDisplayName() {
   const clean = state.childName.trim();
@@ -576,6 +578,7 @@ btnOpenCurtain.onclick = () => {
   if (curtainOpened) return;
   curtainOpened = true;
 
+  resetLevelsToStart();
   unlockAudio();
   playTone(523.25, "triangle", 0.12);
   setTimeout(() => playTone(659.25, "triangle", 0.14), 100);
@@ -807,34 +810,12 @@ btnTestVoice.onclick = () => {
   updateDiagInfo();
 };
 
-const LEVEL_SELECTS = {
-  kata: document.getElementById("select-level-kata"),
-  angka: document.getElementById("select-level-angka"),
-  kategori: document.getElementById("select-level-kategori"),
-  balap: document.getElementById("select-level-balap")
-};
-
-function fillLevelSelects() {
-  Object.keys(LEVEL_SELECTS).forEach(game => {
-    const sel = LEVEL_SELECTS[game];
-    sel.innerHTML = "";
-    for (let i = 1; i <= MAX_LEVELS[game]; i++) {
-      const opt = document.createElement("option");
-      opt.value = String(i);
-      opt.textContent = `Level ${i}`;
-      sel.appendChild(opt);
-    }
-    sel.value = String(state.levels[game]);
-  });
-}
-
 function openSettings() {
   playTone(500, "sine", 0.08);
   loadVoices();
   inputChildName.value = state.childName;
   toggleMusic.checked = state.musicOn;
   toggleSound.checked = state.soundOn;
-  fillLevelSelects();
   updateDiagInfo();
   modalSettings.classList.add("open");
 }
@@ -854,15 +835,6 @@ document.getElementById("btn-save-settings").onclick = () => {
   state.voiceURI = selectVoice.value;
   loadVoices();
 
-  // Level yang dipilih orang tua
-  Object.keys(LEVEL_SELECTS).forEach(game => {
-    const chosen = parseInt(LEVEL_SELECTS[game].value, 10);
-    if (chosen && chosen !== state.levels[game]) {
-      state.levels[game] = chosen;
-      state.streaks[game] = 0;
-      failStreaks[game] = 0;
-    }
-  });
   saveProgress();
   updateMenuUI();
 
@@ -1023,8 +995,6 @@ btnHome.onclick = () => {
   playTone(360, "sine", 0.08);
   goHome();
 };
-
-// Level hanya bisa diubah orang tua lewat Pengaturan (tombol Level di layar game tidak bisa diketuk)
 
 // Memilih soal yang belum lama muncul. Riwayat tersimpan di state.recent sehingga
 // tidak terulang walau level berganti atau aplikasi ditutup.
@@ -1252,7 +1222,7 @@ kataPictureBtn.onclick = () => {
 
 // =========================================================
 // GAME 2: HITUNG CERIA
-// Data soal ada di data-angka.js. Jenis soal: tambah, kurang, hitung benda, urutan angka.
+// Data soal ada di data-angka.js. Jenis soal: tambah, kurang, hitung benda.
 // =========================================================
 let angkaCurrent = null;
 let mathTapCounter = 0;
@@ -1268,19 +1238,13 @@ const mathEq = document.getElementById("math-eq");
 const angkaSlot = document.getElementById("angka-slot");
 const angkaOptionsEl = document.getElementById("angka-options");
 
-const ANGKA_PROMPTS = {
-  tambah: "Hitung gabungan bendanya!",
-  kurang: "Berapa sisa benda yang tidak dicoret?",
-  hitung: "Ada berapa semuanya?",
-  urutan: "Angka berapa yang hilang?"
-};
-
 function randInt(min, max) {
   return Math.floor(Math.random() * (max - min + 1)) + min;
 }
 
 function pickWeighted(cfg) {
-  const entries = Object.entries(cfg);
+  const entries = Object.entries(cfg).filter(([type, v]) => type !== "urutan" && v && v.w > 0);
+  if (entries.length === 0) return ["hitung", { n: [1, 5], w: 100 }];
   const total = entries.reduce((sum, [, v]) => sum + v.w, 0);
   let r = Math.random() * total;
   for (const [type, v] of entries) {
@@ -1304,22 +1268,12 @@ function buildAngkaQuestion(lvl) {
       q = { type, a, b, op: "+", ans: a + b, key: `${a}+${b}` };
     } else if (type === "kurang") {
       const a = randInt(c.a[0], c.a[1]);
-      const b = randInt(1, a - c.sisaMin);
+      const b = randInt(1, Math.max(1, a - (c.sisaMin || 1)));
       q = { type, a, b, op: "-", ans: a - b, key: `${a}-${b}` };
-    } else if (type === "hitung") {
-      const n = randInt(c.n[0], c.n[1]);
-      q = { type, n, ans: n, key: `n${n}` };
     } else {
-      const step = c.steps[randInt(0, c.steps.length - 1)];
-      const down = c.down && Math.random() < 0.4;
-      const start = randInt(c.start[0], c.start[1]);
-      const first = down ? start + step * (c.len - 1) : start;
-      const seq = [];
-      for (let i = 0; i < c.len; i++) seq.push(down ? first - step * i : first + step * i);
-      const hidden = randInt(1, c.len - 1);
-      q = { type, seq, hidden, step, ans: seq[hidden], key: `s${seq.join(",")}h${hidden}` };
+      const n = randInt(c.n[0], c.n[1]);
+      q = { type: "hitung", n, ans: n, key: `n${n}` };
     }
-    if (q.type === "urutan" && Math.max(...q.seq) > 30) continue; // angka terlalu besar untuk anak kecil
     if (!recent.includes(q.key)) break;
   }
 
@@ -1330,29 +1284,27 @@ function buildAngkaQuestion(lvl) {
 
 function angkaChoices(q) {
   const ans = q.ans;
-  let pool;
-  if (q.type === "urutan") {
-    const s = q.step;
-    pool = [ans - s, ans + s, ans - 1, ans + 1, ans + 2, ans - 2];
-  } else {
-    pool = [];
-    for (let n = Math.max(0, ans - 4); n <= Math.max(ans + 5, 6); n++) pool.push(n);
-  }
-  pool = [...new Set(pool)].filter(n => n >= 0 && n !== ans);
+  const pool = [];
+  for (let n = Math.max(0, ans - 4); n <= Math.max(ans + 5, 6); n++) pool.push(n);
+  const filtered = [...new Set(pool)].filter(n => n >= 0 && n !== ans);
   let extra = ans + 3;
-  while (pool.length < 5) {
+  while (filtered.length < 5) {
     extra += 1;
-    if (extra !== ans && !pool.includes(extra)) pool.push(extra);
+    if (extra !== ans && !filtered.includes(extra)) filtered.push(extra);
   }
-  return shuffleArray([ans, ...shuffleArray(pool).slice(0, 5)]);
+  return shuffleArray([ans, ...shuffleArray(filtered).slice(0, 5)]);
+}
+
+function angkaPromptText(q) {
+  if (q.type === "tambah") return "Hitung gabungan bendanya!";
+  if (q.type === "kurang") return `Ada ${q.a} ${q.nama}, diambil ${q.b}. Tinggal berapa?`;
+  return "Ada berapa semuanya?";
 }
 
 function angkaQuestionSentence(q) {
   if (q.type === "tambah") return `${q.a} ${q.nama} ditambah ${q.b} ${q.nama}. Ada berapa semuanya?`;
   if (q.type === "kurang") return `Ada ${q.a} ${q.nama}. Diambil ${q.b}. Tinggal berapa?`;
-  if (q.type === "hitung") return `Ada berapa ${q.nama}? Ayo hitung bersama!`;
-  const parts = q.seq.map((n, i) => (i === q.hidden ? "berapa" : String(n)));
-  return `Angka berapa yang hilang? ${parts.join(", ")}?`;
+  return `Ada berapa ${q.nama}? Ayo hitung bersama!`;
 }
 
 function angkaWinTexts(q) {
@@ -1363,10 +1315,7 @@ function angkaWinTexts(q) {
       banner: `${q.a} ${q.op} ${q.b} = ${q.ans}`
     };
   }
-  if (q.type === "hitung") {
-    return { spoken: `Ada ${q.ans} ${q.nama}`, banner: `Ada ${q.ans} ${q.nama}` };
-  }
-  return { spoken: q.seq.join(", "), banner: q.seq.join(", ") };
+  return { spoken: `Ada ${q.ans} ${q.nama}`, banner: `Ada ${q.ans} ${q.nama}` };
 }
 
 function speakAngkaQuestion() {
@@ -1393,12 +1342,12 @@ function loadAngkaQuestion() {
   q.nama = iconObj.nama;
   angkaCurrent = q;
 
-  const promptText = ANGKA_PROMPTS[q.type];
+  const promptText = angkaPromptText(q);
   prepareNewRound(promptText);
   angkaPrompt.textContent = `🔊 ${promptText}`;
 
   const showEquation = q.type === "tambah" || q.type === "kurang";
-  mathEquationRow.style.display = q.type === "urutan" ? "none" : "";
+  mathEquationRow.style.display = "";
   [mathNumA, mathOp, mathNumB, mathEq].forEach(el => {
     el.style.display = showEquation ? "" : "none";
   });
@@ -1431,22 +1380,14 @@ function loadAngkaQuestion() {
   });
 }
 
-function createCountBtn(icon, isCrossed = false) {
+function createCountBtn(icon, enableTone = true) {
   const btn = document.createElement("button");
-  btn.className = "count-item-btn" + (isCrossed ? " crossed" : "");
+  btn.className = "count-item-btn";
   btn.textContent = icon;
   btn.onclick = () => {
-    if (isLocked || isCrossed) return;
-    if (btn.dataset.counted === "1") return;
-    btn.dataset.counted = "1";
+    if (isLocked || !enableTone) return;
     mathTapCounter += 1;
     playTone(440 + mathTapCounter * 30, "sine", 0.08);
-    speakText(String(mathTapCounter));
-
-    const badge = document.createElement("span");
-    badge.className = "count-bubble";
-    badge.textContent = mathTapCounter;
-    btn.appendChild(badge);
   };
   return btn;
 }
@@ -1455,31 +1396,10 @@ function renderMathVisuals() {
   mathObjectsArea.innerHTML = "";
   const q = angkaCurrent;
 
-  if (q.type === "urutan") {
-    const row = document.createElement("div");
-    row.className = "seq-row";
-    q.seq.forEach((n, i) => {
-      if (i === q.hidden) {
-        const slot = document.createElement("div");
-        slot.className = "target-box seq-slot";
-        slot.textContent = "?";
-        row.appendChild(slot);
-        activeSlot = slot;
-      } else {
-        const tile = document.createElement("div");
-        tile.className = "seq-tile";
-        tile.textContent = n;
-        row.appendChild(tile);
-      }
-    });
-    mathObjectsArea.appendChild(row);
-    return;
-  }
-
   if (q.type === "hitung") {
     const group = document.createElement("div");
     group.className = "math-group-box";
-    for (let i = 0; i < q.n; i++) group.appendChild(createCountBtn(q.icon));
+    for (let i = 0; i < q.n; i++) group.appendChild(createCountBtn(q.icon, true));
     mathObjectsArea.appendChild(group);
     return;
   }
@@ -1487,7 +1407,7 @@ function renderMathVisuals() {
   if (q.op === "+") {
     const groupA = document.createElement("div");
     groupA.className = "math-group-box";
-    for (let i = 0; i < q.a; i++) groupA.appendChild(createCountBtn(q.icon));
+    for (let i = 0; i < q.a; i++) groupA.appendChild(createCountBtn(q.icon, true));
 
     const plusSign = document.createElement("span");
     plusSign.className = "math-op-badge";
@@ -1495,7 +1415,7 @@ function renderMathVisuals() {
 
     const groupB = document.createElement("div");
     groupB.className = "math-group-box";
-    for (let i = 0; i < q.b; i++) groupB.appendChild(createCountBtn(q.icon));
+    for (let i = 0; i < q.b; i++) groupB.appendChild(createCountBtn(q.icon, true));
 
     mathObjectsArea.appendChild(groupA);
     mathObjectsArea.appendChild(plusSign);
@@ -1503,9 +1423,8 @@ function renderMathVisuals() {
   } else {
     const groupTotal = document.createElement("div");
     groupTotal.className = "math-group-box";
-    const sisa = q.a - q.b;
     for (let i = 0; i < q.a; i++) {
-      groupTotal.appendChild(createCountBtn(q.icon, i >= sisa));
+      groupTotal.appendChild(createCountBtn(q.icon, false));
     }
     mathObjectsArea.appendChild(groupTotal);
   }
