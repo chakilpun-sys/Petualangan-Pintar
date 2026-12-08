@@ -32,7 +32,7 @@ const STICKER_POOL = [
 ];
 
 // Versi aplikasi: tampil di Pengaturan supaya mudah memastikan update dari GitHub sudah sampai ke HP
-const APP_VERSION = "2026.12.07-a";
+const APP_VERSION = "2026.12.08-a";
 
 function safeGet(key) {
   try {
@@ -66,7 +66,8 @@ if (!savedData) {
     levels: {
       kata: legacy?.levels?.kata || 1,
       angka: legacy?.levels?.angka || 1,
-      kategori: legacy?.levels?.kategori || 1
+      kategori: legacy?.levels?.kategori || 1,
+      balap: legacy?.levels?.balap || 1
     },
     streaks: {
       kata: legacy?.streaks?.kata || 0,
@@ -84,8 +85,8 @@ if (!savedData) {
 
 let state = {
   stars: savedData.stars || 0,
-  levels: { kata: 1, angka: 1, kategori: 1, ...(savedData.levels || {}) },
-  streaks: { kata: 0, angka: 0, kategori: 0, ...(savedData.streaks || {}) },
+  levels: { kata: 1, angka: 1, kategori: 1, balap: 1, ...(savedData.levels || {}) },
+  streaks: { kata: 0, angka: 0, kategori: 0, balap: 0, ...(savedData.streaks || {}) },
   blindMode: !!savedData.blindMode,
   childName: savedData.childName || "",
   musicOn: savedData.musicOn !== undefined ? savedData.musicOn : true,
@@ -93,15 +94,16 @@ let state = {
   voiceURI: savedData.voiceURI || "",
   stickers: Array.isArray(savedData.stickers) ? savedData.stickers : [],
   openedEggs: savedData.openedEggs || 0,
+  trophies: savedData.trophies || 0,
   // Riwayat soal yang baru muncul (tersimpan antar sesi) supaya soal tidak cepat berulang
-  recent: { kata: [], angka: [], kategori: [] }
+  recent: { kata: [], angka: [], kategori: [], balap: [] }
 };
-["kata", "angka", "kategori"].forEach(k => {
+["kata", "angka", "kategori", "balap"].forEach(k => {
   if (savedData.recent && Array.isArray(savedData.recent[k])) state.recent[k] = savedData.recent[k].slice(-120);
 });
 
-const MAX_LEVELS = { kata: 4, angka: 4, kategori: 4 };
-let failStreaks = { kata: 0, angka: 0, kategori: 0 };
+const MAX_LEVELS = { kata: 4, angka: 4, kategori: 4, balap: 4 };
+let failStreaks = { kata: 0, angka: 0, kategori: 0, balap: 0 };
 let activeGame = null;
 let isLocked = false;
 let roundToken = 0;
@@ -210,7 +212,8 @@ const BGM_TRACKS = {
   menu: "musik-menu-ceria.mp3",
   kata: "musik-belajar-tenang.mp3",
   angka: "musik-belajar-tenang.mp3",
-  kategori: "musik-tangkap-semangat.mp3"
+  kategori: "musik-tangkap-semangat.mp3",
+  balap: "musik-petualangan-3d.mp3"
 };
 
 let bgmFallbackTimer = null;
@@ -625,6 +628,7 @@ function updateMenuUI() {
   document.getElementById("menu-lvl-kata").textContent = `Level ${state.levels.kata}`;
   document.getElementById("menu-lvl-angka").textContent = `Level ${state.levels.angka}`;
   document.getElementById("menu-lvl-kategori").textContent = `Level ${state.levels.kategori}`;
+  document.getElementById("menu-lvl-balap").textContent = `Level ${state.levels.balap}`;
   stickerMiniCount.textContent = `${state.stickers.length}/${STICKER_POOL.length}`;
 
   const readyEggs = getAvailableEggsCount();
@@ -806,7 +810,8 @@ btnTestVoice.onclick = () => {
 const LEVEL_SELECTS = {
   kata: document.getElementById("select-level-kata"),
   angka: document.getElementById("select-level-angka"),
-  kategori: document.getElementById("select-level-kategori")
+  kategori: document.getElementById("select-level-kategori"),
+  balap: document.getElementById("select-level-balap")
 };
 
 function fillLevelSelects() {
@@ -998,6 +1003,7 @@ let updatePending = false; // versi baru aplikasi sudah terpasang, muat ulang sa
 function openGame(gameName) {
   activeGame = gameName;
   failStreaks[gameName] = 0;
+  gameScreen.classList.toggle("balap-mode", gameName === "balap");
   setBgmScene(gameName);
   menuScreen.classList.remove("active");
   gameScreen.classList.add("active");
@@ -1010,6 +1016,8 @@ function openGame(gameName) {
 }
 
 function goHome() {
+  if (typeof balapStop === "function") balapStop();
+  gameScreen.classList.remove("balap-mode");
   activeGame = null;
   roundToken += 1;
   isLocked = false;
@@ -1030,6 +1038,7 @@ function loadCurrentGameQuestion() {
   if (activeGame === "kata") loadKataQuestion();
   if (activeGame === "angka") loadAngkaQuestion();
   if (activeGame === "kategori") loadKategoriQuestion();
+  if (activeGame === "balap" && typeof balapOpen === "function") balapOpen();
 }
 
 document.querySelectorAll(".menu-card[data-game]").forEach(card => {
@@ -1691,14 +1700,46 @@ kategoriMissionBtn.onclick = () => {
 updateMenuUI();
 greetingBubble.textContent = buildRealtimeGreeting();
 
+// --- LAYAR LOADING DI TIRAI (kemajuan nyata penyimpanan offline) ---
+const loadFill = document.getElementById("curtain-load-fill");
+const loadText = document.getElementById("curtain-load-text");
+const loadBox = document.getElementById("curtain-loading");
+document.getElementById("curtain-version").textContent = `Versi ${APP_VERSION}`;
+let loadingDone = false;
+function setLoading(done, total) {
+  if (loadingDone) return;
+  const pct = Math.min(100, Math.round((done / Math.max(1, total)) * 100));
+  loadFill.style.width = pct + "%";
+  loadText.textContent = `Menyiapkan permainan… ${pct}%`;
+  if (done >= total) finishLoading();
+}
+function finishLoading() {
+  if (loadingDone) return;
+  loadingDone = true;
+  loadFill.style.width = "100%";
+  loadText.textContent = "Siap bermain! ✅";
+  setTimeout(() => {
+    loadBox.classList.add("hidden");
+    btnOpenCurtain.classList.remove("hidden");
+  }, 450);
+}
+if (!("serviceWorker" in navigator)) finishLoading();
+setTimeout(finishLoading, 15000); // jaga-jaga bila internet sangat lambat
+
 // --- SERVICE WORKER: offline + update otomatis dari GitHub ---
 if ("serviceWorker" in navigator) {
   const hadController = !!navigator.serviceWorker.controller;
+  navigator.serviceWorker.addEventListener("message", e => {
+    if (e.data && e.data.type === "precache") setLoading(e.data.done, e.data.total);
+  });
 
   navigator.serviceWorker
     .register("./sw.js", { updateViaCache: "none" })
     .then(reg => {
       reg.update().catch(() => {});
+      navigator.serviceWorker.ready.then(r => {
+        if (r.active) r.active.postMessage({ type: "check" });
+      });
       document.addEventListener("visibilitychange", () => {
         if (!document.hidden) reg.update().catch(() => {});
       });

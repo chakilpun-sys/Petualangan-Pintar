@@ -332,9 +332,11 @@ body {
   flex: 1;
   display: grid;
   grid-template-columns: repeat(2, 1fr);
-  grid-template-rows: repeat(2, 1fr);
+  grid-auto-rows: minmax(146px, 1fr);
   gap: 12px;
   min-height: 0;
+  overflow-y: auto;
+  padding-bottom: 8px;
 }
 
 .menu-card {
@@ -358,6 +360,7 @@ body {
 .card-kata { background: #ffedd5; box-shadow: 0 6px 0 #fdba74; }
 .card-angka { background: #dbeafe; box-shadow: 0 6px 0 #93c5fd; }
 .card-kategori { background: #dcfce7; box-shadow: 0 6px 0 #86efac; }
+.card-balap { background: #fee2e2; box-shadow: 0 6px 0 #fca5a5; }
 .card-soon {
   background: #f1f5f9;
   box-shadow: 0 6px 0 #cbd5e1;
@@ -1326,4 +1329,69 @@ input:checked + .slider:before {
   0% { transform: scale(0.4); }
   70% { transform: scale(1.18); }
   100% { transform: scale(1); }
+}
+
+
+/* --- LOADING TIRAI --- */
+.curtain-loading { width: 100%; margin-top: 6px; display: flex; flex-direction: column; gap: 6px; align-items: center; }
+.curtain-load-track { width: 100%; height: 16px; background: #e2e8f0; border-radius: 99px; overflow: hidden; box-shadow: inset 0 2px 3px rgba(0,0,0,.15); }
+.curtain-load-fill { height: 100%; width: 0; background: linear-gradient(90deg,#22c55e,#facc15); border-radius: 99px; transition: width .25s; }
+.curtain-load-text { font-weight: 800; color: #475569; }
+.curtain-version { display: block; margin-top: 8px; color: #64748b; font-weight: 700; font-size: .78rem; }
+
+/* --- GAME 4: BALAPAN PANDA --- */
+.game-screen.balap-mode .mascot-status-bar, #game-screen.balap-mode .mascot-status-bar { display: none; }
+#view-balap { position: relative; flex: 1; min-height: 0; flex-direction: column; }
+#view-balap.active { display: flex; }
+.balap-select { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 16px; padding: 12px; }
+.balap-select-title { font-size: 1.5rem; font-weight: 900; color: #0f172a; }
+.balap-vehicles { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; width: 100%; }
+.balap-vehicle { border: none; border-radius: 24px; padding: 22px 8px; display: flex; flex-direction: column; align-items: center; gap: 6px; background: #fee2e2; box-shadow: 0 6px 0 #fca5a5; cursor: pointer; }
+.balap-vehicle:nth-child(2) { background: #e0e7ff; box-shadow: 0 6px 0 #a5b4fc; }
+.balap-vehicle:active { transform: translateY(4px); box-shadow: 0 2px 0 #fca5a5; }
+.bv-icon { font-size: 4rem; line-height: 1.1; }
+.balap-vehicle strong { font-size: 1.2rem; font-weight: 900; color: #0f172a; }
+.balap-vehicle small { color: #475569; font-weight: 700; }
+.balap-trophy-line { font-weight: 800; color: #b45309; text-align: center; }
+.balap-stage { position: relative; flex: 1; min-height: 0; border-radius: 20px; overflow: hidden; background: #0f172a; }
+#balap-canvas { width: 100%; height: 100%; display: block; touch-action: none; }
+.balap-hud { position: absolute; top: 8px; left: 8px; right: 8px; display: flex; flex-direction: column; gap: 8px; pointer-events: none; }
+.balap-place { align-self: flex-start; background: rgba(255,255,255,.92); border-radius: 16px; padding: 4px 14px; font-weight: 900; font-size: 1.3rem; }
+.balap-progress { position: relative; height: 26px; background: rgba(255,255,255,.55); border-radius: 99px; margin: 0 14px 0 4px; }
+.bp-flag { position: absolute; right: -12px; top: -2px; font-size: 1.3rem; }
+.bp-dot { position: absolute; top: -2px; left: 0; transform: translateX(-50%); font-size: 1.3rem; transition: left .15s linear; }
+.bp-dot.opp { font-size: 1.1rem; opacity: .85; }
+.balap-count { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font-size: 6rem; font-weight: 900; color: #fff; text-shadow: 0 4px 0 #ef4444, 0 0 20px rgba(0,0,0,.5); pointer-events: none; }
+.balap-count.pop { animation: balapPop .6s ease-out; }
+@keyframes balapPop { 0% { transform: scale(.3); opacity: 0; } 60% { transform: scale(1.2); opacity: 1; } 100% { transform: scale(1); } }
+.balap-toast { position: absolute; top: 28%; left: 0; right: 0; text-align: center; font-size: 2rem; font-weight: 900; color: #fff; text-shadow: 0 3px 0 #1e293b; pointer-events: none; }
+.balap-q { position: absolute; left: 8px; right: 8px; bottom: 8px; background: rgba(255,255,255,.95); border-radius: 22px; padding: 10px; display: flex; flex-direction: column; gap: 8px; box-shadow: 0 -2px 14px rgba(0,0,0,.3); }
+.balap-q-prompt { border: none; background: transparent; font-size: 1.25rem; font-weight: 900; color: #0f172a; text-align: center; cursor: pointer; }
+.balap-q-choices { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+.balap-choice { height: 74px; border: 4px solid #1e293b; border-radius: 18px; background: #fff; font-size: 2.4rem; font-weight: 900; color: #1e293b; cursor: pointer; box-shadow: 0 5px 0 #94a3b8; }
+.balap-choice:active { transform: translateY(3px); box-shadow: 0 2px 0 #94a3b8; }
+.balap-choice.right { outline: 5px solid #22c55e; }
+.balap-choice.wrong { opacity: .45; }
+.balap-result, .balap-cert { position: absolute; inset: 0; z-index: 20; display: flex; align-items: center; justify-content: center; background: rgba(15,23,42,.72); padding: 14px; }
+.balap-result.hidden, .balap-cert.hidden { display: none; }
+.balap-result-box, .cert-box { width: 100%; background: #fff; border-radius: 26px; padding: 16px; text-align: center; display: flex; flex-direction: column; gap: 8px; align-items: center; }
+.balap-result-box h2 { font-size: 1.8rem; font-weight: 900; }
+.podium { display: flex; align-items: flex-end; justify-content: center; gap: 8px; height: 170px; }
+.pod-col { display: flex; flex-direction: column; align-items: center; width: 74px; }
+.pod-icon { font-size: 2.4rem; }
+.pod-icon.me { animation: gentleBounce 1s infinite; }
+.pod-block { width: 100%; background: linear-gradient(#fde68a,#f59e0b); border-radius: 10px 10px 0 0; display: flex; align-items: flex-start; justify-content: center; font-size: 1.8rem; padding-top: 4px; }
+.res-line { font-weight: 800; color: #334155; }
+.res-level { font-weight: 900; color: #16a34a; }
+.res-btns { display: flex; flex-direction: column; gap: 8px; width: 100%; }
+.cert-box { border: 8px double #f59e0b; background: #fffbeb; }
+.cert-trophy { font-size: 4rem; }
+.cert-big { font-size: 2.4rem; font-weight: 900; color: #b45309; }
+.cert-name { font-size: 2rem; font-weight: 900; color: #0f172a; word-break: break-word; }
+.cert-small { font-weight: 700; color: #475569; }
+.cert-count { font-weight: 900; color: #b45309; }
+#view-balap .hidden { display: none !important; }
+@media (max-height: 700px) {
+  .menu-icon { font-size: 2.4rem; }
+  .menu-card { padding: 8px 6px; gap: 3px; }
 }

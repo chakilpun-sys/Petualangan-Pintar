@@ -4,7 +4,7 @@
 // - Permintaan "Range" (dipakai iPhone untuk memutar mp3) dilayani dari cache agar musik tetap jalan.
 // Tidak perlu mengganti nomor versi setiap kali memperbarui file di GitHub.
 
-const CACHE_NAME = "petualangan-pintar-v5";
+const CACHE_NAME = "petualangan-pintar-v6";
 
 const CORE = [
   "./",
@@ -15,20 +15,48 @@ const CORE = [
   "./data-angka.js",
   "./data-kategori.js",
   "./ucapan.js",
+  "./three.min.js",
+  "./data-balap.js",
+  "./game-balap.js",
   "./manifest.json",
   "./icon.png",
   "./icon-192.png",
   "./musik-menu-ceria.mp3",
   "./musik-belajar-tenang.mp3",
-  "./musik-tangkap-semangat.mp3"
+  "./musik-tangkap-semangat.mp3",
+  "./musik-petualangan-3d.mp3"
 ];
 
-self.addEventListener("install", event => {
-  event.waitUntil(
-    caches.open(CACHE_NAME).then(cache =>
-      Promise.allSettled(CORE.map(url => cache.add(new Request(url, { cache: "reload" }))))
-    )
+// Siapkan semua file inti dan laporkan kemajuan ke halaman (untuk layar loading di tirai)
+async function broadcast(msg) {
+  const list = await self.clients.matchAll({ includeUncontrolled: true });
+  list.forEach(c => c.postMessage(msg));
+}
+async function precacheAll() {
+  const cache = await caches.open(CACHE_NAME);
+  const total = CORE.length;
+  let done = 0;
+  await broadcast({ type: "precache", done, total });
+  await Promise.all(
+    CORE.map(async url => {
+      try {
+        if (!(await cache.match(url))) {
+          const res = await fetch(new Request(url, { cache: "reload" }));
+          if (res.ok) await cache.put(url, res);
+        }
+      } catch (e) {}
+      done++;
+      await broadcast({ type: "precache", done, total });
+    })
   );
+}
+
+self.addEventListener("message", event => {
+  if (event.data && event.data.type === "check") event.waitUntil(precacheAll());
+});
+
+self.addEventListener("install", event => {
+  event.waitUntil(precacheAll());
   self.skipWaiting();
 });
 

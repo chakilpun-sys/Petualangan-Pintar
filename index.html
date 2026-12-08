@@ -25,7 +25,12 @@
       <div class="curtain-mascot">🐼</div>
       <h1 class="curtain-title">Petualangan Pintar</h1>
       <p class="curtain-sub">Belajar sambil bermain dengan seru!</p>
-      <button class="curtain-start-btn" id="btn-open-curtain">▶ Mulai Bermain!</button>
+      <div class="curtain-loading" id="curtain-loading">
+        <div class="curtain-load-track"><div class="curtain-load-fill" id="curtain-load-fill"></div></div>
+        <small class="curtain-load-text" id="curtain-load-text">Menyiapkan permainan… 0%</small>
+      </div>
+      <button class="curtain-start-btn hidden" id="btn-open-curtain">▶ Mulai Bermain!</button>
+      <small class="curtain-version" id="curtain-version"></small>
     </div>
   </div>
 
@@ -85,9 +90,16 @@
           <span class="menu-lvl" id="menu-lvl-kategori">Level 1</span>
         </button>
 
+        <button class="menu-card card-balap" data-game="balap">
+          <span class="menu-icon">🏎️</span>
+          <strong class="menu-name">Balapan Panda</strong>
+          <span class="menu-desc">Balap 3D & jawab soal</span>
+          <span class="menu-lvl" id="menu-lvl-balap">Level 1</span>
+        </button>
+
         <div class="menu-card card-soon">
           <span class="menu-icon">🎁</span>
-          <strong class="menu-name">Game Ke-4</strong>
+          <strong class="menu-name">Game Ke-5</strong>
           <span class="menu-desc">Tantangan baru</span>
           <span class="menu-lvl">Segera Hadir</span>
         </div>
@@ -151,6 +163,9 @@
         </div>
         <div class="sorting-board" id="kategori-board"></div>
       </div>
+
+      <!-- GAME 4: BALAPAN PANDA (3D) -->
+      <div id="view-balap" class="game-view"></div>
     </section>
 
   </div>
@@ -180,6 +195,7 @@
           <span>🧩 Susun Kata</span><select id="select-level-kata"></select>
           <span>🧮 Hitung Ceria</span><select id="select-level-angka"></select>
           <span>🧺 Tangkap Benda</span><select id="select-level-kategori"></select>
+          <span>🏎️ Balapan Panda</span><select id="select-level-balap"></select>
         </div>
       </div>
 
@@ -235,6 +251,9 @@
   <script src="data-angka.js"></script>
   <script src="data-kategori.js"></script>
   <script src="ucapan.js"></script>
+  <script src="three.min.js"></script>
+  <script src="data-balap.js"></script>
   <script src="app.js"></script>
+  <script src="game-balap.js"></script>
 </body>
 </html>
