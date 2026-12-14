@@ -4,20 +4,26 @@
 // - Permintaan "Range" (dipakai iPhone untuk memutar mp3) dilayani dari cache agar musik tetap jalan.
 // Tidak perlu mengganti nomor versi setiap kali memperbarui file di GitHub.
 
-const CACHE_NAME = "petualangan-pintar-v6";
+const CACHE_NAME = "petualangan-pintar-v7";
 
 const CORE = [
   "./",
   "./index.html",
   "./style.css",
-  "./app.js",
-  "./data-kata.js",
-  "./data-angka.js",
-  "./data-kategori.js",
   "./ucapan.js",
+  "./data-kata.js",
+  "./data-kategori.js",
+  "./data-angka.js",
+  "./data-kartu.js",
+  "./data-stiker.js",
+  "./inti.js",
+  "./game-kata.js",
+  "./game-angka.js",
+  "./game-tangkap.js",
   "./three.min.js",
-  "./data-balap.js",
   "./game-balap.js",
+  "./game-kartu.js",
+  "./mulai.js",
   "./manifest.json",
   "./icon.png",
   "./icon-192.png",

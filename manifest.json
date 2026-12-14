@@ -2,14 +2,14 @@
   "id": "./index.html",
   "name": "Petualangan Pintar",
   "short_name": "Petualangan Pintar",
-  "description": "Game edukasi anak belajar kata, berhitung, dan kategori",
+  "description": "Game edukasi anak belajar huruf, angka, kelompok, ingatan, dan pola",
   "lang": "id",
   "start_url": "./index.html",
   "scope": "./",
   "display": "standalone",
   "orientation": "portrait",
   "background_color": "#ffffff",
-  "theme_color": "#3b82f6",
+  "theme_color": "#7dd3fc",
   "icons": [
     {
       "src": "icon-192.png",

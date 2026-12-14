@@ -2,8 +2,8 @@
 <html lang="id">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-  <meta name="theme-color" content="#3b82f6">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <meta name="theme-color" content="#7dd3fc">
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-title" content="Petualangan Pintar">
@@ -15,245 +15,137 @@
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
-  <canvas id="confetti-canvas"></canvas>
+  <div class="sky" aria-hidden="true">
+    <span class="cloud c1"></span><span class="cloud c2"></span><span class="cloud c3"></span>
+    <div class="hills"></div>
+  </div>
+  <canvas id="confetti"></canvas>
 
-  <!-- TIRAI PEMBUKA (Memastikan Audio & Musik Latar Langsung Aktif Saat Diketuk) -->
-  <div id="curtain-overlay" class="curtain-overlay">
-    <div class="curtain-panel curtain-left"></div>
-    <div class="curtain-panel curtain-right"></div>
-    <div class="curtain-content" id="curtain-content">
+  <!-- TIRAI PEMBUKA -->
+  <div id="curtain" class="curtain">
+    <div class="curtain-side left"></div>
+    <div class="curtain-side right"></div>
+    <div class="curtain-valance"></div>
+    <div class="curtain-center" id="curtain-center">
       <div class="curtain-mascot">🐼</div>
-      <h1 class="curtain-title">Petualangan Pintar</h1>
-      <p class="curtain-sub">Belajar sambil bermain dengan seru!</p>
-      <div class="curtain-loading" id="curtain-loading">
-        <div class="curtain-load-track"><div class="curtain-load-fill" id="curtain-load-fill"></div></div>
-        <small class="curtain-load-text" id="curtain-load-text">Menyiapkan permainan… 0%</small>
-      </div>
-      <button class="curtain-start-btn hidden" id="btn-open-curtain">▶ Mulai Bermain!</button>
+      <h1 class="curtain-title">Petualangan<br>Pintar</h1>
+      <p class="curtain-sub">Main seru, makin pintar!</p>
+      <div class="loadbar" id="loadbar"><div class="loadbar-fill" id="loadbar-fill"></div></div>
+      <small class="load-text" id="load-text">Menyiapkan permainan… 0%</small>
+      <button class="btn-start hidden" id="btn-start">▶ Ayo Main!</button>
       <small class="curtain-version" id="curtain-version"></small>
     </div>
   </div>
 
-  <div class="app-container">
-
-    <!-- LAYAR 1: MENU UTAMA -->
-    <section id="menu-screen" class="screen active">
-      <header class="menu-top-bar">
-        <div class="badge star-badge big-star">⭐ <span id="menu-stars">0</span></div>
-        <button class="icon-btn settings-btn" id="btn-settings" aria-label="Pengaturan">⚙️</button>
+  <main class="app">
+    <!-- MENU UTAMA -->
+    <section id="scr-menu" class="screen active">
+      <header class="menu-top">
+        <div class="pill pill-star">⭐ <b id="menu-stars">0</b></div>
+        <div class="pill pill-trophy" id="menu-trophy">🏆 <b id="menu-trophies">0</b></div>
+        <button class="round-btn" id="btn-settings" aria-label="Pengaturan">⚙️</button>
       </header>
 
-      <div class="hero-banner" id="btn-mascot-greet" title="Ketuk untuk sapaan">
-        <h1 class="app-title">Petualangan Pintar</h1>
-        <div class="hero-greeting-row">
-          <span class="hero-mascot" id="mascot-main">🐼</span>
-          <p class="greeting-bubble" id="greeting-bubble">Halo! Ayo main sambil belajar!</p>
-        </div>
-      </div>
+      <button class="hero" id="hero">
+        <span class="hero-panda" id="hero-panda">🐼</span>
+        <span class="hero-bubble" id="hero-bubble">Halo! Ayo main sambil belajar!</span>
+      </button>
 
-      <div class="reward-bar">
-        <button class="egg-banner-btn" id="btn-egg-banner">
-          <span class="egg-icon" id="egg-banner-icon">🥚</span>
-          <div class="egg-info">
-            <strong id="egg-banner-title">Telur Kejutan</strong>
-            <div class="egg-progress-track">
-              <div class="egg-progress-fill" id="egg-progress-fill"></div>
-            </div>
-            <small id="egg-banner-sub">Kumpulkan 5 bintang untuk buka telur</small>
-          </div>
+      <div class="reward-row">
+        <button class="egg-card" id="egg-card">
+          <span class="egg-emoji" id="egg-emoji">🥚</span>
+          <span class="egg-info">
+            <b id="egg-title">Telur Kejutan</b>
+            <span class="egg-track"><span class="egg-fill" id="egg-fill"></span></span>
+            <small id="egg-sub">Kumpulkan bintang</small>
+          </span>
         </button>
-        <button class="sticker-book-btn" id="btn-open-stickers" aria-label="Buku Stiker">
-          <span>📖</span>
-          <small id="sticker-mini-count">0/24</small>
+        <button class="book-card" id="book-card" aria-label="Buku Stiker">
+          <span>📒</span><small id="book-count">0</small>
         </button>
       </div>
 
-      <div class="menu-grid">
-        <button class="menu-card card-kata" data-game="kata">
-          <span class="menu-icon">🧩</span>
-          <strong class="menu-name">Susun Kata</strong>
-          <span class="menu-desc">Suku kata & huruf</span>
-          <span class="menu-lvl" id="menu-lvl-kata">Level 1</span>
-        </button>
-
-        <button class="menu-card card-angka" data-game="angka">
-          <span class="menu-icon">🧮</span>
-          <strong class="menu-name">Hitung Ceria</strong>
-          <span class="menu-desc">Tambah & kurang</span>
-          <span class="menu-lvl" id="menu-lvl-angka">Level 1</span>
-        </button>
-
-        <button class="menu-card card-kategori" data-game="kategori">
-          <span class="menu-icon">🧺</span>
-          <strong class="menu-name">Tangkap Benda</strong>
-          <span class="menu-desc">Kumpulkan kategori</span>
-          <span class="menu-lvl" id="menu-lvl-kategori">Level 1</span>
-        </button>
-
-        <button class="menu-card card-balap" data-game="balap">
-          <span class="menu-icon">🏎️</span>
-          <strong class="menu-name">Balapan Panda</strong>
-          <span class="menu-desc">Balap 3D & jawab soal</span>
-          <span class="menu-lvl" id="menu-lvl-balap">Level 1</span>
-        </button>
-
-        <div class="menu-card card-soon">
-          <span class="menu-icon">🎁</span>
-          <strong class="menu-name">Game Ke-5</strong>
-          <span class="menu-desc">Tantangan baru</span>
-          <span class="menu-lvl">Segera Hadir</span>
-        </div>
-      </div>
+      <div class="game-grid" id="game-grid"></div>
     </section>
 
-    <!-- LAYAR 2: AREA BERMAIN -->
-    <section id="game-screen" class="screen">
-      <header class="top-bar">
-        <button class="icon-btn home-btn" id="btn-home" aria-label="Menu Utama">🏠</button>
-        <div class="badge level-badge" id="level-display">Level 1</div>
-        <div class="streak-dots" id="streak-display">
-          <span class="dot"></span>
-          <span class="dot"></span>
-          <span class="dot"></span>
-          <span class="dot"></span>
-          <span class="dot"></span>
-        </div>
-        <div class="badge star-badge">⭐ <span id="star-display">0</span></div>
+    <!-- LAYAR BERMAIN -->
+    <section id="scr-game" class="screen">
+      <header class="game-top">
+        <button class="round-btn" id="btn-home" aria-label="Menu">🏠</button>
+        <div class="pill pill-level" id="g-level">Level 1</div>
+        <div class="streak" id="g-streak"></div>
+        <div class="pill pill-star">⭐ <b id="g-stars">0</b></div>
       </header>
-
-      <div class="mascot-status-bar">
-        <span class="game-mascot" id="game-mascot">🐼</span>
-        <div class="feedback-msg" id="feedback-msg">Ayo selesaikan tantangannya!</div>
+      <div class="guide" id="guide">
+        <span class="guide-panda" id="guide-panda">🐼</span>
+        <button class="guide-bubble" id="guide-bubble">Ayo mulai!</button>
       </div>
-
-      <!-- GAME 1: SUSUN KATA & TEBAK HURUF HILANG -->
-      <div id="view-kata" class="game-view">
-        <button class="mini-pill-btn" id="btn-toggle-blind">🙈 Mode Tebak Suara</button>
-        <button class="picture-card" id="kata-picture-btn" aria-label="Dengarkan kata">
-          <span id="kata-emoji">⚽</span>
-          <small class="hint-text">🔊 Ketuk untuk suara</small>
-        </button>
-        <div class="slots-container" id="kata-slots"></div>
-        <div class="options-container" id="kata-options"></div>
-      </div>
-
-      <!-- GAME 2: HITUNG CERIA (PENJUMLAHAN & PENGURANGAN VISUAL) -->
-      <div id="view-angka" class="game-view">
-        <p class="game-prompt tappable" id="angka-prompt">🔊 Hitung jumlah bendanya!</p>
-        <div class="math-visual-card">
-          <div class="math-objects-area" id="math-objects-area"></div>
-          <div class="math-equation-row">
-            <span id="math-num-a">3</span>
-            <span class="math-op" id="math-op">+</span>
-            <span id="math-num-b">2</span>
-            <span id="math-eq">=</span>
-            <span class="target-box" id="angka-slot">?</span>
-          </div>
-          <small class="hint-text">👆 Ketuk gambar untuk menghitung • 🔊 ketuk soal untuk dengar lagi</small>
-        </div>
-        <div class="number-options" id="angka-options"></div>
-      </div>
-
-      <!-- GAME 3: TANGKAP BENDA SESUAI KATEGORI -->
-      <div id="view-kategori" class="game-view">
-        <div class="mission-banner" id="kategori-mission-btn">
-          <span class="mission-badge" id="kategori-progress">0 / 3</span>
-          <strong class="mission-title" id="kategori-title">Kumpulkan semua HEWAN!</strong>
-          <small class="mission-sub">🔊 Ketuk misi untuk dengar lagi</small>
-        </div>
-        <div class="sorting-board" id="kategori-board"></div>
-      </div>
-
-      <!-- GAME 4: BALAPAN PANDA (3D) -->
-      <div id="view-balap" class="game-view"></div>
+      <div class="stage" id="stage"></div>
     </section>
+  </main>
 
-  </div>
-
-  <!-- MODAL 1: PENGATURAN -->
-  <div class="modal-backdrop" id="modal-settings">
-    <div class="modal-box">
-      <div class="modal-header">
-        <h2>⚙️ Pengaturan</h2>
-        <button class="close-modal-btn" id="btn-close-settings">✕</button>
-      </div>
-
-      <div class="setting-group">
-        <label for="input-child-name">Nama Panggilan Anak:</label>
-        <input type="text" id="input-child-name" maxlength="18" placeholder="Contoh: Kenzo / Aisyah">
-      </div>
-
-      <div class="setting-group">
-        <label for="select-voice">Suara Pemandu:</label>
-        <select id="select-voice"></select>
-        <button class="secondary-modal-btn" id="btn-test-voice" type="button">🔔 Tes bunyi &amp; suara</button>
-      </div>
-
-      <div class="setting-group">
-        <label>Level Permainan (diatur orang tua):</label>
-        <div class="level-grid">
-          <span>🧩 Susun Kata</span><select id="select-level-kata"></select>
-          <span>🧮 Hitung Ceria</span><select id="select-level-angka"></select>
-          <span>🧺 Tangkap Benda</span><select id="select-level-kategori"></select>
-          <span>🏎️ Balapan Panda</span><select id="select-level-balap"></select>
-        </div>
-      </div>
-
-      <div class="setting-row">
-        <span>🎵 Musik Latar</span>
-        <label class="switch">
-          <input type="checkbox" id="toggle-music">
-          <span class="slider"></span>
-        </label>
-      </div>
-
-      <div class="setting-row">
-        <span>🔊 Suara Pemandu & Efek</span>
-        <label class="switch">
-          <input type="checkbox" id="toggle-sound">
-          <span class="slider"></span>
-        </label>
-      </div>
-
-      <button class="primary-modal-btn" id="btn-save-settings">Simpan Pengaturan</button>
-      <p class="diag-info" id="diag-info"></p>
+  <!-- NAIK LEVEL -->
+  <div class="overlay" id="ov-levelup">
+    <div class="lu-box">
+      <div class="lu-rays"></div>
+      <div class="lu-title" id="lu-title">Naik Level!</div>
+      <div class="lu-sticker" id="lu-sticker">🏆</div>
+      <div class="lu-sub" id="lu-sub">Dapat stiker emas!</div>
     </div>
   </div>
 
-  <!-- MODAL 2: BUKU STIKER -->
-  <div class="modal-backdrop" id="modal-stickers">
-    <div class="modal-box modal-tall">
-      <div class="modal-header">
-        <h2>📖 Buku Stiker (<span id="sticker-count-label">0/24</span>)</h2>
-        <button class="close-modal-btn" id="btn-close-stickers">✕</button>
+  <!-- PENGATURAN -->
+  <div class="overlay" id="ov-settings">
+    <div class="sheet">
+      <div class="sheet-head"><h2>⚙️ Pengaturan</h2><button class="x-btn" data-close>✕</button></div>
+      <label class="field">Nama panggilan anak
+        <input type="text" id="set-name" maxlength="18" placeholder="Contoh: Kenzo">
+      </label>
+      <div class="field">Level permainan (diatur orang tua)
+        <div class="level-grid" id="set-levels"></div>
       </div>
-      <p class="modal-sub">Setiap 5 bintang membuka 1 telur stiker baru!</p>
+      <div class="toggle-row"><span>🎵 Musik latar</span><label class="switch"><input type="checkbox" id="set-music"><i></i></label></div>
+      <div class="toggle-row"><span>🔊 Suara pemandu & efek</span><label class="switch"><input type="checkbox" id="set-sound"><i></i></label></div>
+      <button class="btn-soft" id="btn-test">🔔 Tes bunyi & suara</button>
+      <button class="btn-main" id="btn-save">Simpan</button>
+      <p class="diag" id="diag"></p>
+    </div>
+  </div>
+
+  <!-- BUKU STIKER -->
+  <div class="overlay" id="ov-book">
+    <div class="sheet tall">
+      <div class="sheet-head"><h2>📒 Buku Stiker <small id="book-total"></small></h2><button class="x-btn" data-close>✕</button></div>
+      <div class="book-tabs" id="book-tabs"></div>
       <div class="sticker-grid" id="sticker-grid"></div>
     </div>
   </div>
 
-  <!-- MODAL 3: TELUR KEJUTAN -->
-  <div class="modal-backdrop" id="modal-egg">
-    <div class="modal-box center-box">
-      <h2 id="egg-stage-title">Telur Kejutan!</h2>
-      <button class="egg-stage-btn" id="egg-stage-emoji">🥚</button>
-      <p class="egg-stage-desc" id="egg-stage-desc">Ketuk telurnya untuk memecahkan!</p>
-      <button class="primary-modal-btn hidden" id="btn-egg-action">Simpan ke Buku Stiker</button>
+  <!-- TELUR -->
+  <div class="overlay" id="ov-egg">
+    <div class="egg-stage">
+      <p class="egg-stage-title" id="egg-stage-title">Ketuk telurnya!</p>
+      <button class="egg-big" id="egg-big">🥚</button>
+      <p class="egg-stage-name" id="egg-stage-name"></p>
+      <button class="btn-main hidden" id="egg-done">Simpan ke Buku Stiker</button>
     </div>
   </div>
 
-  <!-- Musik latar (berganti otomatis per layar lewat app.js) -->
-  <audio id="bgm-audio" src="musik-menu-ceria.mp3" data-file="musik-menu-ceria.mp3" loop preload="auto"></audio>
-
   <div class="toast" id="toast"></div>
 
-  <script src="data-kata.js"></script>
-  <script src="data-angka.js"></script>
-  <script src="data-kategori.js"></script>
   <script src="ucapan.js"></script>
+  <script src="data-kata.js"></script>
+  <script src="data-kategori.js"></script>
+  <script src="data-angka.js"></script>
+  <script src="data-kartu.js"></script>
+  <script src="data-stiker.js"></script>
+  <script src="inti.js"></script>
+  <script src="game-kata.js"></script>
+  <script src="game-angka.js"></script>
+  <script src="game-tangkap.js"></script>
   <script src="three.min.js"></script>
-  <script src="data-balap.js"></script>
-  <script src="app.js"></script>
   <script src="game-balap.js"></script>
+  <script src="game-kartu.js"></script>
+  <script src="mulai.js"></script>
 </body>
 </html>
