@@ -174,7 +174,8 @@ body[data-game="kartu"] .sky { background: linear-gradient(180deg, #d8b4fe, #f3e
 
 .slots { display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; }
 .slot { min-width: 70px; height: 70px; border-radius: 20px; border: 4px dashed #cbd5e1; background: rgba(255,255,255,.7); display: grid; place-items: center; font-size: 32px; font-weight: 900; padding: 0 8px; }
-.slot.filled { border: 0; background: #fff; box-shadow: 0 5px 0 rgba(30,42,68,.12); animation: drop .35s; }
+.slot.filled { border: 0; background: #fff; box-shadow: 0 5px 0 rgba(30,42,68,.12); animation: slotPop .4s; cursor: pointer; }
+@keyframes slotPop { 0% { transform: scale(.5); } 55% { transform: scale(1.25); } 80% { transform: scale(.92); } 100% { transform: scale(1); } }
 .slot.c0 { color: var(--c0); } .slot.c1 { color: var(--c1); } .slot.c2 { color: var(--c2); } .slot.c3 { color: var(--c3); } .slot.c4 { color: var(--c4); }
 .slots.done .slot { background: #dcfce7; animation: jump .5s; }
 .tray { display: flex; gap: 10px; flex-wrap: wrap; justify-content: center; max-width: 380px; }
@@ -190,7 +191,7 @@ body[data-game="kartu"] .sky { background: linear-gradient(180deg, #d8b4fe, #f3e
 .objs.mid .obj { font-size: 34px; }
 .objs.small .obj { font-size: 27px; }
 .obj.counted { background: #fef9c3; }
-.obj.counted::after { content: attr(data-num); position: absolute; top: -6px; right: -6px; background: #3b82f6; color: #fff; font-size: 13px; font-weight: 900; min-width: 22px; height: 22px; border-radius: 11px; display: grid; place-items: center; }
+.obj.counted::after { content: none; }
 .obj.gone { animation: goneFade .6s .5s both; }
 .obj.gone::before { content: "✖"; position: absolute; inset: 0; display: grid; place-items: center; color: #ef4444; font-size: 26px; font-weight: 900; }
 .add-row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; justify-content: center; }

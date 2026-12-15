@@ -50,18 +50,16 @@
       o.style.animationDelay = i * 0.04 + "s";
       if (opts.crossFrom !== undefined && i >= opts.crossFrom) o.classList.add("gone");
       if (opts.countable !== false) {
-        PP.tap(o, () => {
+        PP.tapNow(o, () => {
           if (o.classList.contains("counted") || o.classList.contains("gone")) {
-            PP.speak(String(o.dataset.n || ""));
+            if (o.dataset.n) PP.sfx.count(o.dataset.n - 1);
             return;
           }
           counted++;
           o.dataset.n = opts.offset ? opts.offset() + 1 : counted;
           if (opts.offset) opts.bump();
           o.classList.add("counted");
-          o.setAttribute("data-num", o.dataset.n);
           PP.sfx.count(o.dataset.n - 1);
-          PP.speak(String(o.dataset.n));
         });
       }
       g.appendChild(o);
@@ -82,7 +80,7 @@
     const grid = PP.el("div", "choice-grid nums n" + count);
     numChoices(ans, count, opts.max).forEach((v, i) => {
       const b = PP.el("button", "choice num c" + (i % 5), `<span>${v}</span>`);
-      PP.tap(b, () => {
+      PP.tapNow(b, () => {
         if (!PP.alive(tok) || b.disabled) return;
         if (v === ans) {
           b.classList.add("right");

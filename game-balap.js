@@ -444,8 +444,8 @@
     T.resize = resize;
     addEventListener("resize", resize);
     resize();
-    PP.tap(stage.querySelector("#r-left"), () => steer(-1));
-    PP.tap(stage.querySelector("#r-right"), () => steer(1));
+    PP.tapNow(stage.querySelector("#r-left"), () => steer(-1));
+    PP.tapNow(stage.querySelector("#r-right"), () => steer(1));
     PP.tap(stage.querySelector("#r-ask"), () => T && T.qActive && PP.speak(T.qActive.q.say));
     PP.music("balap");
     countdown();
@@ -504,7 +504,7 @@
     order.forEach((ch, i) => {
       const b = PP.el("button", "rq-btn", ch.color ? `<i style="background:${ch.color}"></i>` : `<span class="${(ch.count || 0) > 3 ? "tiny" : ""}">${ch.label}</span>`);
       b.style.borderColor = ACCENTS[i];
-      PP.tap(b, () => answer(i, b));
+      PP.tapNow(b, () => answer(i, b));
       cs.appendChild(b);
     });
     const bar = stage.querySelector("#r-time");
@@ -543,8 +543,7 @@
       if (btn) btn.classList.add("dim");
       PP.sfx.wrong();
       pop("🐢 Pelan dulu…");
-      const c = qa.order[right];
-      PP.speak("Yang benar " + (c.color ? "yang ini" : c.count ? c.count : c.label.length <= 2 && /[A-Z]/.test(c.label) ? "huruf " + PP.huruf(c.label) : "yang ini") + ". Ayo kejar!");
+      PP.speak("Belum tepat! Ayo kejar!");
     }
     hideQuestionBox(900);
   }
@@ -607,7 +606,7 @@
         it.obj.visible = false;
         T.rocksHit++;
         me.stumble = 0.9;
-        PP.sfx.pop();
+        PP.sfx.bump();
         pop("💥 Aduh!", 800);
       } else if (it.type === "star") {
         it.obj.visible = false;
@@ -617,7 +616,7 @@
       } else {
         it.obj.visible = false;
         me.boost = Math.max(me.boost, 2.0);
-        PP.sfx.boost();
+        PP.sfx.zing();
         pop("⚡ Ngebut!", 900);
       }
     });

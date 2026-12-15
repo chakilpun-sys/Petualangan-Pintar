@@ -4,7 +4,7 @@
 // bintang/telur/stiker, naik-turun level, menu, pengaturan.
 // Setiap game mendaftar lewat PP.daftar({...}) di file game-*.js.
 // =====================================================================
-const APP_VERSION = "2026.12.15-g";
+const APP_VERSION = "2026.12.15-h";
 const MAX_LEVEL = 10;
 const BENAR_NAIK = 5;   // jawaban benar berturut-turut untuk naik level
 const SALAH_TURUN = 3;  // salah berturut-turut untuk turun level
@@ -68,6 +68,25 @@ PP.tap = (el, fn) => {
   return el;
 };
 
+// Ketuk seketika saat jari menyentuh layar (tanpa menunggu jari diangkat)
+PP.tapNow = (el, fn) => {
+  let last = 0, touched = 0;
+  el.addEventListener("pointerdown", e => {
+    if (e.pointerType === "mouse" && e.button !== 0) return;
+    const now = Date.now();
+    if (now - last < 120) return;
+    last = now; touched = now;
+    fn(e);
+  });
+  el.addEventListener("click", e => {
+    const now = Date.now();
+    if (now - touched < 800 || now - last < 120) return;
+    last = now;
+    fn(e);
+  });
+  return el;
+};
+
 // ---------------------------------------------------------------------
 // PENYIMPANAN
 // ---------------------------------------------------------------------
@@ -86,7 +105,7 @@ const S = (PP.state = {
   childName: "",
   musicOn: true,
   soundOn: true,
-  voiceURI: "",
+  speed: "sedang",
   blind: false,
   trophies: 0,
   levels: {},
@@ -185,7 +204,7 @@ PP.stickerById = id => ALL_STICKERS.find(s => s.id === id);
 const IS_IOS = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
 try { if (navigator.audioSession) navigator.audioSession.type = "playback"; } catch (e) {}
 
-const AC = new (window.AudioContext || window.webkitAudioContext)();
+const AC = (() => { const C = window.AudioContext || window.webkitAudioContext; try { return new C({ latencyHint: "interactive" }); } catch (e) { return new C(); } })();
 const master = AC.createGain();
 const comp = AC.createDynamicsCompressor();
 comp.threshold.value = -14;
@@ -321,6 +340,13 @@ function tone(freq, { type = "sine", dur = 0.15, vol = 0.3, at = 0, slide = 0 } 
     o.stop(t + dur + 0.05);
   });
 }
+let blipT = 0;
+function blip(ms) {
+  if (PP.speaking || !S.musicOn) return;
+  duck(true);
+  clearTimeout(blipT);
+  blipT = setTimeout(() => { if (!PP.speaking) duck(false); }, ms);
+}
 function bell(freq, vol = 0.55, at = 0) {
   [[1, vol, 0.55], [2.01, vol * 0.4, 0.35], [3.02, vol * 0.18, 0.2]].forEach(([m, v, d]) =>
     tone(freq * m, { dur: d, vol: v, at })
@@ -328,15 +354,17 @@ function bell(freq, vol = 0.55, at = 0) {
 }
 const SCALE = [523.25, 587.33, 659.25, 783.99, 880, 1046.5, 1174.66, 1318.5];
 PP.sfx = {
+  bump: () => { blip(700); tone(140, { type: "sine", dur: 0.22, vol: 0.9, slide: 0.5 }); tone(90, { type: "triangle", dur: 0.18, vol: 0.7, slide: 0.6 }); tone(520, { type: "sine", dur: 0.25, vol: 0.4, at: 0.12, slide: 1.8 }); },
+  zing: () => { blip(800); tone(400, { type: "sawtooth", dur: 0.35, vol: 0.3, slide: 4 }); tone(800, { type: "sine", dur: 0.4, vol: 0.4, at: 0.1, slide: 2.5 }); },
   tap: () => tone(660, { type: "triangle", dur: 0.08, vol: 0.22 }),
   pop: () => tone(420, { type: "sine", dur: 0.12, vol: 0.35, slide: 2.2 }),
-  ting: i => bell(SCALE[(i || 0) % SCALE.length], 0.6),
-  count: i => bell(SCALE[(i || 0) % SCALE.length] * 0.75, 0.45),
+  ting: i => { blip(450); bell(SCALE[(i || 0) % SCALE.length], 1.0); },
+  count: i => { blip(450); bell(SCALE[(i || 0) % SCALE.length] * 0.75, 0.85); },
   flip: () => tone(900, { type: "triangle", dur: 0.06, vol: 0.18, slide: 0.6 }),
   win: () => { [0, 2, 4, 7].forEach((n, k) => bell(SCALE[n % 8] * (n >= 7 ? 2 : 1), 0.45, k * 0.1)); },
   wrong: () => { tone(330, { type: "triangle", dur: 0.18, vol: 0.3 }); tone(247, { type: "triangle", dur: 0.28, vol: 0.3, at: 0.15 }); },
   levelup: () => { [0, 2, 4, 5, 7].forEach((n, k) => bell(SCALE[n] , 0.5, k * 0.12)); bell(SCALE[7] * 1.5, 0.5, 0.7); },
-  whoosh: () => tone(200, { type: "sawtooth", dur: 0.35, vol: 0.12, slide: 4 }),
+  whoosh: () => tone(200, { type: "sawtooth", dur: 0.35, vol: 0.28, slide: 4 }),
   boost: () => { tone(300, { type: "square", dur: 0.4, vol: 0.12, slide: 3 }); bell(1318.5, 0.35, 0.05); },
   egg: () => tone(250, { type: "triangle", dur: 0.12, vol: 0.4, slide: 0.7 })
 };
@@ -358,7 +386,7 @@ function rankVoice(v) {
 function loadVoices() {
   if (!("speechSynthesis" in window)) return;
   idVoices = speechSynthesis.getVoices().filter(v => /^id([-_]|$)/i.test(v.lang || ""));
-  voice = idVoices.find(v => v.voiceURI === S.voiceURI) || idVoices.slice().sort((a, b) => rankVoice(b) - rankVoice(a))[0] || null;
+  voice = idVoices.slice().sort((a, b) => rankVoice(b) - rankVoice(a))[0] || null;
 }
 if ("speechSynthesis" in window) {
   loadVoices();
@@ -495,7 +523,7 @@ function speakTTS(spoken, opts, my, standalone) {
       const u = new SpeechSynthesisUtterance(opts.raw ? spoken : applyUcap(spoken));
       u.lang = "id-ID";
       if (voice) u.voice = voice;
-      u.rate = opts.rate || 0.9;
+      u.rate = opts.rate || ({ pelan: 0.85, sedang: 1.0, cepat: 1.15 }[S.speed] || 1.0);
       u.pitch = 1.0;
       let done = false;
       const fin = () => {
@@ -571,8 +599,26 @@ async function speakClips(text, opts, my) {
   }
 }
 // Bicara: mengembalikan Promise yang selesai saat suara habis
+const HURUF_NAMA = /(\bhuruf)\s+(aa|bé|cé|dé|é|éf|gé|ha|ii|jé|ka|él|ém|én|oo|pé|ki|ér|és|té|uu|fé|wé|éks|yé|zét)(?=[\s,.!?]|$)/i;
+PP.speakParts = async (parts, gap = 300) => {
+  let mine = 0;
+  for (let i = 0; i < parts.length; i++) {
+    const p = PP.speak(parts[i], { _p: 1 });
+    mine = speechSeq;
+    await p;
+    if (speechSeq !== mine) return;
+    if (i < parts.length - 1) { await PP.wait(gap); if (speechSeq !== mine) return; }
+  }
+};
 PP.speak = (text, opts = {}) => {
   if (!S.soundOn || document.hidden || !text) return Promise.resolve();
+  if (!opts._p && !opts.raw) {
+    const m = HURUF_NAMA.exec(String(text));
+    if (m) {
+      const cut = m.index + m[1].length;
+      return PP.speakParts([String(text).slice(0, cut), String(text).slice(cut).trim()]);
+    }
+  }
   const my = ++speechSeq;
   stopClips();
   if (opts.raw || !vIndex) {
@@ -694,6 +740,7 @@ function setGuide(mood, text) {
   guideBubble.className = "guide-bubble " + mood;
 }
 PP.setGuide = setGuide;
+PP.restoreGuide = () => { if (promptText && guideBubble.classList.contains("sad")) setGuide("normal", promptText); };
 PP.tap(guideBubble, () => PP.repeatPrompt());
 PP.tap(guidePanda, () => PP.repeatPrompt());
 
@@ -939,24 +986,12 @@ document.querySelectorAll("[data-close]").forEach(b =>
 function updateDiag() {
   $("diag").textContent = `Versi ${APP_VERSION} • Audio: ${AC.state} • Suara Indonesia: ${idVoices.length} • Dipakai: ${voice ? voice.name : "bawaan"}`;
 }
-function fillVoiceSelect() {
-  const sel = $("set-voice");
-  sel.innerHTML = "";
-  const auto = PP.el("option", "", "Otomatis (suara terbaik)");
-  auto.value = "";
-  sel.appendChild(auto);
-  idVoices.forEach(v => {
-    const o = PP.el("option", "", v.name + " (" + v.lang + ")");
-    o.value = v.voiceURI;
-    sel.appendChild(o);
-  });
-  sel.value = idVoices.some(v => v.voiceURI === S.voiceURI) ? S.voiceURI : "";
-}
 PP.tap($("btn-settings"), () => {
   PP.sfx.tap();
   $("set-name").value = S.childName;
   $("set-music").checked = S.musicOn;
   $("set-sound").checked = S.soundOn;
+  $("set-speed").value = S.speed || "sedang";
   const lg = $("set-levels");
   lg.innerHTML = "";
   GAMES.forEach(g => {
@@ -972,14 +1007,12 @@ PP.tap($("btn-settings"), () => {
     lg.appendChild(sel);
   });
   loadVoices();
-  fillVoiceSelect();
   updateDiag();
   openOv("ov-settings");
 });
 PP.tap($("btn-test"), () => {
   unlockAudio();
-  const pick = idVoices.find(v => v.voiceURI === $("set-voice").value);
-  voice = pick || idVoices.slice().sort((a, b) => rankVoice(b) - rankVoice(a))[0] || null;
+  loadVoices();
   PP.sfx.ting(0);
   setTimeout(() => PP.sfx.ting(2), 220);
   setTimeout(() => PP.sfx.ting(4), 440);
@@ -991,7 +1024,7 @@ PP.tap($("btn-save"), () => {
   const wasMusic = S.musicOn;
   S.musicOn = $("set-music").checked;
   S.soundOn = $("set-sound").checked;
-  S.voiceURI = $("set-voice").value;
+  S.speed = $("set-speed").value;
   loadVoices();
   document.querySelectorAll("#set-levels select").forEach(sel => {
     const id = sel.dataset.game;

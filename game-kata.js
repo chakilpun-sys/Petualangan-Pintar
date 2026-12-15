@@ -207,29 +207,47 @@
     let pos = 0;
     pieces.forEach(() => slots.appendChild(PP.el("div", "slot")));
     const tiles = PP.shuffle(pieces.map((p, i) => ({ p, i })).concat(decoys.map(p => ({ p, i: -1 }))));
+    const placed = [];
     tiles.forEach((t, k) => {
       const b = PP.el("button", "tile c" + (k % 5), t.p);
-      PP.tap(b, () => {
-        if (!PP.alive(tok) || b.classList.contains("used")) return;
+      PP.tapNow(b, () => {
+        if (!PP.alive(tok) || b.classList.contains("used") || slots.classList.contains("done")) return;
         if (t.p === pieces[pos]) {
           const slot = slots.children[pos];
           slot.textContent = t.p;
+          slot.classList.remove("filled", "c0", "c1", "c2", "c3", "c4");
+          void slot.offsetWidth;
           slot.classList.add("filled", "c" + (k % 5));
           b.classList.add("used");
+          placed[pos] = { slot, b };
           PP.sfx.ting(pos);
+          PP.restoreGuide();
           pos++;
           if (pos >= pieces.length) {
             tray.querySelectorAll("button").forEach(x => (x.disabled = true));
             slots.classList.add("done");
             win(`${nama(target)}!`, target.kata);
           } else {
-            if (speakUnit) PP.speak(unitSay(t.p));
+            if (speakUnit) PP.speak(PP.huruf(t.p));
           }
         } else {
-          if (!fail(b)) PP.speak(speakUnit ? `Bukan ${unitSay(t.p)}. Yang berikutnya ${unitSay(pieces[pos])}.` : PP.pick(["Coba yang lain ya!", "Hampir! Coba lagi ya!"]));
+          if (!fail(b)) PP.speak(speakUnit ? `Bukan ${unitSay(t.p)}. Yang berikutnya ${unitSay(pieces[pos])}.` : PP.pick(["Coba yang lain!", "Hampir! Coba lagi!"]));
         }
       });
       tray.appendChild(b);
+    });
+    // Koreksi: ketuk huruf/suku terakhir yang sudah naik untuk mengembalikannya ke bawah
+    Array.from(slots.children).forEach((slot, idx) => {
+      PP.tapNow(slot, () => {
+        if (!PP.alive(tok) || slots.classList.contains("done") || idx !== pos - 1 || !placed[idx]) return;
+        const { b } = placed[idx];
+        slot.textContent = "";
+        slot.classList.remove("filled", "c0", "c1", "c2", "c3", "c4");
+        b.classList.remove("used");
+        placed[idx] = null;
+        pos--;
+        PP.sfx.flip();
+      });
     });
     stage.append(blindToggle(), pictureCard(target, { blindable: true }), slots, tray);
     PP.prompt(title, `${title.replace(/!$/, "")}: ${nama(target)}!`);
