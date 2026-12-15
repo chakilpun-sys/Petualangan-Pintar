@@ -201,7 +201,7 @@
   }
 
   // ---------- susun (suku kata) & eja (huruf) ----------
-  function buildSequence(target, pieces, decoys, unitSay, title) {
+  function buildSequence(target, pieces, decoys, unitSay, title, speakUnit) {
     const slots = PP.el("div", "slots");
     const tray = PP.el("div", "tray");
     let pos = 0;
@@ -223,10 +223,10 @@
             slots.classList.add("done");
             win(`${nama(target)}!`, target.kata);
           } else {
-            PP.speak(unitSay(t.p));
+            if (speakUnit) PP.speak(unitSay(t.p));
           }
         } else {
-          if (!fail(b)) PP.speak(`Bukan ${unitSay(t.p)}. Yang berikutnya ${unitSay(pieces[pos])}.`);
+          if (!fail(b)) PP.speak(speakUnit ? `Bukan ${unitSay(t.p)}. Yang berikutnya ${unitSay(pieces[pos])}.` : PP.pick(["Coba yang lain ya!", "Hampir! Coba lagi ya!"]));
         }
       });
       tray.appendChild(b);
@@ -243,14 +243,14 @@
       const src = (target.pengecoh || []).concat(PP.shuffle(pool).flatMap(w => w.suku));
       decoys = PP.sample(src.filter(s => !pieces.includes(s)), c.kecoh);
     }
-    buildSequence(target, pieces, decoys, s => s.toLowerCase(), "Susun suku katanya!");
+    buildSequence(target, pieces, decoys, s => s.toLowerCase(), "Susun suku katanya!", false);
   }
   function eja(c) {
     const pool = ALL_WORDS.filter(w => !w.kata.includes("-") && w.kata.length >= 3 && w.kata.length <= c.maks);
     const target = PP.fresh("kata", pool, w => "e" + w.kata);
     const pieces = target.kata.split("");
     const decoys = c.kecoh ? PP.sample(SEMUA_HURUF.split("").filter(x => !pieces.includes(x)), c.kecoh) : [];
-    buildSequence(target, pieces, decoys, x => "huruf " + PP.huruf(x), "Susun hurufnya!");
+    buildSequence(target, pieces, decoys, x => "huruf " + PP.huruf(x), "Susun hurufnya!", true);
   }
 
   PP.daftar({

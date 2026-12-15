@@ -310,9 +310,11 @@ body[data-game="kartu"] .sky { background: linear-gradient(180deg, #d8b4fe, #f3e
 .rq-btn i { width: 54px; height: 54px; border-radius: 50%; display: block; }
 .rq-btn.right { background: #dcfce7; transform: scale(1.06); }
 .race-steer { position: absolute; bottom: 12px; left: 0; right: 0; display: flex; justify-content: space-between; padding: 0 12px; pointer-events: none; }
-.race-steer button { pointer-events: auto; width: 76px; height: 76px; border-radius: 50%; background: rgba(255,255,255,.85); font-size: 34px; font-weight: 900; color: #f97316; box-shadow: 0 5px 0 rgba(0,0,0,.2); }
+.race-steer button { pointer-events: auto; width: 70px; height: 70px; border-radius: 50%; background: rgba(255,255,255,.85); font-size: 34px; font-weight: 900; color: #f97316; box-shadow: 0 5px 0 rgba(0,0,0,.2); }
 .race-steer button:active { transform: translateY(4px); }
-.race-q:not(.hidden) ~ .race-steer { display: none; }
+.race-q:not(.hidden) ~ .race-steer { bottom: 178px; }
+.rq-time { height: 7px; border-radius: 4px; background: #e2e8f0; overflow: hidden; }
+.rq-time i { display: block; height: 100%; width: 100%; background: #f59e0b; }
 .race-result { position: absolute; inset: 0; background: rgba(15,23,42,.55); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; color: #fff; text-align: center; padding: 20px; animation: fadeIn .4s; }
 .rr-medal { font-size: 110px; animation: jump .8s; }
 .rr-title { font-size: 42px; font-weight: 900; color: #fde047; text-shadow: 0 4px 0 rgba(0,0,0,.3); }
@@ -329,7 +331,7 @@ body[data-game="kartu"] .sky { background: linear-gradient(180deg, #d8b4fe, #f3e
 .sheet-head small { font-size: 14px; color: var(--soft); }
 .x-btn { width: 40px; height: 40px; border-radius: 50%; background: #f1f5f9; font-size: 18px; font-weight: 900; }
 .field { display: flex; flex-direction: column; gap: 6px; font-weight: 800; font-size: 15px; }
-.field input, .level-grid select { font: inherit; font-weight: 700; padding: 10px 12px; border-radius: 14px; border: 2px solid #e2e8f0; background: #f8fafc; color: var(--ink); user-select: text; -webkit-user-select: text; }
+.field input, .field select, .level-grid select { font: inherit; font-weight: 700; padding: 10px 12px; border-radius: 14px; border: 2px solid #e2e8f0; background: #f8fafc; color: var(--ink); user-select: text; -webkit-user-select: text; }
 .level-grid { display: grid; grid-template-columns: 1fr 120px; gap: 6px 10px; align-items: center; font-weight: 700; }
 .toggle-row { display: flex; justify-content: space-between; align-items: center; font-weight: 800; }
 .switch { position: relative; width: 56px; height: 32px; }

@@ -4,7 +4,7 @@
 // bintang/telur/stiker, naik-turun level, menu, pengaturan.
 // Setiap game mendaftar lewat PP.daftar({...}) di file game-*.js.
 // =====================================================================
-const APP_VERSION = "2026.12.15-e";
+const APP_VERSION = "2026.12.15-f";
 const MAX_LEVEL = 10;
 const BENAR_NAIK = 5;   // jawaban benar berturut-turut untuk naik level
 const SALAH_TURUN = 3;  // salah berturut-turut untuk turun level
@@ -86,6 +86,7 @@ const S = (PP.state = {
   childName: "",
   musicOn: true,
   soundOn: true,
+  voiceURI: "",
   blind: false,
   trophies: 0,
   levels: {},
@@ -357,7 +358,7 @@ function rankVoice(v) {
 function loadVoices() {
   if (!("speechSynthesis" in window)) return;
   idVoices = speechSynthesis.getVoices().filter(v => /^id([-_]|$)/i.test(v.lang || ""));
-  voice = idVoices.slice().sort((a, b) => rankVoice(b) - rankVoice(a))[0] || null;
+  voice = idVoices.find(v => v.voiceURI === S.voiceURI) || idVoices.slice().sort((a, b) => rankVoice(b) - rankVoice(a))[0] || null;
 }
 if ("speechSynthesis" in window) {
   loadVoices();
@@ -938,6 +939,19 @@ document.querySelectorAll("[data-close]").forEach(b =>
 function updateDiag() {
   $("diag").textContent = `Versi ${APP_VERSION} • Audio: ${AC.state} • Suara Indonesia: ${idVoices.length} • Dipakai: ${voice ? voice.name : "bawaan"}`;
 }
+function fillVoiceSelect() {
+  const sel = $("set-voice");
+  sel.innerHTML = "";
+  const auto = PP.el("option", "", "Otomatis (suara terbaik)");
+  auto.value = "";
+  sel.appendChild(auto);
+  idVoices.forEach(v => {
+    const o = PP.el("option", "", v.name + " (" + v.lang + ")");
+    o.value = v.voiceURI;
+    sel.appendChild(o);
+  });
+  sel.value = idVoices.some(v => v.voiceURI === S.voiceURI) ? S.voiceURI : "";
+}
 PP.tap($("btn-settings"), () => {
   PP.sfx.tap();
   $("set-name").value = S.childName;
@@ -958,11 +972,14 @@ PP.tap($("btn-settings"), () => {
     lg.appendChild(sel);
   });
   loadVoices();
+  fillVoiceSelect();
   updateDiag();
   openOv("ov-settings");
 });
 PP.tap($("btn-test"), () => {
   unlockAudio();
+  const pick = idVoices.find(v => v.voiceURI === $("set-voice").value);
+  voice = pick || idVoices.slice().sort((a, b) => rankVoice(b) - rankVoice(a))[0] || null;
   PP.sfx.ting(0);
   setTimeout(() => PP.sfx.ting(2), 220);
   setTimeout(() => PP.sfx.ting(4), 440);
@@ -974,6 +991,8 @@ PP.tap($("btn-save"), () => {
   const wasMusic = S.musicOn;
   S.musicOn = $("set-music").checked;
   S.soundOn = $("set-sound").checked;
+  S.voiceURI = $("set-voice").value;
+  loadVoices();
   document.querySelectorAll("#set-levels select").forEach(sel => {
     const id = sel.dataset.game;
     const v = parseInt(sel.value, 10);

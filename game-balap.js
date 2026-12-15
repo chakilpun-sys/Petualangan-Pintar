@@ -1,19 +1,26 @@
 // =====================================================================
-// GAME 4: BALAPAN PANDA 3D
-// Jawab soal di gerbang: benar = turbo, salah = melambat.
-// Geser jalur dengan tombol ◀ ▶ untuk mengambil bintang di jalan.
-// Juara 1 dengan banyak jawaban benar = naik level + piala.
+// GAME 4: BALAPAN PANDA 3D (versi 2)
+// - Soal dijawab dengan mengetuk gambar di kotak bawah (benar = turbo, salah = melambat).
+// - Mobil tidak diperlambat saat soal tampil; soal dilewati otomatis setelah 10 detik (tanpa hukuman).
+// - Geser jalur dengan tombol ◀ ▶: hindari batu, ambil bintang dan bonus petir.
+// - Lama lomba tetap sekitar 60 detik; makin tinggi level makin cepat.
+// - Tema pemandangan mengikuti level (kota, hutan, pantai, salju, angkasa).
 // =====================================================================
 (function () {
   const LANES = [-4.2, 0, 4.2];
-  const LEN = 520;
+  const DURASI = 60;          // detik lomba (tanpa turbo/hambatan)
+  const Q_START = 5, Q_GAP = 11, Q_TIMEOUT = 10; // jadwal soal (detik)
+  let LEN = 600;
+  const speedOf = lv => 10 + 0.45 * (lv - 1);
   const BALAP_LEVEL = {
-    // gerbang, tingkat soal (1-4), kekuatan lawan
-    1: { gates: 4, diff: 1, opp: 0.8 },  2: { gates: 5, diff: 1, opp: 0.84 }, 3: { gates: 5, diff: 2, opp: 0.86 },
-    4: { gates: 6, diff: 2, opp: 0.88 }, 5: { gates: 6, diff: 2, opp: 0.9 },  6: { gates: 7, diff: 3, opp: 0.92 },
-    7: { gates: 7, diff: 3, opp: 0.94 }, 8: { gates: 8, diff: 3, opp: 0.96 }, 9: { gates: 8, diff: 4, opp: 0.98 },
-    10: { gates: 9, diff: 4, opp: 1.0 }
+    // n = jumlah soal, diff = tingkat soal (1-4), opp = kekuatan lawan, gap = jarak antar benda di jalan (detik)
+    1: { n: 4, diff: 1, opp: 0.8, gap: 3.2 },  2: { n: 4, diff: 1, opp: 0.84, gap: 3.0 }, 3: { n: 4, diff: 2, opp: 0.86, gap: 2.8 },
+    4: { n: 4, diff: 2, opp: 0.88, gap: 2.6 }, 5: { n: 4, diff: 2, opp: 0.9, gap: 2.4 },  6: { n: 5, diff: 3, opp: 0.92, gap: 2.3 },
+    7: { n: 5, diff: 3, opp: 0.94, gap: 2.2 }, 8: { n: 5, diff: 3, opp: 0.96, gap: 2.0 }, 9: { n: 5, diff: 4, opp: 0.98, gap: 1.9 },
+    10: { n: 5, diff: 4, opp: 1.0, gap: 1.8 }
   };
+  const temaLevel = lv => (lv <= 2 ? "kota" : lv <= 4 ? "hutan" : lv <= 6 ? "pantai" : lv <= 8 ? "salju" : "angkasa");
+  const TEMA_NAMA = { kota: "Kota", hutan: "Hutan", pantai: "Pantai", salju: "Salju", angkasa: "Angkasa" };
   const VEHICLES = [
     { id: "mobil", icon: "🚗", nama: "Mobil", theme: "kota", min: 0 },
     { id: "roket", icon: "🚀", nama: "Roket", theme: "angkasa", min: 0 },
@@ -91,7 +98,7 @@
     const row = PP.el("div", "veh-row");
     VEHICLES.forEach(v => {
       const locked = PP.state.stars < v.min;
-      const b = PP.el("button", "veh" + (locked ? " locked" : ""), `<span>${locked ? "🔒" : v.icon}</span><b>${v.nama}</b><small>${locked ? `Buka di ${v.min} ⭐` : v.theme === "kota" ? "Jalan kota" : v.theme === "angkasa" ? "Luar angkasa" : "Lautan"}</small>`);
+      const b = PP.el("button", "veh" + (locked ? " locked" : ""), `<span>${locked ? "🔒" : v.icon}</span><b>${v.nama}</b><small>${locked ? `Buka di ${v.min} ⭐` : v.theme === "kota" ? "Mobil" : v.theme === "angkasa" ? "Roket" : "Kapal"}</small>`);
       PP.tap(b, () => {
         if (locked) {
           PP.speak(`Kumpulkan ${v.min} bintang untuk membuka ${v.nama}!`);
@@ -103,7 +110,7 @@
       row.appendChild(b);
     });
     box.appendChild(row);
-    box.appendChild(PP.el("p", "race-info", `🏆 Piala: <b>${PP.state.trophies}</b> &nbsp;•&nbsp; Gerbang soal: <b>${BALAP_LEVEL[lv].gates}</b>`));
+    box.appendChild(PP.el("p", "race-info", `🏆 Piala: <b>${PP.state.trophies}</b> &nbsp;•&nbsp; Tema: <b>${TEMA_NAMA[temaLevel(lv)]}</b>`));
     stage.appendChild(box);
     PP.prompt("Pilih kendaraanmu!", "Ayo balapan! Pilih kendaraanmu!");
   }
@@ -192,51 +199,153 @@
     }
     return g;
   }
-  function buildWorld(theme, gatesZ) {
-    const scene = new THREE.Scene();
-    const sky = theme === "angkasa" ? 0x1e1b4b : theme === "laut" ? 0x7dd3fc : 0x93c5fd;
-    scene.background = new THREE.Color(sky);
-    scene.fog = new THREE.Fog(sky, 60, 190);
-    scene.add(new THREE.HemisphereLight(0xffffff, theme === "angkasa" ? 0x312e81 : 0x86efac, 0.9));
-    const sun = new THREE.DirectionalLight(0xffffff, 0.9); sun.position.set(20, 40, 10); scene.add(sun);
-    const groundCol = theme === "angkasa" ? 0x312e81 : theme === "laut" ? 0x0ea5e9 : 0x4ade80;
-    const ground = mesh(new THREE.PlaneGeometry(400, LEN + 400), mat(groundCol)); ground.rotation.x = -Math.PI / 2; ground.position.z = -LEN / 2; scene.add(ground);
-    const roadCol = theme === "angkasa" ? 0x4c1d95 : theme === "laut" ? 0x38bdf8 : 0x475569;
-    const road = mesh(new THREE.PlaneGeometry(14, LEN + 200), mat(roadCol)); road.rotation.x = -Math.PI / 2; road.position.set(0, 0.02, -LEN / 2); scene.add(road);
-    const lineM = new THREE.MeshBasicMaterial({ color: theme === "laut" ? 0xffffff : 0xfde047 });
-    const lineG = new THREE.PlaneGeometry(0.3, 3);
-    for (let z = 0; z > -LEN - 60; z -= 8) [-2.1, 2.1].forEach(x => { const l = mesh(lineG, lineM); l.rotation.x = -Math.PI / 2; l.position.set(x, 0.04, z); scene.add(l); });
-    [-7.2, 7.2].forEach(x => { const e = mesh(new THREE.BoxGeometry(0.4, 0.4, LEN + 200), mat(theme === "laut" ? 0xffffff : 0xef4444)); e.position.set(x, 0.2, -LEN / 2); scene.add(e); });
-    // dekorasi samping
-    const decoCount = 70;
-    for (let i = 0; i < decoCount; i++) {
-      const side = i % 2 ? 1 : -1;
-      const z = -i * (LEN / decoCount) * 1.1 + 20;
-      const x = side * (12 + Math.random() * 25);
-      let d;
-      if (theme === "kota") {
-        if (Math.random() < 0.55) {
-          d = new THREE.Group();
-          const trunk = mesh(new THREE.CylinderGeometry(0.4, 0.5, 2.5, 8), mat(0x92400e)); trunk.position.y = 1.25; d.add(trunk);
-          const top = mesh(new THREE.SphereGeometry(2, 10, 8), mat(PP.pick([0x16a34a, 0x22c55e, 0x15803d]))); top.position.y = 3.8; d.add(top);
-        } else {
-          const h = 6 + Math.random() * 14;
-          d = mesh(new THREE.BoxGeometry(6, h, 6), mat(PP.pick([0xfda4af, 0xfde68a, 0xa5b4fc, 0x99f6e4, 0xfdba74])));
-          d.position.y = h / 2;
-        }
-      } else if (theme === "angkasa") {
-        d = mesh(new THREE.SphereGeometry(1 + Math.random() * 3.5, 14, 10), mat(PP.pick([0xf472b6, 0x60a5fa, 0xfacc15, 0x34d399, 0xfb923c]), { emissive: 0x111133 }));
-        d.position.y = 3 + Math.random() * 14;
-      } else {
-        d = new THREE.Group();
-        const isl = mesh(new THREE.CylinderGeometry(3, 4, 1.2, 12), mat(0xfde68a)); isl.position.y = 0.3; d.add(isl);
-        const trunk = mesh(new THREE.CylinderGeometry(0.25, 0.35, 4, 6), mat(0x92400e)); trunk.position.y = 2.6; trunk.rotation.z = 0.2; d.add(trunk);
-        const leaf = mesh(new THREE.ConeGeometry(2.2, 1.2, 6), mat(0x16a34a)); leaf.position.set(0.4, 4.6, 0); d.add(leaf);
+  // ---------------- DUNIA 3D ----------------
+  const SC = {
+    kota:    { sky: 0x93c5fd, ground: 0x4ade80, road: 0x475569, edge: 0xef4444, line: 0xfde047, hemi: 0x86efac, rock: 0x78716c },
+    hutan:   { sky: 0xbae6fd, ground: 0x22c55e, road: 0x92704f, edge: 0x78350f, line: 0xfef3c7, hemi: 0x4ade80, rock: 0x57534e },
+    pantai:  { sky: 0x7dd3fc, ground: 0xfde68a, road: 0x64748b, edge: 0xffffff, line: 0xffffff, hemi: 0xfde68a, rock: 0xa8a29e, sea: 0x38bdf8 },
+    salju:   { sky: 0xe0f2fe, ground: 0xf1f5f9, road: 0x94a3b8, edge: 0x3b82f6, line: 0xffffff, hemi: 0xe0f2fe, rock: 0x94a3b8 },
+    angkasa: { sky: 0x1e1b4b, ground: 0x312e81, road: 0x4c1d95, edge: 0xf472b6, line: 0xfde047, hemi: 0x312e81, rock: 0x9ca3af },
+    laut:    { sky: 0x7dd3fc, ground: 0x0ea5e9, road: 0x38bdf8, edge: 0xffffff, line: 0xffffff, hemi: 0x0369a1, rock: 0x0f766e }
+  };
+  const MC = {};
+  function mc(c) { return MC[c] || (MC[c] = mat(c)); }
+  function put(g, geo, m, x, y, z) { const o = mesh(geo, m); o.position.set(x, y, z); g.add(o); return o; }
+  const GEO = {};
+  function geo(key, f) { return GEO[key] || (GEO[key] = f()); }
+
+  let facadeTex = null;
+  function facade() {
+    return facadeTex || (facadeTex = labelTexture((g, w, h) => {
+      g.fillStyle = "#fff"; g.fillRect(0, 0, w, h);
+      g.fillStyle = "#475569";
+      [[18, 18], [78, 18], [18, 60], [78, 60]].forEach(([x, y]) => g.fillRect(x, y, 32, 30));
+      g.fillStyle = "#92400e"; g.fillRect(48, 96, 32, 32);
+    }, 128, 128));
+  }
+  function deco(kind, sc) {
+    const g = new THREE.Group();
+    const R = Math.random;
+    if (kind === "rumah") {
+      const w = 5 + R() * 2, h = 4 + R() * 3, col = PP.pick([0xfda4af, 0xfde68a, 0xa5b4fc, 0x99f6e4, 0xfdba74]);
+      put(g, geo("box1", () => new THREE.BoxGeometry(1, 1, 1)), new THREE.MeshLambertMaterial({ color: col, map: facade() }), 0, h / 2, 0).scale.set(w, h, w);
+      const roof = put(g, geo("roof", () => new THREE.ConeGeometry(1, 1, 4)), mc(PP.pick([0xdc2626, 0x92400e, 0x7c3aed])), 0, h + 1.2, 0);
+      roof.scale.set(w * 0.78, 2.4, w * 0.78); roof.rotation.y = Math.PI / 4;
+    } else if (kind === "gedung") {
+      const h = 10 + R() * 12;
+      put(g, geo("box1", () => new THREE.BoxGeometry(1, 1, 1)), new THREE.MeshLambertMaterial({ color: PP.pick([0x93c5fd, 0xc4b5fd, 0x6ee7b7, 0xfcd34d]), map: facade() }), 0, h / 2, 0).scale.set(6, h, 6);
+    } else if (kind === "pohon") {
+      put(g, geo("trunk", () => new THREE.CylinderGeometry(0.4, 0.5, 2.5, 7)), mc(0x92400e), 0, 1.25, 0);
+      put(g, geo("ball", () => new THREE.SphereGeometry(1, 9, 7)), mc(PP.pick([0x16a34a, 0x22c55e, 0x15803d])), 0, 3.8, 0).scale.setScalar(2);
+    } else if (kind === "cemara") {
+      put(g, geo("trunk", () => new THREE.CylinderGeometry(0.4, 0.5, 2.5, 7)), mc(0x78350f), 0, 1.2, 0);
+      const c = sc === "salju" ? 0x166534 : 0x15803d;
+      for (let i = 0; i < 3; i++) {
+        const cone = put(g, geo("cone8", () => new THREE.ConeGeometry(1, 1, 8)), mc(c), 0, 3.2 + i * 1.7, 0);
+        cone.scale.set(2.6 - i * 0.6, 2.4, 2.6 - i * 0.6);
+        if (sc === "salju") put(g, geo("cone8", () => new THREE.ConeGeometry(1, 1, 8)), mc(0xffffff), 0, 3.7 + i * 1.7, 0).scale.set(1.7 - i * 0.4, 1.2, 1.7 - i * 0.4);
       }
-      d.position.x = x; d.position.z = z;
-      scene.add(d);
+    } else if (kind === "lampu") {
+      put(g, geo("pole", () => new THREE.CylinderGeometry(0.15, 0.2, 5, 6)), mc(0x374151), 0, 2.5, 0);
+      put(g, geo("ball", () => new THREE.SphereGeometry(1, 9, 7)), new THREE.MeshBasicMaterial({ color: 0xfef08a }), 0, 5.2, 0).scale.setScalar(0.55);
+    } else if (kind === "balon") {
+      put(g, geo("ball", () => new THREE.SphereGeometry(1, 10, 8)), mc(PP.pick([0xef4444, 0xfacc15, 0x3b82f6, 0xec4899, 0x22c55e])), 0, 0, 0).scale.set(2.4, 2.9, 2.4);
+      put(g, geo("box1", () => new THREE.BoxGeometry(1, 1, 1)), mc(0x92400e), 0, -3.6, 0).scale.set(1.1, 0.9, 1.1);
+      g.userData.y = 13 + R() * 6;
+    } else if (kind === "jamur") {
+      put(g, geo("trunk", () => new THREE.CylinderGeometry(0.4, 0.5, 2.5, 7)), mc(0xfef3c7), 0, 1.2, 0).scale.set(1, 1, 1);
+      put(g, geo("half", () => new THREE.SphereGeometry(1, 10, 6, 0, Math.PI * 2, 0, Math.PI / 2)), mc(0xef4444), 0, 2.4, 0).scale.set(2.4, 1.6, 2.4);
+    } else if (kind === "batu") {
+      put(g, geo("rock", () => new THREE.DodecahedronGeometry(1, 0)), mc(SC[sc].rock), 0, 0.6, 0).scale.set(1.6 + R() * 1.6, 1.2 + R(), 1.6 + R() * 1.4);
+    } else if (kind === "palem") {
+      const t = put(g, geo("trunk", () => new THREE.CylinderGeometry(0.25, 0.4, 5, 6)), mc(0x92400e), 0, 2.5, 0); t.rotation.z = 0.15;
+      for (let i = 0; i < 5; i++) {
+        const l = put(g, geo("leaf", () => new THREE.ConeGeometry(0.5, 3, 4)), mc(0x16a34a), Math.cos(i * 1.26) * 1.3, 5.2, Math.sin(i * 1.26) * 1.3);
+        l.rotation.z = Math.cos(i * 1.26) * -1.2; l.rotation.x = Math.sin(i * 1.26) * 1.2;
+      }
+    } else if (kind === "payung") {
+      put(g, geo("pole", () => new THREE.CylinderGeometry(0.15, 0.2, 5, 6)), mc(0xf1f5f9), 0, 2.5, 0);
+      put(g, geo("half", () => new THREE.SphereGeometry(1, 10, 6, 0, Math.PI * 2, 0, Math.PI / 2)), mc(PP.pick([0xef4444, 0xfacc15, 0x3b82f6])), 0, 4.8, 0).scale.set(2.6, 1.1, 2.6);
+    } else if (kind === "perahu") {
+      put(g, geo("box1", () => new THREE.BoxGeometry(1, 1, 1)), mc(0xf8fafc), 0, 0.5, 0).scale.set(2, 1, 5);
+      put(g, geo("pole", () => new THREE.CylinderGeometry(0.15, 0.2, 5, 6)), mc(0x78350f), 0, 3, 0);
+      const s = put(g, geo("cone4", () => new THREE.ConeGeometry(1, 1, 3)), mc(PP.pick([0xef4444, 0xfacc15])), 0.9, 3.4, 0); s.scale.set(1.8, 3.4, 0.2);
+    } else if (kind === "salju-man") {
+      put(g, geo("ball", () => new THREE.SphereGeometry(1, 9, 7)), mc(0xffffff), 0, 1.1, 0).scale.setScalar(1.3);
+      put(g, geo("ball", () => new THREE.SphereGeometry(1, 9, 7)), mc(0xffffff), 0, 2.9, 0).scale.setScalar(0.9);
+      put(g, geo("ball", () => new THREE.SphereGeometry(1, 9, 7)), mc(0xf97316), 0, 2.9, -0.9).scale.set(0.15, 0.15, 0.5);
+    } else if (kind === "iglo") {
+      put(g, geo("half", () => new THREE.SphereGeometry(1, 10, 6, 0, Math.PI * 2, 0, Math.PI / 2)), mc(0xffffff), 0, 0, 0).scale.set(3.4, 2.8, 3.4);
+      put(g, geo("half", () => new THREE.SphereGeometry(1, 10, 6, 0, Math.PI * 2, 0, Math.PI / 2)), mc(0x1e293b), 0, 0, -3.1).scale.set(1, 1.1, 0.8);
+    } else if (kind === "planet") {
+      const r = 1.5 + R() * 3;
+      put(g, geo("ball", () => new THREE.SphereGeometry(1, 14, 10)), new THREE.MeshLambertMaterial({ color: PP.pick([0xf472b6, 0x60a5fa, 0xfacc15, 0x34d399, 0xfb923c]), emissive: 0x111133 }), 0, 0, 0).scale.setScalar(r);
+      if (R() < 0.4) { const ring = put(g, geo("ring", () => new THREE.RingGeometry(1.4, 2, 24)), new THREE.MeshBasicMaterial({ color: 0xfde68a, side: THREE.DoubleSide }), 0, 0, 0); ring.rotation.x = Math.PI / 2.4; ring.scale.setScalar(r); }
+      g.userData.y = 4 + R() * 14;
+    } else if (kind === "pulau") {
+      put(g, geo("isl", () => new THREE.CylinderGeometry(3, 4, 1.2, 10)), mc(0xfde68a), 0, 0.3, 0);
+      const t = put(g, geo("trunk", () => new THREE.CylinderGeometry(0.25, 0.35, 4, 6)), mc(0x92400e), 0, 2.6, 0); t.rotation.z = 0.2;
+      put(g, geo("cone6", () => new THREE.ConeGeometry(2.2, 1.2, 6)), mc(0x16a34a), 0.4, 4.6, 0);
     }
-    if (theme === "angkasa") {
+    return g;
+  }
+  const MIX = {
+    kota: [["rumah", 4], ["gedung", 1], ["pohon", 2], ["lampu", 0], ["balon", 1]],
+    hutan: [["cemara", 4], ["pohon", 3], ["jamur", 1], ["batu", 1], ["rumah", 0.4]],
+    pantai: [["palem", 4], ["payung", 1.5], ["batu", 1.5], ["rumah", 1]],
+    salju: [["cemara", 4], ["salju-man", 1.5], ["iglo", 1], ["batu", 1.5]],
+    angkasa: [["planet", 5], ["batu", 2]],
+    laut: [["pulau", 3], ["perahu", 2], ["batu", 2]]
+  };
+  function pickWeighted(list) {
+    const tot = list.reduce((a, b) => a + b[1], 0);
+    let r = Math.random() * tot;
+    for (const [k, w] of list) { r -= w; if (r <= 0) return k; }
+    return list[0][0];
+  }
+
+  function buildWorld(scName, lv, cfg, qTimes) {
+    const C = SC[scName];
+    const scene = new THREE.Scene();
+    scene.background = new THREE.Color(C.sky);
+    scene.fog = new THREE.Fog(C.sky, 60, 190);
+    scene.add(new THREE.HemisphereLight(0xffffff, C.hemi, 0.95));
+    const sun = new THREE.DirectionalLight(0xffffff, 0.85); sun.position.set(20, 40, 10); scene.add(sun);
+    const ground = mesh(new THREE.PlaneGeometry(400, LEN + 400), mat(C.ground)); ground.rotation.x = -Math.PI / 2; ground.position.z = -LEN / 2; scene.add(ground);
+    if (C.sea) [-1, 1].forEach(s => { const sea = mesh(new THREE.PlaneGeometry(120, LEN + 400), mat(C.sea)); sea.rotation.x = -Math.PI / 2; sea.position.set(s * 85, 0.03, -LEN / 2); scene.add(sea); });
+    const road = mesh(new THREE.PlaneGeometry(14, LEN + 200), mat(C.road)); road.rotation.x = -Math.PI / 2; road.position.set(0, 0.02, -LEN / 2); scene.add(road);
+    // garis jalan (satu InstancedMesh)
+    const nLine = Math.ceil((LEN + 60) / 8);
+    const lines = new THREE.InstancedMesh(new THREE.PlaneGeometry(0.3, 3), new THREE.MeshBasicMaterial({ color: C.line }), nLine * 2);
+    const dm = new THREE.Object3D();
+    dm.rotation.x = -Math.PI / 2;
+    for (let i = 0; i < nLine; i++) [-2.1, 2.1].forEach((x, k) => { dm.position.set(x, 0.04, -i * 8); dm.updateMatrix(); lines.setMatrixAt(i * 2 + k, dm.matrix); });
+    scene.add(lines);
+    [-7.2, 7.2].forEach(x => { const e = mesh(new THREE.BoxGeometry(0.4, 0.4, LEN + 200), mat(C.edge)); e.position.set(x, 0.2, -LEN / 2); scene.add(e); });
+    // dekorasi samping
+    const mix = MIX[scName];
+    const mixMain = mix.filter(m => m[0] !== "lampu");
+    const n = 66;
+    const decos = [];
+    for (let i = 0; i < n; i++) {
+      const side = i % 2 ? 1 : -1;
+      const z = 25 - i * ((LEN + 80) / n) * 2 + (i % 2 ? 0 : 0);
+      const zz = 25 - Math.floor(i / 2) * ((LEN + 80) / (n / 2)) - Math.random() * 6;
+      const kind = pickWeighted(mixMain);
+      const d = deco(kind, scName);
+      let x = side * (12 + Math.random() * 16);
+      if (kind === "gedung" || kind === "iglo") x = side * (15 + Math.random() * 12);
+      if (scName === "laut") x = side * (13 + Math.random() * 30);
+      if (kind === "perahu") x = side * (30 + Math.random() * 25);
+      const y = d.userData.y || (scName === "pantai" && kind === "perahu" ? 0.1 : 0);
+      d.position.set(x, y, zz);
+      if (kind === "perahu" || kind === "balon" || kind === "planet") d.rotation.y = Math.random() * 6;
+      scene.add(d);
+      if (kind === "balon" || kind === "planet") decos.push(d);
+    }
+    if (mix.some(m => m[0] === "lampu")) for (let z = -10; z > -LEN - 40; z -= 40) [-8.4, 8.4].forEach(x => { const l = deco("lampu", scName); l.position.set(x, 0, z); scene.add(l); });
+    if (scName === "pantai") for (let i = 0; i < 4; i++) { const b = deco("perahu", scName); b.position.set((i % 2 ? 1 : -1) * (32 + Math.random() * 20), 0.1, -60 - i * (LEN / 4.5)); scene.add(b); }
+    if (scName === "angkasa") {
       const pts = new THREE.BufferGeometry();
       const arr = [];
       for (let i = 0; i < 500; i++) arr.push((Math.random() - 0.5) * 300, Math.random() * 90 + 5, -Math.random() * (LEN + 200) + 50);
@@ -249,39 +358,55 @@
     const banner = mesh(new THREE.PlaneGeometry(16, 2.4), new THREE.MeshBasicMaterial({ map: labelTexture((g, w, h) => { g.fillStyle = "#facc15"; g.fillRect(0, 0, w, h); g.fillStyle = "#b91c1c"; g.font = "bold 90px sans-serif"; g.textAlign = "center"; g.textBaseline = "middle"; g.fillText("🏁 FINIS 🏁", w / 2, h / 2 + 6); }, 512, 128), side: THREE.DoubleSide }));
     banner.position.set(0, 8, -LEN); scene.add(banner);
     [-7.5, 7.5].forEach(x => { const p = mesh(new THREE.CylinderGeometry(0.3, 0.3, 9, 8), mat(0xffffff)); p.position.set(x, 4.5, -LEN); scene.add(p); });
-    // gerbang
-    const gates = gatesZ.map(z => {
-      const grp = new THREE.Group();
-      grp.position.z = z;
-      const arch = mat(0xfbbf24);
-      [-7.4, 7.4].forEach(x => { const p = mesh(new THREE.BoxGeometry(0.6, 8, 0.6), arch); p.position.set(x, 4, 0); grp.add(p); });
-      const top = mesh(new THREE.BoxGeometry(15.4, 0.8, 0.8), arch); top.position.y = 8; grp.add(top);
-      const panels = LANES.map((x, i) => {
-        const p = mesh(new THREE.PlaneGeometry(3.4, 3.4), new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true }));
-        p.position.set(x, 5.6, 0.1); p.visible = false; grp.add(p);
-        return p;
-      });
-      scene.add(grp);
-      return { z, grp, panels, state: "wait", q: null };
-    });
-    // bintang di jalan
+
+    // benda di jalan: batu (rintangan), bintang, petir (bonus). Jadwal berdasarkan waktu, tidak pernah menutup 3 jalur sekaligus.
     const starTex = labelTexture((g, w, h) => { g.font = "200px sans-serif"; g.textAlign = "center"; g.textBaseline = "middle"; g.fillText("⭐", w / 2, h / 2 + 12); });
-    const starMat = new THREE.SpriteMaterial({ map: starTex });
-    const pickups = [];
-    for (let z = -40; z > -LEN + 20; z -= 26) {
-      if (gatesZ.some(gz => Math.abs(gz - z) < 16)) continue;
-      const lane = PP.rand(0, 2);
-      const s = new THREE.Sprite(starMat); s.scale.set(2.2, 2.2, 1); s.position.set(LANES[lane], 1.6, z); scene.add(s);
-      pickups.push({ s, lane, z, got: false });
+    const boltTex = labelTexture((g, w, h) => {
+      g.fillStyle = "#fff7ed"; g.beginPath(); g.arc(w / 2, h / 2, 112, 0, 7); g.fill();
+      g.lineWidth = 16; g.strokeStyle = "#f97316"; g.stroke();
+      g.font = "150px sans-serif"; g.textAlign = "center"; g.textBaseline = "middle"; g.fillText("⚡", w / 2, h / 2 + 10);
+    });
+    const starMat = new THREE.SpriteMaterial({ map: starTex }), boltMat = new THREE.SpriteMaterial({ map: boltTex });
+    const rockGeo = scName === "angkasa" ? new THREE.IcosahedronGeometry(1.5, 0) : new THREE.DodecahedronGeometry(1.4, 0);
+    const rockMat = new THREE.MeshLambertMaterial({ color: C.rock, flatShading: true });
+    const items = [];
+    const base = speedOf(lv);
+    let t = 3, lastLane = -1;
+    while (t < DURASI - 3) {
+      const nearQ = qTimes.some(q => t > q - 0.4 && t < q + 1.6);
+      if (!nearQ) {
+        let lane = PP.rand(0, 2);
+        if (lane === lastLane && Math.random() < 0.6) lane = (lane + PP.rand(1, 2)) % 3;
+        lastLane = lane;
+        const r = Math.random();
+        const type = r < 0.5 ? "rock" : r < 0.82 ? "star" : "bolt";
+        const z = -t * base;
+        let obj;
+        if (type === "rock") {
+          obj = new THREE.Group();
+          const rk = mesh(rockGeo, rockMat); rk.scale.set(1.1, 0.9 + Math.random() * 0.3, 1.1); rk.position.y = 1.0; rk.rotation.y = Math.random() * 6; obj.add(rk);
+          obj.position.set(LANES[lane], 0, z);
+        } else {
+          obj = new THREE.Sprite(type === "star" ? starMat : boltMat);
+          obj.scale.set(type === "star" ? 2.2 : 2.8, type === "star" ? 2.2 : 2.8, 1);
+          obj.position.set(LANES[lane], 1.7, z);
+        }
+        scene.add(obj);
+        items.push({ type, lane, x: LANES[lane], z, obj, got: false });
+      }
+      t += cfg.gap * (0.8 + Math.random() * 0.5);
     }
-    return { scene, gates, pickups };
+    return { scene, items, decos };
   }
 
+  // ---------------- BALAPAN ----------------
   function startRace(veh) {
     teardown();
     tok = PP.newRound();
     const lv = PP.level("balap");
     const cfg = BALAP_LEVEL[lv];
+    LEN = Math.round(DURASI * speedOf(lv));
+    const scName = veh.id === "roket" ? "angkasa" : veh.id === "kapal" ? "laut" : temaLevel(lv);
     stage.innerHTML = `
       <div class="race">
         <canvas class="race-canvas"></canvas>
@@ -291,25 +416,25 @@
         </div>
         <div class="race-count hidden" id="r-count">3</div>
         <div class="race-pop hidden" id="r-pop"></div>
-        <div class="race-q hidden" id="r-q"><button class="rq-ask" id="r-ask"></button><div class="rq-choices" id="r-choices"></div></div>
+        <div class="race-q hidden" id="r-q"><button class="rq-ask" id="r-ask"></button><div class="rq-choices" id="r-choices"></div><div class="rq-time"><i id="r-time"></i></div></div>
         <div class="race-steer" id="r-steer"><button id="r-left">◀</button><button id="r-right">▶</button></div>
       </div>`;
     const canvas = stage.querySelector(".race-canvas");
     const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
     renderer.setPixelRatio(Math.min(2, devicePixelRatio));
     const camera = new THREE.PerspectiveCamera(60, 1, 0.5, 260);
-    const gatesZ = [];
-    for (let i = 0; i < cfg.gates; i++) gatesZ.push(-LEN * (0.14 + (0.78 * i) / Math.max(1, cfg.gates - 1)));
-    const W = buildWorld(veh.theme, gatesZ);
+    const qTimes = [];
+    for (let i = 0; i < cfg.n; i++) qTimes.push(Q_START + i * Q_GAP);
+    const W = buildWorld(scName, lv, cfg, qTimes);
     const racers = RACERS.map((r, i) => {
       const m = makeVehicle(r, veh.theme);
       const lane = i === 0 ? 1 : i === 1 ? 0 : 2;
       m.position.x = LANES[lane];
       m.position.z = i === 0 ? 0 : -1.5;
       W.scene.add(m);
-      return { r, m, z: m.position.z, lane, x: LANES[lane], speed: 0, boost: 0, slow: 0, done: false, time: 0 };
+      return { r, m, z: m.position.z, lane, x: LANES[lane], speed: 0, boost: 0, slow: 0, stumble: 0, done: false, time: 0 };
     });
-    T = { renderer, camera, W, racers, cfg, veh, lv, phase: "count", t: 0, correct: 0, asked: 0, starsGot: 0, gateIdx: 0, finishOrder: [], qActive: null, tok };
+    T = { renderer, camera, W, racers, cfg, veh, lv, scName, phase: "count", t: 0, rt: 0, correct: 0, asked: 0, skipped: 0, starsGot: 0, rocksHit: 0, qi: 0, finishOrder: [], qActive: null, hideT: 0, tok };
     const resize = () => {
       const w = canvas.clientWidth, h = canvas.clientHeight;
       renderer.setSize(w, h, false);
@@ -327,7 +452,7 @@
     loop(performance.now());
   }
   function steer(d) {
-    if (!T || T.phase !== "race" || T.qActive) return;
+    if (!T || T.phase !== "race") return;
     const me = T.racers[0];
     const nl = Math.max(0, Math.min(2, me.lane + d));
     if (nl !== me.lane) { me.lane = nl; PP.sfx.whoosh(); }
@@ -365,19 +490,13 @@
     };
     setTimeout(step, 700);
   }
-  function showQuestion(gate) {
+  // ---------------- SOAL (di kotak bawah, diketuk) ----------------
+  function showQuestion() {
     const q = genQuestion(T.cfg.diff);
     const order = PP.shuffle(q.choices);
-    gate.q = { q, order };
-    gate.state = "ask";
-    T.qActive = gate;
-    T.asked++;
-    order.forEach((ch, i) => {
-      const p = gate.panels[i];
-      p.material.map = choiceTexture(ch, ACCENTS[i]);
-      p.material.needsUpdate = true;
-      p.visible = true;
-    });
+    T.qi++;
+    T.qActive = { q, order, t0: T.rt, rep: false };
+    clearTimeout(T.hideT);
     const box = stage.querySelector("#r-q");
     stage.querySelector("#r-ask").textContent = "🔊 " + q.ask;
     const cs = stage.querySelector("#r-choices");
@@ -385,22 +504,33 @@
     order.forEach((ch, i) => {
       const b = PP.el("button", "rq-btn", ch.color ? `<i style="background:${ch.color}"></i>` : `<span class="${(ch.count || 0) > 3 ? "tiny" : ""}">${ch.label}</span>`);
       b.style.borderColor = ACCENTS[i];
-      PP.tap(b, () => answer(gate, i, b));
+      PP.tap(b, () => answer(i, b));
       cs.appendChild(b);
     });
+    const bar = stage.querySelector("#r-time");
+    bar.style.transition = "none"; bar.style.width = "100%";
+    void bar.offsetWidth;
+    bar.style.transition = `width ${Q_TIMEOUT}s linear`; bar.style.width = "0%";
     box.classList.remove("hidden");
     PP.speak(q.say);
   }
-  function answer(gate, i, btn) {
-    if (!T || gate.state !== "ask") return;
-    gate.state = "done";
+  function hideQuestionBox(ms) {
+    const box = stage && stage.querySelector("#r-q");
+    if (!box) return;
+    clearTimeout(T && T.hideT);
+    const t0 = tok;
+    const h = setTimeout(() => { if (T && T.tok === t0) box.classList.add("hidden"); }, ms);
+    if (T) T.hideT = h;
+  }
+  function answer(i, btn) {
+    if (!T || !T.qActive) return;
+    const qa = T.qActive;
+    T.qActive = null;
+    T.asked++;
     const me = T.racers[0];
-    me.lane = i;
-    const ok = gate.q.order[i].ok;
-    const box = stage.querySelector("#r-q");
-    const right = gate.q.order.findIndex(c => c.ok);
-    const btns = box.querySelectorAll(".rq-btn");
-    btns.forEach((b, k) => { b.disabled = true; if (k === right) b.classList.add("right"); });
+    const ok = qa.order[i].ok;
+    const right = qa.order.findIndex(c => c.ok);
+    stage.querySelectorAll("#r-choices .rq-btn").forEach((b, k) => { b.disabled = true; if (k === right) b.classList.add("right"); });
     if (ok) {
       T.correct++;
       me.boost = 2.6;
@@ -410,63 +540,88 @@
       PP.speak(PP.pick(["Betul! Turbo!", "Hebat! Ngebut!", "Pintar! Wuuush!"]));
     } else {
       me.slow = 1.2;
-      btn.classList.add("dim");
+      if (btn) btn.classList.add("dim");
       PP.sfx.wrong();
       pop("🐢 Pelan dulu…");
-      const c = gate.q.order[right];
+      const c = qa.order[right];
       PP.speak("Yang benar " + (c.color ? "yang ini" : c.count ? c.count : c.label.length <= 2 && /[A-Z]/.test(c.label) ? "huruf " + PP.huruf(c.label) : "yang ini") + ". Ayo kejar!");
     }
-    gate.panels.forEach((p, k) => { if (k !== right) p.material.opacity = 0.35; });
-    setTimeout(() => { box.classList.add("hidden"); if (T) T.qActive = null; }, 900);
+    hideQuestionBox(900);
+  }
+  function skipQuestion() {
+    T.qActive = null;
+    T.skipped++;
+    hideQuestionBox(0);
+    pop("⏭️ Lewat dulu", 900);
+    PP.speak(T.qi < T.cfg.n ? "Ayo, coba lagi di soal berikutnya!" : "Ayo, kebut ke garis finis!");
   }
 
   function update(dt) {
-    const base = LEN / 52;
+    const base = speedOf(T.lv);
     const me = T.racers[0];
+    const racing = T.phase === "race";
+    if (racing) {
+      T.rt += dt;
+      // jadwal soal berdasarkan waktu
+      if (!T.qActive && T.qi < T.cfg.n && T.rt >= Q_START + T.qi * Q_GAP && me.z > -LEN + 70) showQuestion();
+      if (T.qActive) {
+        const age = T.rt - T.qActive.t0;
+        if (!T.qActive.rep && age > Q_TIMEOUT / 2) { T.qActive.rep = true; PP.speak(T.qActive.q.say); }
+        if (age >= Q_TIMEOUT) skipQuestion();
+      }
+      if (T.rt > 170 && !me.done) me.done = true; // pengaman
+    }
     // pemain
     let sp = base;
-    if (T.qActive) sp *= 0.38;
-    if (me.boost > 0) { sp *= 1.75; me.boost -= dt; }
+    if (me.boost > 0) { sp *= 1.7; me.boost -= dt; }
     if (me.slow > 0) { sp *= 0.6; me.slow -= dt; }
+    if (me.stumble > 0) { sp *= 0.5; me.stumble -= dt; }
     me.speed += (sp - me.speed) * Math.min(1, dt * 3);
     if (!me.done) me.z -= me.speed * dt;
     // lawan (menyesuaikan diri dengan posisi anak supaya tetap seru)
     T.racers.slice(1).forEach((o, k) => {
       if (o.done) { o.z -= base * 0.4 * dt; return; }
       const gap = o.z - me.z; // positif = lawan di belakang
-      let f = T.cfg.opp + (k ? -0.03 : 0.02) + Math.max(-0.25, Math.min(0.3, gap * 0.012));
-      if (T.qActive) f *= 0.4;
+      const f = T.cfg.opp + (k ? -0.03 : 0.02) + Math.max(-0.25, Math.min(0.3, gap * 0.012));
       o.speed += (base * f - o.speed) * Math.min(1, dt * 2);
       o.z -= o.speed * dt;
       if (Math.random() < dt * 0.25) o.lane = PP.rand(0, 2);
     });
-    T.racers.forEach(r => {
+    T.racers.forEach((r, idx) => {
       r.x += (LANES[r.lane] - r.x) * Math.min(1, dt * 6);
       r.m.position.x = r.x;
       r.m.position.z = r.z;
       r.m.rotation.y = (LANES[r.lane] - r.x) * -0.08;
+      r.m.rotation.z = idx === 0 && me.stumble > 0 ? Math.sin(T.t * 30) * 0.18 : 0;
       r.m.children.forEach(c => { if (c.name === "wheel") c.rotation.x -= r.speed * dt; if (c.name === "flame") c.scale.set(1, 0.7 + Math.random() * 0.4 + (r.boost > 0 ? 0.5 : 0), 1); });
       if (!r.done && r.z <= -LEN) { r.done = true; T.finishOrder.push(r); }
     });
-    // gerbang
-    const g = T.W.gates[T.gateIdx];
-    if (g && g.state === "wait" && me.z - g.z < 44) showQuestion(g);
-    if (g && me.z < g.z - 2) {
-      if (g.state === "ask") answer(g, me.lane, null);
-      T.gateIdx++;
-    }
-    // bintang
-    T.W.pickups.forEach(p => {
-      if (p.got) return;
-      p.s.position.y = 1.6 + Math.sin(T.t * 4 + p.z) * 0.3;
-      if (Math.abs(p.z - me.z) < 2 && me.lane === p.lane) {
-        p.got = true;
-        p.s.visible = false;
+    // benda di jalan
+    T.W.items.forEach(it => {
+      if (it.got) return;
+      if (it.type !== "rock") it.obj.position.y = 1.7 + Math.sin(T.t * 4 + it.z) * 0.3;
+      else if (T.scName === "angkasa") it.obj.rotation.y += dt;
+      if (!racing || Math.abs(it.z - me.z) > 2.2 || Math.abs(me.x - it.x) > 2.1) return;
+      it.got = true;
+      if (it.type === "rock") {
+        it.obj.visible = false;
+        T.rocksHit++;
+        me.stumble = 0.9;
+        PP.sfx.pop();
+        pop("💥 Aduh!", 800);
+      } else if (it.type === "star") {
+        it.obj.visible = false;
         T.starsGot++;
         PP.sfx.ting(T.starsGot);
         me.boost = Math.max(me.boost, 0.6);
+      } else {
+        it.obj.visible = false;
+        me.boost = Math.max(me.boost, 2.0);
+        PP.sfx.boost();
+        pop("⚡ Ngebut!", 900);
       }
     });
+    T.W.decos.forEach(d => { if (d.userData.y) d.position.y = d.userData.y + Math.sin(T.t * 0.8 + d.position.z) * 0.6; });
     // HUD
     const place = 1 + T.racers.slice(1).filter(o => o.z < me.z).length;
     const pl = stage.querySelector("#r-place");
@@ -502,6 +657,8 @@
 
   function finish() {
     T.phase = "end";
+    T.qActive = null;
+    hideQuestionBox(0);
     const me = T.racers[0];
     const place = T.finishOrder.indexOf(me) + 1;
     const ratio = T.asked ? T.correct / T.asked : 1;
@@ -530,7 +687,7 @@
       const res = PP.el("div", "race-result", `
         <div class="rr-medal">${medal}</div>
         <div class="rr-title">Juara ${place}!</div>
-        <div class="rr-line">✅ Benar ${T.correct} dari ${T.asked} gerbang</div>
+        <div class="rr-line">✅ Benar ${T.correct} dari ${T.asked} soal${T.skipped ? ` (${T.skipped} dilewati)` : ""}</div>
         <div class="rr-line">⭐ Dapat ${stars} bintang${T.starsGot ? ` (ambil ${T.starsGot} bintang di jalan)` : ""}</div>
         ${place === 1 ? `<div class="rr-line">🏆 Piala ke-${S.trophies}!</div>` : ""}
         <div class="rr-btns"><button class="btn-main" id="rr-again">🔁 Balap Lagi</button><button class="btn-soft" id="rr-pick">🚗 Ganti Kendaraan</button></div>`);
