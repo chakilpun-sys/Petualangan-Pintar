@@ -1,0 +1,42 @@
+<!doctype html><html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Uji suara</title>
+<style>body{font-family:sans-serif;margin:0;padding:12px;background:#fff8ee;color:#333}h1{font-size:20px}
+.r{background:#fff;border-radius:12px;padding:10px;margin:8px 0;box-shadow:0 1px 3px #0002}
+.t{font-weight:bold;margin-bottom:6px}.b{display:flex;gap:6px;flex-wrap:wrap}
+button{font-size:16px;padding:8px 12px;border-radius:10px;border:1px solid #ccc;background:#f4f4f4}
+button.on{background:#c8f0c8;border-color:#4a4}button.no.on{background:#ffd0d0;border-color:#c44}
+#out{width:100%;height:120px;font-size:14px}</style></head><body>
+<h1>Uji suara</h1>
+<p>Ketuk A, B, atau C untuk mendengar. A = Gadis normal, B = Gadis pelan, C = Ardi (laki-laki). Tandai ✅ kalau pas, ❌ kalau jelek.</p>
+<div id="list"></div>
+<p><button id="salin">Salin hasil</button></p><textarea id="out" readonly></textarea>
+<audio id="au"></audio>
+<script>
+const au=document.getElementById("au"),L=document.getElementById("list");let S={};
+try{S=JSON.parse(localStorage.getItem("uji")||"{}")}catch(e){}
+fetch("uji-suara/daftar.json").then(r=>r.json()).then(items=>{
+ items.forEach((t,i)=>{
+  const id=String(i).padStart(2,"0"),d=document.createElement("div");d.className="r";
+  d.innerHTML='<div class="t">'+id+'. '+t.replace(/</g,"&lt;")+'</div><div class="b"></div>';
+  const b=d.querySelector(".b");
+  ["a","b","c"].forEach(k=>{
+   const x=document.createElement("button");x.textContent="▶ "+k.toUpperCase();
+   x.onclick=()=>{au.src="uji-suara/out/"+id+k+".mp3";au.play()};b.appendChild(x);
+   const ok=document.createElement("button");ok.textContent="✅"+k.toUpperCase();
+   const no=document.createElement("button");no.textContent="❌"+k.toUpperCase();no.className="no";
+   const key=id+k;
+   const sync=()=>{ok.classList.toggle("on",S[key]==="y");no.classList.toggle("on",S[key]==="n")};
+   ok.onclick=()=>{S[key]=S[key]==="y"?"":"y";save();sync()};
+   no.onclick=()=>{S[key]=S[key]==="n"?"":"n";save();sync()};
+   sync();b.appendChild(ok);b.appendChild(no);
+  });
+  L.appendChild(d);
+ });
+});
+function save(){try{localStorage.setItem("uji",JSON.stringify(S))}catch(e){}}
+document.getElementById("salin").onclick=()=>{
+ const o=Object.keys(S).filter(k=>S[k]).sort().map(k=>k+(S[k]==="y"?" bagus":" jelek")).join(", ");
+ const ta=document.getElementById("out");ta.value=o||"(belum ada tanda)";ta.select();
+ try{navigator.clipboard.writeText(ta.value)}catch(e){}
+};
+</script></body></html>

@@ -4,7 +4,7 @@
 // bintang/telur/stiker, naik-turun level, menu, pengaturan.
 // Setiap game mendaftar lewat PP.daftar({...}) di file game-*.js.
 // =====================================================================
-const APP_VERSION = "2026.12.15-d";
+const APP_VERSION = "2026.12.15-e";
 const MAX_LEVEL = 10;
 const BENAR_NAIK = 5;   // jawaban benar berturut-turut untuk naik level
 const SALAH_TURUN = 3;  // salah berturut-turut untuk turun level
@@ -390,7 +390,9 @@ const vPackLoad = {};
 const vPackBuf = {};
 const vPackOrder = [];
 const vActive = [];
+const VOICE_CLIPS_ON = false; // rekaman Celly dimatikan sementara (menunggu suara baru yang diuji)
 function loadVoiceIndex() {
+  if (!VOICE_CLIPS_ON) return;
   fetch("voice/index.json")
     .then(r => (r.ok ? r.json() : Promise.reject()))
     .then(j => { vIndex = j; })
@@ -493,7 +495,7 @@ function speakTTS(spoken, opts, my, standalone) {
       u.lang = "id-ID";
       if (voice) u.voice = voice;
       u.rate = opts.rate || 0.9;
-      u.pitch = 1.12;
+      u.pitch = 1.0;
       let done = false;
       const fin = () => {
         if (done) return;
