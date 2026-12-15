@@ -109,8 +109,8 @@
       stage.append(card, eq, numberButtons(n, nChoices(), b => {
         eq.innerHTML = `<span class="eq-box ok">${n}</span>`;
         win(`Ada ${n} ${nm}.`, `Ada ${n} ${emo}`);
-      }, { hint: v => `Bukan ${v}. Ayo hitung pelan-pelan dengan mengetuk ${nm}nya.` }));
-      PP.prompt(`Ada berapa ${nm}?`, `Ada berapa ${nm}? Ayo hitung!`);
+      }, { hint: v => `Bukan ${v}. Yuk hitung pelan-pelan dengan mengetuk ${nm}nya.` }));
+      PP.prompt(`Ada berapa ${nm}?`, `Ada berapa ${nm}? Yuk hitung!`);
     },
     tunjuk(c) {
       const n = R(c.n[0], c.n[1]);

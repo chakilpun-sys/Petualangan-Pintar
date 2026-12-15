@@ -4,7 +4,7 @@
 // bintang/telur/stiker, naik-turun level, menu, pengaturan.
 // Setiap game mendaftar lewat PP.daftar({...}) di file game-*.js.
 // =====================================================================
-const APP_VERSION = "2026.12.16-a";
+const APP_VERSION = "2026.12.16-b";
 const MAX_LEVEL = 10;
 const BENAR_NAIK = 5;   // jawaban benar berturut-turut untuk naik level
 const SALAH_TURUN = 3;  // salah berturut-turut untuk turun level
@@ -559,7 +559,7 @@ function renderTop() {
 PP.renderTop = renderTop;
 
 const PUJIAN = ["Pintar!", "Hebat sekali!", "Keren!", "Betul!", "Wah, hebat!", "Mantap!", "Luar biasa!", "Kamu jago!", "Benar sekali!"];
-const SEMANGAT = ["Hampir! Coba lagi ya.", "Belum tepat, ayo coba lagi!", "Tidak apa-apa, coba lagi!", "Ayo, pasti bisa!"];
+const SEMANGAT = ["Hampir! Coba lagi ya.", "Belum tepat, yuk coba lagi!", "Tidak apa-apa, coba lagi!", "Yuk, pasti bisa!"];
 
 function addStar(n = 1) {
   S.stars += n;
@@ -738,7 +738,7 @@ function greeting() {
   const n = PP.name() || "anak pintar";
   return PP.pick([
     `Selamat ${w} ${n}! Mau main apa hari ini?`,
-    `Halo ${n}! Ayo kumpulkan bintang dan buka telur kejutan!`,
+    `Halo ${n}! Yuk kumpulkan bintang dan buka telur kejutan!`,
     `Selamat ${w} ${n}! Panda sudah siap bermain!`,
     `Hai ${n}! Pilih permainan yang kamu suka ya!`
   ]);
@@ -805,7 +805,7 @@ document.querySelectorAll("[data-close]").forEach(b =>
 
 // --- Pengaturan ---
 function updateDiag() {
-  $("diag").textContent = `Versi ${APP_VERSION}`;
+  $("diag").textContent = `Versi ${APP_VERSION} • layar ${screen.height} / halaman ${innerHeight}`;
 }
 PP.tap($("btn-settings"), () => {
   PP.sfx.tap();
@@ -988,3 +988,19 @@ PP.unlockAudio = unlockAudio;
 PP.playMusic = playMusic;
 PP.loadBuffer = loadBuffer;
 PP.TRACKS = TRACKS;
+
+// Warna di luar halaman (pita bawah iPhone) disamakan dengan layar yang tampil
+(() => {
+  const BD = { "": "#c4e8d4", kata: "#fff1f2", angka: "#eff6ff", tangkap: "#f0fdf4", balap: "#fffbeb", kartu: "#faf5ff" };
+  const apply = () => {
+    const c = document.getElementById("curtain");
+    const tirai = c && c.style.display !== "none";
+    const col = tirai ? "#b91c1c" : (BD[document.body.dataset.game || ""] || BD[""]);
+    document.documentElement.style.backgroundColor = col;
+    document.body.style.backgroundColor = col;
+  };
+  new MutationObserver(apply).observe(document.body, { attributes: true, attributeFilter: ["data-game"] });
+  const c = document.getElementById("curtain");
+  if (c) new MutationObserver(apply).observe(c, { attributes: true, attributeFilter: ["style", "class"] });
+  apply();
+})();

@@ -112,7 +112,7 @@
     box.appendChild(row);
     box.appendChild(PP.el("p", "race-info", `🏆 Piala: <b>${PP.state.trophies}</b> &nbsp;•&nbsp; Tema: <b>${TEMA_NAMA[temaLevel(lv)]}</b>`));
     stage.appendChild(box);
-    PP.prompt("Pilih kendaraanmu!", "Ayo balapan! Pilih kendaraanmu!");
+    PP.prompt("Pilih kendaraanmu!", "Yuk balapan! Pilih kendaraanmu!");
   }
 
   // ---------------- 3D ----------------
@@ -481,9 +481,9 @@
         n--;
         setTimeout(step, 800);
       } else {
-        el.textContent = "AYO!";
+        el.textContent = "YUK!";
         PP.sfx.boost();
-        PP.speak("Ayo!");
+        PP.speak("Yuk!");
         T.phase = "race";
         setTimeout(() => el.classList.add("hidden"), 600);
       }
@@ -543,7 +543,7 @@
       if (btn) btn.classList.add("dim");
       PP.sfx.wrong();
       pop("🐢 Pelan dulu…");
-      PP.speak("Belum tepat! Ayo kejar!");
+      PP.speak("Belum tepat! Yuk kejar!");
     }
     hideQuestionBox(900);
   }
@@ -552,7 +552,7 @@
     T.skipped++;
     hideQuestionBox(0);
     pop("⏭️ Lewat dulu", 900);
-    PP.speak(T.qi < T.cfg.n ? "Ayo, coba lagi di soal berikutnya!" : "Ayo, kebut ke garis finis!");
+    PP.speak(T.qi < T.cfg.n ? "Yuk, coba lagi di soal berikutnya!" : "Yuk, kebut ke garis finis!");
   }
 
   function update(dt) {
@@ -680,7 +680,7 @@
     setTimeout(() => {
       if (!T || T.tok !== t0) return;
       const medal = ["", "🥇", "🥈", "🥉"][place];
-      const says = { 1: "Hore! Kamu juara satu! Hebat sekali!", 2: "Juara dua! Hebat, hampir juara satu!", 3: "Juara tiga! Ayo coba lagi, pasti bisa lebih cepat!" };
+      const says = { 1: "Hore! Kamu juara satu! Hebat sekali!", 2: "Juara dua! Hebat, hampir juara satu!", 3: "Juara tiga! Yuk coba lagi, pasti bisa lebih cepat!" };
       PP.sfx.levelup();
       PP.confetti(place === 1 ? 160 : 70);
       const res = PP.el("div", "race-result", `
