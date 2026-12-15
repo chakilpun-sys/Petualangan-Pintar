@@ -1,0 +1,37 @@
+# Mengunduh rekaman suara dari daftar di suara-sumber/manifest.json ke folder suara-mentah/
+name: Ambil suara
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - "suara-sumber/manifest.json"
+permissions:
+  contents: write
+jobs:
+  ambil:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Unduh rekaman
+        run: |
+          python3 - <<'PY'
+          import json, os, urllib.request
+          p = "suara-sumber/manifest.json"
+          if not os.path.exists(p):
+              print("belum ada manifest"); raise SystemExit
+          os.makedirs("suara-mentah", exist_ok=True)
+          for it in json.load(open(p)):
+              dst = os.path.join("suara-mentah", it["nama"])
+              if os.path.exists(dst):
+                  continue
+              urllib.request.urlretrieve(it["url"], dst)
+              print("ok", it["nama"], os.path.getsize(dst))
+          PY
+      - name: Simpan ke repo
+        run: |
+          git config user.name "github-actions"
+          git config user.email "actions@users.noreply.github.com"
+          git add suara-mentah
+          git diff --cached --quiet && exit 0
+          git commit -m "Unduh rekaman suara"
+          for i in 1 2 3; do git pull -q --rebase origin main && git push && break || sleep 3; done
