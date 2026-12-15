@@ -4,7 +4,7 @@
 // bintang/telur/stiker, naik-turun level, menu, pengaturan.
 // Setiap game mendaftar lewat PP.daftar({...}) di file game-*.js.
 // =====================================================================
-const APP_VERSION = "2026.12.15-k";
+const APP_VERSION = "2026.12.15-l";
 const MAX_LEVEL = 10;
 const BENAR_NAIK = 5;   // jawaban benar berturut-turut untuk naik level
 const SALAH_TURUN = 3;  // salah berturut-turut untuk turun level
@@ -883,6 +883,21 @@ PP.levelUpShow = () => (active ? levelUpShow(active) : Promise.resolve());
 function show(id) {
   document.querySelectorAll(".screen").forEach(s => s.classList.toggle("active", s.id === id));
 }
+// Layar tetap menyala selama game dimainkan (bukan di menu)
+let wakeLockObj = null;
+async function keepAwake(on) {
+  try {
+    if (on) {
+      if (!("wakeLock" in navigator) || wakeLockObj || document.hidden) return;
+      wakeLockObj = await navigator.wakeLock.request("screen");
+      wakeLockObj.addEventListener("release", () => { wakeLockObj = null; });
+    } else if (wakeLockObj) {
+      const w = wakeLockObj;
+      wakeLockObj = null;
+      await w.release();
+    }
+  } catch (e) { wakeLockObj = null; }
+}
 PP.openGame = id => {
   const g = GAMES.find(x => x.id === id);
   if (!g) return;
@@ -898,8 +913,10 @@ PP.openGame = id => {
   renderTop();
   PP.music(g.music || "belajar");
   g.start(stage);
+  keepAwake(true);
 };
 PP.home = () => {
+  keepAwake(false);
   if (active && active.stop) active.stop();
   active = null;
   token++;
@@ -1177,14 +1194,24 @@ PP.tap($("egg-done"), () => {
 let started = false;
 PP.started = () => started;
 PP.markStarted = () => { started = true; };
+// Bangunkan suara setelah aplikasi diminimalkan / layar dikunci (termasuk yang lama)
+function wakeAudio() {
+  const tryResume = () => { if (AC.state !== "running") AC.resume().catch(() => {}); };
+  tryResume();
+  [250, 700, 1500, 3000].forEach(ms => setTimeout(() => { if (!document.hidden) { tryResume(); playMusic(); } }, ms));
+  try { speechSynthesis.cancel(); } catch (e) {}
+  PP.speaking = false;
+  playMusic();
+}
+AC.onstatechange = () => { if (AC.state === "running" && started && !document.hidden) playMusic(); };
 document.addEventListener("visibilitychange", () => {
   if (document.hidden) {
     stopMusicSource(0.05);
     PP.hush();
     if (active && active.pause) active.pause();
   } else if (started) {
-    AC.resume().catch(() => {});
-    playMusic();
+    wakeAudio();
+    if (active) keepAwake(true);
     if (active && active.resume) active.resume();
   }
 });
