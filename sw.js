@@ -4,7 +4,7 @@
 // - Permintaan "Range" (dipakai iPhone untuk memutar mp3) dilayani dari cache agar musik tetap jalan.
 // Tidak perlu mengganti nomor versi setiap kali memperbarui file di GitHub.
 
-const CACHE_NAME = "petualangan-pintar-v13";
+const CACHE_NAME = "petualangan-pintar-v14";
 
 const CORE = [
   "./",

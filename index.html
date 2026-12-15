@@ -104,11 +104,14 @@
       <div class="field">Level permainan (diatur orang tua)
         <div class="level-grid" id="set-levels"></div>
       </div>
-      <label class="field">Kecepatan suara
-        <select id="set-speed"><option value="pelan">Pelan</option><option value="sedang">Sedang</option><option value="cepat">Cepat</option></select>
-      </label>
       <div class="toggle-row"><span>🎵 Musik latar</span><label class="switch"><input type="checkbox" id="set-music"><i></i></label></div>
       <div class="toggle-row"><span>🔊 Suara pemandu & efek</span><label class="switch"><input type="checkbox" id="set-sound"><i></i></label></div>
+      <div class="field uji">Uji pelafalan kata
+        <input type="text" id="uji-asli" maxlength="24" placeholder="Tulisan satu kata (contoh: ayo)" autocapitalize="off" autocorrect="off">
+        <input type="text" id="uji-baca" maxlength="30" placeholder="Dibaca sebagai (contoh: ayoh)" autocapitalize="off" autocorrect="off">
+        <div class="uji-row"><button class="btn-soft" id="uji-dengar">▶ Dengar</button><button class="btn-soft" id="uji-simpan">💾 Simpan</button></div>
+        <div id="uji-list"></div>
+      </div>
       <button class="btn-soft" id="btn-test">🔔 Tes bunyi & suara</button>
       <button class="btn-main" id="btn-save">Simpan</button>
       <p class="diag" id="diag"></p>

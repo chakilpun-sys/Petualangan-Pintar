@@ -4,7 +4,7 @@
 // bintang/telur/stiker, naik-turun level, menu, pengaturan.
 // Setiap game mendaftar lewat PP.daftar({...}) di file game-*.js.
 // =====================================================================
-const APP_VERSION = "2026.12.15-i";
+const APP_VERSION = "2026.12.15-j";
 const MAX_LEVEL = 10;
 const BENAR_NAIK = 5;   // jawaban benar berturut-turut untuk naik level
 const SALAH_TURUN = 3;  // salah berturut-turut untuk turun level
@@ -105,7 +105,7 @@ const S = (PP.state = {
   childName: "",
   musicOn: true,
   soundOn: true,
-  speed: "sedang",
+  ucapan: {},
   blind: false,
   trophies: 0,
   levels: {},
@@ -400,7 +400,8 @@ const HURUF_UCAP = {
 PP.huruf = L => HURUF_UCAP[String(L).toUpperCase()] || String(L).toLowerCase();
 function applyUcap(text) {
   if (typeof UCAP === "undefined") return text;
-  return text.replace(/[a-zà-ÿ]+(?:-[a-zà-ÿ]+)*/gi, w => UCAP[w.toLowerCase()] || w);
+  const mine = S.ucapan || {};
+  return text.replace(/[a-zà-ÿ]+(?:-[a-zà-ÿ]+)*/gi, w => mine[w.toLowerCase()] || UCAP[w.toLowerCase()] || w);
 }
 let speechSeq = 0;
 const liveUtter = [];
@@ -524,7 +525,7 @@ function speakTTS(spoken, opts, my, standalone) {
       const u = new SpeechSynthesisUtterance(opts.raw ? spoken : applyUcap(spoken));
       u.lang = "id-ID";
       if (voice) u.voice = voice;
-      u.rate = opts.rate || ({ pelan: 0.85, sedang: 1.0, cepat: 1.15 }[S.speed] || 1.0);
+      u.rate = opts.rate || 1.0;
       u.pitch = 1.0;
       let done = false;
       const fin = () => {
@@ -994,7 +995,7 @@ PP.tap($("btn-settings"), () => {
   $("set-name").value = S.childName;
   $("set-music").checked = S.musicOn;
   $("set-sound").checked = S.soundOn;
-  $("set-speed").value = S.speed || "sedang";
+  renderUji();
   const lg = $("set-levels");
   lg.innerHTML = "";
   GAMES.forEach(g => {
@@ -1013,6 +1014,38 @@ PP.tap($("btn-settings"), () => {
   updateDiag();
   openOv("ov-settings");
 });
+// --- Uji pelafalan kata (kamus pribadi per HP) ---
+function renderUji() {
+  const box = $("uji-list");
+  if (!box) return;
+  box.innerHTML = "";
+  Object.keys(S.ucapan || {}).forEach(k => {
+    const row = PP.el("div", "uji-item", "");
+    const t = PP.el("button", "uji-say", `${k} → ${S.ucapan[k]}`);
+    PP.tap(t, () => PP.speak(S.ucapan[k], { raw: true }));
+    const x = PP.el("button", "uji-del", "✕");
+    PP.tap(x, () => { delete S.ucapan[k]; PP.save(); renderUji(); });
+    row.append(t, x);
+    box.appendChild(row);
+  });
+}
+PP.tap($("uji-dengar"), () => {
+  unlockAudio();
+  const baca = $("uji-baca").value.trim();
+  const asli = $("uji-asli").value.trim();
+  if (baca) PP.speak(baca, { raw: true });
+  else if (asli) PP.speak(asli);
+});
+PP.tap($("uji-simpan"), () => {
+  const asli = $("uji-asli").value.trim().toLowerCase();
+  const baca = $("uji-baca").value.trim();
+  if (!asli || !baca || !/^[a-zà-ÿ]+(?:-[a-zà-ÿ]+)*$/.test(asli)) { PP.toast("Isi tulisan (satu kata) dan cara bacanya"); return; }
+  S.ucapan = S.ucapan || {};
+  S.ucapan[asli] = baca;
+  PP.save();
+  renderUji();
+  PP.toast("✅ Disimpan: " + asli + " → " + baca);
+});
 PP.tap($("btn-test"), () => {
   unlockAudio();
   loadVoices();
@@ -1027,7 +1060,6 @@ PP.tap($("btn-save"), () => {
   const wasMusic = S.musicOn;
   S.musicOn = $("set-music").checked;
   S.soundOn = $("set-sound").checked;
-  S.speed = $("set-speed").value;
   loadVoices();
   document.querySelectorAll("#set-levels select").forEach(sel => {
     const id = sel.dataset.game;
