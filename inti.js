@@ -4,7 +4,7 @@
 // bintang/telur/stiker, naik-turun level, menu, pengaturan.
 // Setiap game mendaftar lewat PP.daftar({...}) di file game-*.js.
 // =====================================================================
-const APP_VERSION = "2026.12.15-h";
+const APP_VERSION = "2026.12.15-i";
 const MAX_LEVEL = 10;
 const BENAR_NAIK = 5;   // jawaban benar berturut-turut untuk naik level
 const SALAH_TURUN = 3;  // salah berturut-turut untuk turun level
@@ -377,7 +377,8 @@ let idVoices = [];
 function rankVoice(v) {
   const n = (v.name || "").toLowerCase();
   let s = 0;
-  if (/enhanced|ditingkatkan|premium|neural|natural/.test(n)) s += 10;
+  const uri = (v.voiceURI || "").toLowerCase();
+  if (/enhanced|ditingkatkan|premium|lanjutan|neural|natural/.test(n) || /enhanced|premium/.test(uri)) s += 10;
   if (/damayanti/.test(n)) s += 5;
   if (/google/.test(n)) s += 3;
   if (v.localService) s += 1;
@@ -612,6 +613,8 @@ PP.speakParts = async (parts, gap = 300) => {
 };
 PP.speak = (text, opts = {}) => {
   if (!S.soundOn || document.hidden || !text) return Promise.resolve();
+  // Ucapan pendek: tanda koma dilepas supaya tidak terjeda
+  if (typeof text === "string" && text.trim().split(/\s+/).length <= 8) text = text.replace(/,/g, "");
   if (!opts._p && !opts.raw) {
     const m = HURUF_NAMA.exec(String(text));
     if (m) {
