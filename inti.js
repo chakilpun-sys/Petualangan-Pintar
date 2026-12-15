@@ -4,7 +4,7 @@
 // bintang/telur/stiker, naik-turun level, menu, pengaturan.
 // Setiap game mendaftar lewat PP.daftar({...}) di file game-*.js.
 // =====================================================================
-const APP_VERSION = "2026.12.15-n";
+const APP_VERSION = "2026.12.15-o";
 const MAX_LEVEL = 10;
 const BENAR_NAIK = 5;   // jawaban benar berturut-turut untuk naik level
 const SALAH_TURUN = 3;  // salah berturut-turut untuk turun level
@@ -203,7 +203,7 @@ PP.stickerById = id => ALL_STICKERS.find(s => s.id === id);
 const IS_IOS = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
 try { if (navigator.audioSession) navigator.audioSession.type = "playback"; } catch (e) {}
 
-const AC = (() => { const C = window.AudioContext || window.webkitAudioContext; try { return new C({ latencyHint: "interactive" }); } catch (e) { return new C(); } })();
+const AC = (() => { const C = window.AudioContext || window.webkitAudioContext; return new C(); })();
 const master = AC.createGain();
 const comp = AC.createDynamicsCompressor();
 comp.threshold.value = -14;
@@ -994,6 +994,7 @@ document.querySelectorAll("[data-close]").forEach(b =>
 // --- Pengaturan ---
 function updateDiag() {
   $("diag").textContent = `Versi ${APP_VERSION} • Audio: ${AC.state} • Suara Indonesia: ${idVoices.length} • Dipakai: ${voice ? voice.name : "bawaan"}`;
+  const vi = $("diag-suara"); if (vi) vi.textContent = voice ? `ID: ${voice.voiceURI} • ${voice.lang} • ${voice.localService ? "lokal" : "online"}` + (idVoices.length > 1 ? " • lainnya: " + idVoices.filter(x => x !== voice).map(x => x.voiceURI).join(", ") : "") : "";
 }
 PP.tap($("btn-settings"), () => {
   PP.sfx.tap();
