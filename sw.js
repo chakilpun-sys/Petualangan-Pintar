@@ -4,13 +4,12 @@
 // - Permintaan "Range" (dipakai iPhone untuk memutar mp3) dilayani dari cache agar musik tetap jalan.
 // Tidak perlu mengganti nomor versi setiap kali memperbarui file di GitHub.
 
-const CACHE_NAME = "petualangan-pintar-v19";
+const CACHE_NAME = "petualangan-pintar-v20";
 
 const CORE = [
   "./",
   "./index.html",
   "./style.css",
-  "./ucapan.js",
   "./data-kata.js",
   "./data-kategori.js",
   "./data-angka.js",
@@ -31,23 +30,6 @@ const CORE = [
   "./musik-belajar-tenang.mp3",
   "./musik-tangkap-semangat.mp3",
   "./musik-petualangan-3d.mp3",
-  "./voice/index.json",
-  "./voice/p00.mp3",
-  "./voice/p01.mp3",
-  "./voice/p02.mp3",
-  "./voice/p03.mp3",
-  "./voice/p04.mp3",
-  "./voice/p05.mp3",
-  "./voice/p06.mp3",
-  "./voice/p07.mp3",
-  "./voice/p08.mp3",
-  "./voice/p09.mp3",
-  "./voice/p10.mp3",
-  "./voice/p11.mp3",
-  "./voice/p12.mp3",
-  "./voice/p13.mp3",
-  "./voice/p14.mp3",
-  "./voice/p15.mp3"
 ];
 
 // Siapkan semua file inti dan laporkan kemajuan ke halaman (untuk layar loading di tirai)

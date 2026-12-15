@@ -4,7 +4,7 @@
 // bintang/telur/stiker, naik-turun level, menu, pengaturan.
 // Setiap game mendaftar lewat PP.daftar({...}) di file game-*.js.
 // =====================================================================
-const APP_VERSION = "2026.12.15-o";
+const APP_VERSION = "2026.12.15-p";
 const MAX_LEVEL = 10;
 const BENAR_NAIK = 5;   // jawaban benar berturut-turut untuk naik level
 const SALAH_TURUN = 3;  // salah berturut-turut untuk turun level
@@ -392,134 +392,18 @@ if ("speechSynthesis" in window) {
   loadVoices();
   speechSynthesis.onvoiceschanged = loadVoices;
 }
-const HURUF_UCAP = {
-  A: "a", B: "bé", C: "cé", D: "dé", E: "é", F: "éf", G: "gé", H: "ha", I: "i", J: "jé", K: "ka", L: "él", M: "ém",
-  N: "én", O: "o", P: "pé", Q: "ki", R: "ér", S: "és", T: "té", U: "u", V: "fé", W: "wé", X: "éks", Y: "yé", Z: "zét"
-};
 PP.huruf = L => String(L);
-function applyUcap(text) {
-  return text; // teks dibaca apa adanya (tanpa akal-akalan pelafalan)
-}
 let speechSeq = 0;
 const liveUtter = [];
 PP.speaking = false;
 
-// ---------------------------------------------------------------------
-// SUARA REKAMAN (mandiri): kata-kata direkam dulu, lalu dirangkai jadi kalimat.
-// Kata yang tidak ada di rekaman otomatis dibacakan suara bawaan HP.
-// ---------------------------------------------------------------------
-const voiceGain = AC.createGain();
-voiceGain.gain.value = 1.5;
-voiceGain.connect(master);
-const VOICE_RATE = 1.12;
-const VOICE_MAX_CLIPS = 2;
-let vIndex = null;
-const vPackLoad = {};
-const vPackBuf = {};
-const vPackOrder = [];
-const vActive = [];
-const VOICE_CLIPS_ON = false; // rekaman Celly dimatikan sementara (menunggu suara baru yang diuji)
-function loadVoiceIndex() {
-  if (!VOICE_CLIPS_ON) return;
-  fetch("voice/index.json")
-    .then(r => (r.ok ? r.json() : Promise.reject()))
-    .then(j => { vIndex = j; })
-    .catch(() => { vIndex = null; });
-}
-loadVoiceIndex();
-function decodeAudio(ab) {
-  return new Promise((res, rej) => {
-    const p = AC.decodeAudioData(ab, res, rej);
-    if (p && p.then) p.then(res, rej);
-  });
-}
-function getPack(n) {
-  if (vPackBuf[n]) return Promise.resolve(vPackBuf[n]);
-  if (!vPackLoad[n]) {
-    vPackLoad[n] = fetch("voice/p" + String(n).padStart(2, "0") + ".mp3")
-      .then(r => (r.ok ? r.arrayBuffer() : Promise.reject()))
-      .then(decodeAudio)
-      .then(buf => {
-        vPackBuf[n] = buf;
-        vPackOrder.push(n);
-        while (vPackOrder.length > 6) {
-          const old = vPackOrder.shift();
-          delete vPackBuf[old];
-          delete vPackLoad[old];
-        }
-        return buf;
-      })
-      .catch(e => { delete vPackLoad[n]; throw e; });
-  }
-  return vPackLoad[n];
-}
-const ANGKA_KATA = ["nol", "satu", "dua", "tiga", "empat", "lima", "enam", "tujuh", "delapan", "sembilan", "sepuluh", "sebelas"];
-function angkaKata(n) {
-  if (n < 12) return [ANGKA_KATA[n]];
-  if (n < 20) return [ANGKA_KATA[n - 10], "belas"];
-  if (n < 100) {
-    const t = Math.floor(n / 10), u = n % 10;
-    return [ANGKA_KATA[t], "puluh"].concat(u ? [ANGKA_KATA[u]] : []);
-  }
-  return null;
-}
-// Pecah kalimat menjadi urutan: klip rekaman, jeda, atau teks untuk suara bawaan
-function rencanaSuara(text) {
-  const toks = String(text).toLowerCase().match(/[a-zà-ÿ]+(?:-[a-zà-ÿ]+)*|\d+|[.,!?;:]+/g) || [];
-  const words = [];
-  toks.forEach(t => {
-    if (/^\d+$/.test(t)) {
-      const k = angkaKata(parseInt(t, 10));
-      if (k && k.every(w => vIndex[w])) k.forEach(w => words.push(w));
-      else words.push({ raw: t });
-    } else if (/^[.,!?;:]+$/.test(t)) {
-      words.push({ gap: /[.!?]/.test(t) ? 0.25 : 0.12 });
-    } else words.push(t);
-  });
-  const plan = [];
-  const addTts = w => {
-    const last = plan[plan.length - 1];
-    if (last && last.tts !== undefined) last.tts += " " + w;
-    else plan.push({ tts: w });
-  };
-  for (let i = 0; i < words.length; ) {
-    const w = words[i];
-    if (typeof w !== "string") {
-      if (w.gap) plan.push({ gap: w.gap });
-      else addTts(w.raw);
-      i++;
-      continue;
-    }
-    let hit = null, n = 0;
-    for (let L = Math.min(5, words.length - i); L >= 1; L--) {
-      const seg = words.slice(i, i + L);
-      if (seg.some(x => typeof x !== "string")) continue;
-      const key = seg.join(" ");
-      if (vIndex[key]) { hit = vIndex[key]; n = L; break; }
-    }
-    if (hit) {
-      plan.push({ clip: hit });
-      plan.push({ gap: 0.02 });
-      i += n;
-    } else {
-      addTts(w);
-      i++;
-    }
-  }
-  return plan;
-}
-function stopClips() {
-  while (vActive.length) {
-    try { vActive.pop().stop(); } catch (e) {}
-  }
-}
 const sleepMs = ms => new Promise(r => setTimeout(r, ms));
 function speakTTS(spoken, opts, my, standalone) {
   return new Promise(resolve => {
     if (!("speechSynthesis" in window) || !spoken) return resolve();
     const go = () => {
       if (my !== speechSeq) return resolve();
-      const u = new SpeechSynthesisUtterance(opts.raw ? spoken : applyUcap(spoken));
+      const u = new SpeechSynthesisUtterance(spoken);
       u.lang = "id-ID";
       if (voice) u.voice = voice;
       u.rate = opts.rate || 1.0;
@@ -550,86 +434,14 @@ function speakTTS(spoken, opts, my, standalone) {
     }
   });
 }
-async function speakClips(text, opts, my) {
-  const plan = rencanaSuara(text);
-  const need = [...new Set(plan.filter(p => p.clip).map(p => p.clip[0]))];
-  try { await Promise.all(need.map(getPack)); }
-  catch (e) { if (my === speechSeq) await speakTTS(String(text).toLowerCase(), opts, my, true); return; }
-  if (my !== speechSeq) return;
-  PP.speaking = true;
-  duck(true);
-  try {
-    let i = 0;
-    while (i < plan.length && my === speechSeq) {
-      if (plan[i].tts !== undefined) {
-        await speakTTS(plan[i].tts, opts, my, false);
-        i++;
-        continue;
-      }
-      // rangkai sekelompok klip + jeda lalu mainkan sekaligus
-      if (AC.state !== "running") { try { await AC.resume(); } catch (e) {} }
-      let t = AC.currentTime + 0.06;
-      const t0 = t;
-      while (i < plan.length && plan[i].tts === undefined) {
-        const p = plan[i];
-        if (p.clip) {
-          const buf = vPackBuf[p.clip[0]];
-          if (buf) {
-            const from = Math.max(0, p.clip[1] - 0.03);
-            const len = p.clip[2] + 0.09;
-            const src = AC.createBufferSource();
-            src.buffer = buf;
-            src.playbackRate.value = VOICE_RATE;
-            src.connect(voiceGain);
-            src.start(t, from, len);
-            src.onended = () => { const k = vActive.indexOf(src); if (k >= 0) vActive.splice(k, 1); };
-            vActive.push(src);
-            t += p.clip[2] / VOICE_RATE - 0.015;
-          }
-        } else if (p.gap) t += p.gap;
-        i++;
-      }
-      const wait = (t - AC.currentTime) * 1000 + 40;
-      const end = performance.now() + wait;
-      while (my === speechSeq && performance.now() < end) await sleepMs(Math.min(60, end - performance.now()));
-    }
-  } finally {
-    if (my === speechSeq) { PP.speaking = false; duck(false); }
-  }
-}
-// Bicara: mengembalikan Promise yang selesai saat suara habis
-const HURUF_NAMA = /(\bhuruf)\s+(a|aa|bé|cé|dé|é|éf|gé|ha|i|ii|jé|ka|él|ém|én|o|oo|pé|ki|ér|és|té|u|uu|fé|wé|éks|yé|zét)(?=[\s,.!?]|$)/i;
-PP.speakParts = async (parts, gap = 300) => {
-  let mine = 0;
-  for (let i = 0; i < parts.length; i++) {
-    const p = PP.speak(parts[i], { _p: 1 });
-    mine = speechSeq;
-    await p;
-    if (speechSeq !== mine) return;
-    if (i < parts.length - 1) { await PP.wait(gap); if (speechSeq !== mine) return; }
-  }
-};
 PP.speak = (text, opts = {}) => {
   if (!S.soundOn || document.hidden || !text) return Promise.resolve();
+  if (!("speechSynthesis" in window)) return Promise.resolve();
   const my = ++speechSeq;
-  stopClips();
-  if (opts.raw || !vIndex) {
-    if (!("speechSynthesis" in window)) return Promise.resolve();
-    return speakTTS(String(text).toLowerCase(), opts, my, true);
-  }
-  // Rekaman hanya dipakai untuk ucapan pendek yang seluruhnya ada di rekaman; kalimat panjang pakai suara HP (lebih mengalir)
-  const pl = rencanaSuara(String(text));
-  const nClip = pl.filter(p => p.clip).length;
-  if (nClip === 0 || nClip > VOICE_MAX_CLIPS || pl.some(p => p.tts !== undefined)) {
-    if (!("speechSynthesis" in window)) return Promise.resolve();
-    return speakTTS(String(text).toLowerCase(), opts, my, true);
-  }
-  return speakClips(String(text), opts, my).catch(() => {});
+  return speakTTS(String(text).toLowerCase(), opts, my, true);
 };
-PP._plan = t => (vIndex ? rencanaSuara(t) : null);
 PP.hush = () => {
   speechSeq++;
-  stopClips();
   if ("speechSynthesis" in window) speechSynthesis.cancel();
   PP.speaking = false;
   duck(false);
@@ -993,8 +805,7 @@ document.querySelectorAll("[data-close]").forEach(b =>
 
 // --- Pengaturan ---
 function updateDiag() {
-  $("diag").textContent = `Versi ${APP_VERSION} • Audio: ${AC.state} • Suara Indonesia: ${idVoices.length} • Dipakai: ${voice ? voice.name : "bawaan"}`;
-  const vi = $("diag-suara"); if (vi) vi.textContent = voice ? `ID: ${voice.voiceURI} • ${voice.lang} • ${voice.localService ? "lokal" : "online"}` + (idVoices.length > 1 ? " • lainnya: " + idVoices.filter(x => x !== voice).map(x => x.voiceURI).join(", ") : "") : "";
+  $("diag").textContent = `Versi ${APP_VERSION}`;
 }
 PP.tap($("btn-settings"), () => {
   PP.sfx.tap();

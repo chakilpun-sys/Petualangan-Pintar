@@ -406,3 +406,6 @@ body[data-game="kartu"] .sky { background: linear-gradient(180deg, #d8b4fe, #f3e
   .choice.pic span { font-size: 48px; }
 }
 
+
+/* bar jam iPhone: gelap tipis supaya tulisan jam putih tetap terbaca di atas langit */
+body::before { content: ""; position: fixed; left: 0; right: 0; top: 0; height: calc(var(--safe-t) + 6px); background: linear-gradient(180deg, rgba(30,42,68,.45), rgba(30,42,68,0)); z-index: 900; pointer-events: none; }
