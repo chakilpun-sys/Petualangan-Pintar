@@ -4,7 +4,7 @@
 // bintang/telur/stiker, naik-turun level, menu, pengaturan.
 // Setiap game mendaftar lewat PP.daftar({...}) di file game-*.js.
 // =====================================================================
-const APP_VERSION = "2026.12.16-c";
+const APP_VERSION = "2026.12.16-d";
 const MAX_LEVEL = 10;
 const BENAR_NAIK = 5;   // jawaban benar berturut-turut untuk naik level
 const SALAH_TURUN = 3;  // salah berturut-turut untuk turun level
@@ -734,7 +734,7 @@ PP.tap($("btn-home"), () => { PP.sfx.tap(); PP.home(); });
 // ---------------------------------------------------------------------
 function greeting() {
   const h = new Date().getHours();
-  const w = h >= 4 && h < 11 ? "pagi" : h < 15 ? "siang" : h < 18 ? "sore" : "malam";
+  const w = h < 4 ? "malam" : h < 11 ? "pagi" : h < 15 ? "siang" : h < 18 ? "sore" : "malam";
   const n = PP.name() || "anak pintar";
   return PP.pick([
     `Selamat ${w} ${n}! Mau main apa hari ini?`,
