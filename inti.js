@@ -4,7 +4,7 @@
 // bintang/telur/stiker, naik-turun level, menu, pengaturan.
 // Setiap game mendaftar lewat PP.daftar({...}) di file game-*.js.
 // =====================================================================
-const APP_VERSION = "2026.12.15-m";
+const APP_VERSION = "2026.12.15-n";
 const MAX_LEVEL = 10;
 const BENAR_NAIK = 5;   // jawaban benar berturut-turut untuk naik level
 const SALAH_TURUN = 3;  // salah berturut-turut untuk turun level
@@ -554,7 +554,7 @@ async function speakClips(text, opts, my) {
   const plan = rencanaSuara(text);
   const need = [...new Set(plan.filter(p => p.clip).map(p => p.clip[0]))];
   try { await Promise.all(need.map(getPack)); }
-  catch (e) { if (my === speechSeq) await speakTTS(String(text), opts, my, true); return; }
+  catch (e) { if (my === speechSeq) await speakTTS(String(text).toLowerCase(), opts, my, true); return; }
   if (my !== speechSeq) return;
   PP.speaking = true;
   duck(true);
@@ -615,14 +615,14 @@ PP.speak = (text, opts = {}) => {
   stopClips();
   if (opts.raw || !vIndex) {
     if (!("speechSynthesis" in window)) return Promise.resolve();
-    return speakTTS(String(text), opts, my, true);
+    return speakTTS(String(text).toLowerCase(), opts, my, true);
   }
   // Rekaman hanya dipakai untuk ucapan pendek yang seluruhnya ada di rekaman; kalimat panjang pakai suara HP (lebih mengalir)
   const pl = rencanaSuara(String(text));
   const nClip = pl.filter(p => p.clip).length;
   if (nClip === 0 || nClip > VOICE_MAX_CLIPS || pl.some(p => p.tts !== undefined)) {
     if (!("speechSynthesis" in window)) return Promise.resolve();
-    return speakTTS(String(text), opts, my, true);
+    return speakTTS(String(text).toLowerCase(), opts, my, true);
   }
   return speakClips(String(text), opts, my).catch(() => {});
 };
