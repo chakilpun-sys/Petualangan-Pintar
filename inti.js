@@ -4,7 +4,7 @@
 // bintang/telur/stiker, naik-turun level, menu, pengaturan.
 // Setiap game mendaftar lewat PP.daftar({...}) di file game-*.js.
 // =====================================================================
-const APP_VERSION = "2026.12.15-c";
+const APP_VERSION = "2026.12.15-d";
 const MAX_LEVEL = 10;
 const BENAR_NAIK = 5;   // jawaban benar berturut-turut untuk naik level
 const SALAH_TURUN = 3;  // salah berturut-turut untuk turun level
@@ -384,7 +384,7 @@ const voiceGain = AC.createGain();
 voiceGain.gain.value = 1.5;
 voiceGain.connect(master);
 const VOICE_RATE = 1.12;
-const VOICE_MAX_CLIPS = 4;
+const VOICE_MAX_CLIPS = 2;
 let vIndex = null;
 const vPackLoad = {};
 const vPackBuf = {};
