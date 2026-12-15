@@ -1,10 +1,10 @@
 // Service worker Petualangan Pintar
-// - File kode (html/js/css/json): ambil dari GitHub dulu bila ada internet, simpan salinan untuk offline.
-// - Gambar & musik: tampilkan salinan tersimpan dulu, perbarui diam-diam di belakang.
-// - Permintaan "Range" (dipakai iPhone untuk memutar mp3) dilayani dari cache agar musik tetap jalan.
-// Tidak perlu mengganti nomor versi setiap kali memperbarui file di GitHub.
-
-const CACHE_NAME = "petualangan-pintar-v24";
+// Alur update (versi siap dipakai anak):
+// - Saat aplikasi dibuka: cek versi sebentar (maks 2,5 detik), lalu pastikan semua file permainan
+//   ada di simpanan HP (urusan internal), baru tombol "Yuk Main!" aktif.
+// - Semua file selalu dilayani dari SATU simpanan yang aktif, jadi tidak pernah campur versi lama dan baru.
+// - Kalau ada versi baru: diunduh di belakang ke simpanan terpisah; baru dipakai di pembukaan aplikasi berikutnya.
+// - Tanpa internet aplikasi tetap jalan dari simpanan. Permintaan "Range" (mp3 di iPhone) dilayani dari simpanan.
 
 const CORE = [
   "./",
@@ -32,16 +32,81 @@ const CORE = [
   "./musik-petualangan-3d.mp3",
 ];
 
-// Siapkan semua file inti dan laporkan kemajuan ke halaman (untuk layar loading di tirai)
+const META = "pp-meta";
+const RX_VERSI = /APP_VERSION\s*=\s*"([^"]+)"/;
+let metaMem = null;
+
+// ---- catatan simpanan mana yang aktif / menunggu ----
+async function writeMeta(m) {
+  metaMem = m;
+  const mc = await caches.open(META);
+  await mc.put("meta", new Response(JSON.stringify(m)));
+}
+async function readMeta() {
+  if (metaMem) return metaMem;
+  const mc = await caches.open(META);
+  const r = await mc.match("meta");
+  let m = null;
+  try { m = r ? await r.json() : null; } catch (e) {}
+  if (!m) {
+    m = { active: null, pending: null };
+    // peralihan dari sistem lama: pakai simpanan lama yang terbaru
+    const lama = (await caches.keys())
+      .filter(k => /^petualangan-pintar-v\d+$/.test(k))
+      .sort((a, b) => parseInt(a.split("-v")[1], 10) - parseInt(b.split("-v")[1], 10));
+    if (lama.length) m.active = lama[lama.length - 1];
+    await writeMeta(m);
+  }
+  metaMem = m;
+  return m;
+}
+async function promote() {
+  const m = await readMeta();
+  if (!m.pending) return;
+  const lama = m.active;
+  m.active = m.pending;
+  m.pending = null;
+  await writeMeta(m);
+  if (lama && lama !== m.active) caches.delete(lama);
+}
+
 async function broadcast(msg) {
   const list = await self.clients.matchAll({ includeUncontrolled: true });
   list.forEach(c => c.postMessage(msg));
 }
-async function precacheAll() {
-  const cache = await caches.open(CACHE_NAME);
+
+// ---- versi ----
+async function versionOf(cacheName) {
+  if (!cacheName) return null;
+  const c = await caches.open(cacheName);
+  const r = await c.match("./inti.js");
+  if (!r) return null;
+  const mm = RX_VERSI.exec(await r.clone().text());
+  return mm ? mm[1] : null;
+}
+async function remoteVersion(ms) {
+  const ctl = new AbortController();
+  const t = setTimeout(() => ctl.abort(), ms);
+  try {
+    const r = await fetch("./inti.js?cek=" + Date.now(), { cache: "no-store", signal: ctl.signal });
+    if (!r.ok) return null;
+    const mm = RX_VERSI.exec(await r.text());
+    return mm ? mm[1] : null;
+  } catch (e) {
+    return null;
+  } finally {
+    clearTimeout(t);
+  }
+}
+
+// ---- siapkan permainan: lengkapi simpanan aktif (hanya yang belum ada) ----
+async function ensureActive(withProgress) {
+  const m = await readMeta();
+  if (!m.active) { m.active = "pp-init"; await writeMeta(m); }
+  const cache = await caches.open(m.active);
   const total = CORE.length;
   let done = 0;
-  await broadcast({ type: "precache", done, total });
+  if (withProgress) await broadcast({ type: "precache", done, total });
   await Promise.all(
     CORE.map(async url => {
       try {
@@ -51,82 +116,85 @@ async function precacheAll() {
         }
       } catch (e) {}
       done++;
-      await broadcast({ type: "precache", done, total });
+      if (withProgress) await broadcast({ type: "precache", done, total });
     })
   );
 }
 
+// ---- unduh versi baru di belakang ke simpanan terpisah ----
+async function unduhDiBelakang(rv) {
+  const m = await readMeta();
+  const cur = await versionOf(m.active);
+  if (rv === cur) return;
+  const nama = "pp-" + rv;
+  if (m.pending === nama) return;
+  const cache = await caches.open(nama);
+  let ok = true;
+  await Promise.all(
+    CORE.map(async url => {
+      try {
+        if (!(await cache.match(url))) {
+          const res = await fetch(new Request(url, { cache: "reload" }));
+          if (!res.ok) throw new Error("gagal");
+          await cache.put(url, res);
+        }
+      } catch (e) { ok = false; }
+    })
+  );
+  if (!ok) return; // dicoba lagi di pembukaan berikutnya (file yang sudah terunduh tidak diunduh ulang)
+  if ((await versionOf(nama)) !== rv) { await caches.delete(nama); return; }
+  const m2 = await readMeta();
+  const lamaPending = m2.pending;
+  m2.pending = nama;
+  await writeMeta(m2);
+  if (lamaPending && lamaPending !== nama) caches.delete(lamaPending);
+}
+
+let sedangCek = null;
+function cekDanSiapkan() {
+  if (!sedangCek) {
+    sedangCek = (async () => {
+      try {
+        await broadcast({ type: "precache", done: 0, total: CORE.length });
+        const rv = await remoteVersion(2500);
+        await ensureActive(true);
+        if (rv) await unduhDiBelakang(rv);
+      } catch (e) {
+      } finally {
+        sedangCek = null;
+      }
+    })();
+  }
+  return sedangCek;
+}
+
 self.addEventListener("message", event => {
-  if (event.data && event.data.type === "check") event.waitUntil(precacheAll());
+  if (event.data && event.data.type === "check") event.waitUntil(cekDanSiapkan());
 });
 
 self.addEventListener("install", event => {
-  event.waitUntil(precacheAll());
+  event.waitUntil(ensureActive(true));
   self.skipWaiting();
 });
 
 self.addEventListener("activate", event => {
   event.waitUntil(
-    caches
-      .keys()
-      .then(keys => Promise.all(keys.filter(k => k !== CACHE_NAME).map(k => caches.delete(k))))
-      .then(() => self.clients.claim())
+    (async () => {
+      const m = await readMeta();
+      const simpan = [META, m.active, m.pending];
+      const keys = await caches.keys();
+      await Promise.all(keys.filter(k => !simpan.includes(k)).map(k => caches.delete(k)));
+      await self.clients.claim();
+    })()
   );
 });
 
-async function networkFirst(req, event) {
-  const cache = await caches.open(CACHE_NAME);
-  const netPromise = fetch(req.url, { cache: "no-cache" }).then(res => {
-    if (res.ok) cache.put(req.url, res.clone());
-    return res;
-  });
-  netPromise.catch(() => {});
-  event.waitUntil(netPromise.catch(() => {}));
-
-  try {
-    // Jika internet lambat (>3 detik), pakai salinan tersimpan supaya anak tidak menunggu
-    return await Promise.race([
-      netPromise,
-      new Promise((_, reject) => setTimeout(() => reject(new Error("timeout")), 3000))
-    ]);
-  } catch (err) {
-    const cached =
-      (await cache.match(req.url)) ||
-      (req.mode === "navigate" ? await cache.match("./index.html") : undefined);
-    if (cached) return cached;
-    return netPromise;
-  }
-}
-
-async function staleWhileRevalidate(req, event) {
-  const cache = await caches.open(CACHE_NAME);
-  const cached = await cache.match(req.url);
-  const netPromise = fetch(req.url, { cache: "no-cache" })
-    .then(res => {
-      if (res.ok) cache.put(req.url, res.clone());
-      return res;
-    })
-    .catch(() => null);
-  event.waitUntil(netPromise);
-  if (cached) return cached;
-  return (await netPromise) || Response.error();
-}
-
-async function rangeResponse(req, event) {
-  const cache = await caches.open(CACHE_NAME);
+// ---- melayani permintaan: selalu dari satu simpanan aktif ----
+async function rangeFrom(cache, req) {
   let res = await cache.match(req.url);
-
-  if (res) {
-    event.waitUntil(
-      fetch(req.url, { cache: "no-cache" })
-        .then(fresh => {
-          if (fresh.ok) cache.put(req.url, fresh.clone());
-        })
-        .catch(() => {})
-    );
-  } else {
+  if (!res) {
     try {
-      const full = await fetch(req.url, { cache: "no-cache" });
+      const full = await fetch(req.url);
       if (!full.ok) return full;
       await cache.put(req.url, full.clone());
       res = full;
@@ -134,7 +202,6 @@ async function rangeResponse(req, event) {
       return Response.error();
     }
   }
-
   const buf = await res.clone().arrayBuffer();
   const size = buf.byteLength;
   const m = /bytes=(\d*)-(\d*)/.exec(req.headers.get("range") || "");
@@ -162,21 +229,29 @@ async function rangeResponse(req, event) {
   });
 }
 
+async function layani(req) {
+  if (req.mode === "navigate") await promote(); // pembukaan aplikasi baru: pakai versi baru yang sudah siap
+  const m = await readMeta();
+  if (!m.active) {
+    try { return await fetch(req); } catch (e) { return Response.error(); }
+  }
+  const cache = await caches.open(m.active);
+  if (req.headers.has("range")) return rangeFrom(cache, req);
+  let res = await cache.match(req.url);
+  if (!res && req.mode === "navigate") res = await cache.match("./index.html");
+  if (res) return res;
+  try {
+    const net = await fetch(req);
+    if (net.ok) cache.put(req.url, net.clone());
+    return net;
+  } catch (e) {
+    return Response.error();
+  }
+}
+
 self.addEventListener("fetch", event => {
   const req = event.request;
   if (req.method !== "GET") return;
-  const url = new URL(req.url);
-  if (url.origin !== self.location.origin) return;
-
-  if (req.headers.has("range")) {
-    event.respondWith(rangeResponse(req, event));
-    return;
-  }
-
-  const isCode =
-    req.mode === "navigate" ||
-    url.pathname.endsWith("/") ||
-    /\.(html|js|css|json)$/i.test(url.pathname);
-
-  event.respondWith(isCode ? networkFirst(req, event) : staleWhileRevalidate(req, event));
+  if (new URL(req.url).origin !== self.location.origin) return;
+  event.respondWith(layani(req));
 });
