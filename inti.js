@@ -4,7 +4,7 @@
 // bintang/telur/stiker, naik-turun level, menu, pengaturan.
 // Setiap game mendaftar lewat PP.daftar({...}) di file game-*.js.
 // =====================================================================
-const APP_VERSION = "2026.12.15-b";
+const APP_VERSION = "2026.12.15-c";
 const MAX_LEVEL = 10;
 const BENAR_NAIK = 5;   // jawaban benar berturut-turut untuk naik level
 const SALAH_TURUN = 3;  // salah berturut-turut untuk turun level
@@ -383,6 +383,8 @@ PP.speaking = false;
 const voiceGain = AC.createGain();
 voiceGain.gain.value = 1.5;
 voiceGain.connect(master);
+const VOICE_RATE = 1.12;
+const VOICE_MAX_CLIPS = 4;
 let vIndex = null;
 const vPackLoad = {};
 const vPackBuf = {};
@@ -441,7 +443,7 @@ function rencanaSuara(text) {
       if (k && k.every(w => vIndex[w])) k.forEach(w => words.push(w));
       else words.push({ raw: t });
     } else if (/^[.,!?;:]+$/.test(t)) {
-      words.push({ gap: /[.!?]/.test(t) ? 0.34 : 0.17 });
+      words.push({ gap: /[.!?]/.test(t) ? 0.25 : 0.12 });
     } else words.push(t);
   });
   const plan = [];
@@ -467,7 +469,7 @@ function rencanaSuara(text) {
     }
     if (hit) {
       plan.push({ clip: hit });
-      plan.push({ gap: 0.05 });
+      plan.push({ gap: 0.02 });
       i += n;
     } else {
       addTts(w);
@@ -547,11 +549,12 @@ async function speakClips(text, opts, my) {
             const len = p.clip[2] + 0.09;
             const src = AC.createBufferSource();
             src.buffer = buf;
+            src.playbackRate.value = VOICE_RATE;
             src.connect(voiceGain);
             src.start(t, from, len);
             src.onended = () => { const k = vActive.indexOf(src); if (k >= 0) vActive.splice(k, 1); };
             vActive.push(src);
-            t += p.clip[2] + 0.02;
+            t += p.clip[2] / VOICE_RATE - 0.015;
           }
         } else if (p.gap) t += p.gap;
         i++;
@@ -572,6 +575,13 @@ PP.speak = (text, opts = {}) => {
   if (opts.raw || !vIndex) {
     if (!("speechSynthesis" in window)) return Promise.resolve();
     return speakTTS(opts.raw ? String(text) : String(text).toLowerCase(), opts, my, true);
+  }
+  // Rekaman hanya dipakai untuk ucapan pendek yang seluruhnya ada di rekaman; kalimat panjang pakai suara HP (lebih mengalir)
+  const pl = rencanaSuara(String(text));
+  const nClip = pl.filter(p => p.clip).length;
+  if (nClip === 0 || nClip > VOICE_MAX_CLIPS || pl.some(p => p.tts !== undefined)) {
+    if (!("speechSynthesis" in window)) return Promise.resolve();
+    return speakTTS(String(text).toLowerCase(), opts, my, true);
   }
   return speakClips(String(text), opts, my).catch(() => {});
 };
