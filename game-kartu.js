@@ -106,7 +106,7 @@
       // Intip sebentar di awal supaya anak kecil punya kesempatan mengingat
       grid.querySelectorAll(".mcard").forEach(cd => cd.classList.add("open", "peek"));
       busy = true;
-      PP.prompt("Ingat gambarnya, lalu cari pasangannya!", "Lihat dan ingat gambarnya ya. Lalu cari pasangan yang sama!").then(() => {
+      PP.prompt("Ingat gambarnya, lalu cari pasangannya!", "Lihat dan ingat gambarnya. Lalu cari pasangan yang sama!").then(() => {
         if (!PP.alive(tok)) return;
         setTimeout(() => {
           grid.querySelectorAll(".mcard").forEach(cd => cd.classList.remove("open", "peek"));
@@ -172,7 +172,7 @@
         q.textContent = ans;
         q.classList.add("ok");
         win("Polanya benar!", "Polanya benar!");
-      }, { hint: () => "Lihat polanya lagi dari awal ya." });
+      }, { hint: () => "Lihat polanya lagi dari awal." });
       stage.append(PP.el("div", "task-title", "🔁 Apa yang berikutnya?"), row, grid);
       PP.prompt("Apa gambar berikutnya?", "Lihat polanya. Gambar apa yang berikutnya?");
     },

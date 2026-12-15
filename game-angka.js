@@ -89,7 +89,7 @@
         } else {
           b.disabled = true;
           b.classList.add("dim");
-          fail(b, opts.hint ? opts.hint(v) : `Bukan ${v}. Coba lagi ya!`);
+          fail(b, opts.hint ? opts.hint(v) : `Bukan ${v}. Coba lagi!`);
         }
       });
       grid.appendChild(b);
@@ -205,7 +205,7 @@
       stage.append(card, eq, numberButtons(a - b, nChoices(), () => {
         eq.innerHTML = `${a} − ${b} = <span class="eq-box ok">${a - b}</span>`;
         win(`${a} kurang ${b} sama dengan ${a - b}.`, `${a} − ${b} = ${a - b}`);
-      }, { hint: v => `Bukan ${v}. Hitung ${nm} yang masih ada ya.` }));
+      }, { hint: v => `Bukan ${v}. Hitung ${nm} yang masih ada.` }));
       PP.prompt(`${a} − ${b} = ?`, `Ada ${a} ${nm}. ${b} pergi. Tinggal berapa?`);
     },
     urut(c) {

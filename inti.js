@@ -4,7 +4,7 @@
 // bintang/telur/stiker, naik-turun level, menu, pengaturan.
 // Setiap game mendaftar lewat PP.daftar({...}) di file game-*.js.
 // =====================================================================
-const APP_VERSION = "2026.12.16-b";
+const APP_VERSION = "2026.12.16-c";
 const MAX_LEVEL = 10;
 const BENAR_NAIK = 5;   // jawaban benar berturut-turut untuk naik level
 const SALAH_TURUN = 3;  // salah berturut-turut untuk turun level
@@ -559,7 +559,7 @@ function renderTop() {
 PP.renderTop = renderTop;
 
 const PUJIAN = ["Pintar!", "Hebat sekali!", "Keren!", "Betul!", "Wah, hebat!", "Mantap!", "Luar biasa!", "Kamu jago!", "Benar sekali!"];
-const SEMANGAT = ["Hampir! Coba lagi ya.", "Belum tepat, yuk coba lagi!", "Tidak apa-apa, coba lagi!", "Yuk, pasti bisa!"];
+const SEMANGAT = ["Hampir! Coba lagi!", "Belum tepat, yuk coba lagi!", "Tidak apa-apa, coba lagi!", "Yuk, pasti bisa!"];
 
 function addStar(n = 1) {
   S.stars += n;
@@ -619,7 +619,7 @@ PP.solved = (opts = {}) => {
   const t = token;
   PP.sfx.ting(4);
   PP.confetti(25);
-  const s = PP.pick(["Bagus, sudah benar!", "Nah, betul begitu!", "Pintar, terus berlatih ya!"]);
+  const s = PP.pick(["Bagus, sudah benar!", "Nah, betul begitu!", "Pintar, terus berlatih!"]);
   setGuide("happy", opts.text ? s + " " + opts.text : s);
   return Promise.all([PP.speak(opts.say ? s + " " + opts.say : s), PP.wait(opts.delay || 900)])
     .then(() => PP.wait(200))
@@ -639,8 +639,8 @@ PP.wrong = (opts = {}) => {
     PP.save();
     renderTop();
     const t = token;
-    setGuide("sad", "Kita latihan di Level " + S.levels[g.id] + " dulu ya!");
-    Promise.all([PP.speak("Tidak apa-apa, kita latihan di level " + S.levels[g.id] + " dulu ya!"), PP.wait(1200)]).then(() => {
+    setGuide("sad", "Kita latihan di Level " + S.levels[g.id] + " dulu!");
+    Promise.all([PP.speak("Tidak apa-apa, kita latihan di level " + S.levels[g.id] + " dulu!"), PP.wait(1200)]).then(() => {
       if (active === g && token === t) opts.onDown();
     });
     return true;
@@ -740,7 +740,7 @@ function greeting() {
     `Selamat ${w} ${n}! Mau main apa hari ini?`,
     `Halo ${n}! Yuk kumpulkan bintang dan buka telur kejutan!`,
     `Selamat ${w} ${n}! Panda sudah siap bermain!`,
-    `Hai ${n}! Pilih permainan yang kamu suka ya!`
+    `Hai ${n}! Pilih permainan yang kamu suka!`
   ]);
 }
 PP.greet = () => {
