@@ -4,7 +4,7 @@
 // bintang/telur/stiker, naik-turun level, menu, pengaturan.
 // Setiap game mendaftar lewat PP.daftar({...}) di file game-*.js.
 // =====================================================================
-const APP_VERSION = "2026.12.15-l";
+const APP_VERSION = "2026.12.15-m";
 const MAX_LEVEL = 10;
 const BENAR_NAIK = 5;   // jawaban benar berturut-turut untuk naik level
 const SALAH_TURUN = 3;  // salah berturut-turut untuk turun level
@@ -105,7 +105,6 @@ const S = (PP.state = {
   childName: "",
   musicOn: true,
   soundOn: true,
-  ucapan: {},
   blind: false,
   trophies: 0,
   levels: {},
@@ -397,11 +396,9 @@ const HURUF_UCAP = {
   A: "a", B: "bé", C: "cé", D: "dé", E: "é", F: "éf", G: "gé", H: "ha", I: "i", J: "jé", K: "ka", L: "él", M: "ém",
   N: "én", O: "o", P: "pé", Q: "ki", R: "ér", S: "és", T: "té", U: "u", V: "fé", W: "wé", X: "éks", Y: "yé", Z: "zét"
 };
-PP.huruf = L => HURUF_UCAP[String(L).toUpperCase()] || String(L).toLowerCase();
+PP.huruf = L => String(L);
 function applyUcap(text) {
-  if (typeof UCAP === "undefined") return text;
-  const mine = S.ucapan || {};
-  return text.replace(/[a-zà-ÿ]+(?:-[a-zà-ÿ]+)*/gi, w => mine[w.toLowerCase()] || UCAP[w.toLowerCase()] || w);
+  return text; // teks dibaca apa adanya (tanpa akal-akalan pelafalan)
 }
 let speechSeq = 0;
 const liveUtter = [];
@@ -557,7 +554,7 @@ async function speakClips(text, opts, my) {
   const plan = rencanaSuara(text);
   const need = [...new Set(plan.filter(p => p.clip).map(p => p.clip[0]))];
   try { await Promise.all(need.map(getPack)); }
-  catch (e) { if (my === speechSeq) await speakTTS(text.toLowerCase(), opts, my, true); return; }
+  catch (e) { if (my === speechSeq) await speakTTS(String(text), opts, my, true); return; }
   if (my !== speechSeq) return;
   PP.speaking = true;
   duck(true);
@@ -614,27 +611,18 @@ PP.speakParts = async (parts, gap = 300) => {
 };
 PP.speak = (text, opts = {}) => {
   if (!S.soundOn || document.hidden || !text) return Promise.resolve();
-  // Ucapan pendek: tanda koma dilepas supaya tidak terjeda
-  if (typeof text === "string" && text.trim().split(/\s+/).length <= 8) text = text.replace(/,/g, "");
-  if (!opts._p && !opts.raw) {
-    const m = HURUF_NAMA.exec(String(text));
-    if (m) {
-      const cut = m.index + m[1].length;
-      return PP.speakParts([String(text).slice(0, cut), String(text).slice(cut).trim()]);
-    }
-  }
   const my = ++speechSeq;
   stopClips();
   if (opts.raw || !vIndex) {
     if (!("speechSynthesis" in window)) return Promise.resolve();
-    return speakTTS(opts.raw ? String(text) : String(text).toLowerCase(), opts, my, true);
+    return speakTTS(String(text), opts, my, true);
   }
   // Rekaman hanya dipakai untuk ucapan pendek yang seluruhnya ada di rekaman; kalimat panjang pakai suara HP (lebih mengalir)
   const pl = rencanaSuara(String(text));
   const nClip = pl.filter(p => p.clip).length;
   if (nClip === 0 || nClip > VOICE_MAX_CLIPS || pl.some(p => p.tts !== undefined)) {
     if (!("speechSynthesis" in window)) return Promise.resolve();
-    return speakTTS(String(text).toLowerCase(), opts, my, true);
+    return speakTTS(String(text), opts, my, true);
   }
   return speakClips(String(text), opts, my).catch(() => {});
 };
@@ -717,7 +705,7 @@ PP.active = () => active;
 PP.level = (id = active && active.id) => S.levels[id] || 1;
 PP.newRound = () => ++token;
 PP.alive = t => t === token && !!active;
-PP.name = () => (S.childName || "").trim();
+PP.name = () => (S.childName || "").trim().replace(/(^|\s)([a-zà-ÿ])/g, (m, a, b) => a + b.toUpperCase());
 
 const guidePanda = $("guide-panda");
 const guideBubble = $("guide-bubble");
@@ -788,7 +776,7 @@ PP.correct = (opts = {}) => {
   S.played[g.id] = (S.played[g.id] || 0) + 1;
   const nama = PP.name();
   let puji = PP.pick(PUJIAN);
-  if (nama && Math.random() < 0.5) puji = puji.replace(/[!.]$/, "") + ", " + nama + "!";
+  if (nama && Math.random() < 0.5) puji = puji.replace(/[!.]$/, "") + " " + nama + "!";
   let leveled = false;
   if (S.streaks[g.id] >= BENAR_NAIK) {
     S.streaks[g.id] = 0;
@@ -937,9 +925,9 @@ function greeting() {
   const w = h >= 4 && h < 11 ? "pagi" : h < 15 ? "siang" : h < 18 ? "sore" : "malam";
   const n = PP.name() || "anak pintar";
   return PP.pick([
-    `Selamat ${w}, ${n}! Mau main apa hari ini?`,
+    `Selamat ${w} ${n}! Mau main apa hari ini?`,
     `Halo ${n}! Ayo kumpulkan bintang dan buka telur kejutan!`,
-    `Selamat ${w}, ${n}! Panda sudah siap bermain!`,
+    `Selamat ${w} ${n}! Panda sudah siap bermain!`,
     `Hai ${n}! Pilih permainan yang kamu suka ya!`
   ]);
 }
@@ -1012,7 +1000,6 @@ PP.tap($("btn-settings"), () => {
   $("set-name").value = S.childName;
   $("set-music").checked = S.musicOn;
   $("set-sound").checked = S.soundOn;
-  renderUji();
   const lg = $("set-levels");
   lg.innerHTML = "";
   GAMES.forEach(g => {
@@ -1030,38 +1017,6 @@ PP.tap($("btn-settings"), () => {
   loadVoices();
   updateDiag();
   openOv("ov-settings");
-});
-// --- Uji pelafalan kata (kamus pribadi per HP) ---
-function renderUji() {
-  const box = $("uji-list");
-  if (!box) return;
-  box.innerHTML = "";
-  Object.keys(S.ucapan || {}).forEach(k => {
-    const row = PP.el("div", "uji-item", "");
-    const t = PP.el("button", "uji-say", `${k} → ${S.ucapan[k]}`);
-    PP.tap(t, () => PP.speak(S.ucapan[k], { raw: true }));
-    const x = PP.el("button", "uji-del", "✕");
-    PP.tap(x, () => { delete S.ucapan[k]; PP.save(); renderUji(); });
-    row.append(t, x);
-    box.appendChild(row);
-  });
-}
-PP.tap($("uji-dengar"), () => {
-  unlockAudio();
-  const baca = $("uji-baca").value.trim();
-  const asli = $("uji-asli").value.trim();
-  if (baca) PP.speak(baca, { raw: true });
-  else if (asli) PP.speak(asli);
-});
-PP.tap($("uji-simpan"), () => {
-  const asli = $("uji-asli").value.trim().toLowerCase();
-  const baca = $("uji-baca").value.trim();
-  if (!asli || !baca || !/^[a-zà-ÿ]+(?:-[a-zà-ÿ]+)*$/.test(asli)) { PP.toast("Isi tulisan (satu kata) dan cara bacanya"); return; }
-  S.ucapan = S.ucapan || {};
-  S.ucapan[asli] = baca;
-  PP.save();
-  renderUji();
-  PP.toast("✅ Disimpan: " + asli + " → " + baca);
 });
 PP.tap($("btn-test"), () => {
   unlockAudio();

@@ -406,10 +406,3 @@ body[data-game="kartu"] .sky { background: linear-gradient(180deg, #d8b4fe, #f3e
   .choice.pic span { font-size: 48px; }
 }
 
-.uji { display: flex; flex-direction: column; gap: 8px; }
-.uji input { font: inherit; font-weight: 700; padding: 10px 12px; border-radius: 14px; border: 2px solid #e2e8f0; background: #f8fafc; color: var(--ink); user-select: text; -webkit-user-select: text; }
-.uji-row { display: flex; gap: 8px; }
-.uji-row .btn-soft { flex: 1; }
-.uji-item { display: flex; gap: 6px; align-items: center; }
-.uji-say { flex: 1; text-align: left; padding: 8px 12px; border-radius: 12px; background: #f1f5f9; font-weight: 800; font-size: 15px; }
-.uji-del { width: 36px; height: 36px; border-radius: 12px; background: #fee2e2; color: #b91c1c; font-weight: 900; }
