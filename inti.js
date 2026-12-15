@@ -4,7 +4,7 @@
 // bintang/telur/stiker, naik-turun level, menu, pengaturan.
 // Setiap game mendaftar lewat PP.daftar({...}) di file game-*.js.
 // =====================================================================
-const APP_VERSION = "2026.12.15-a";
+const APP_VERSION = "2026.12.15-b";
 const MAX_LEVEL = 10;
 const BENAR_NAIK = 5;   // jawaban benar berturut-turut untuk naik level
 const SALAH_TURUN = 3;  // salah berturut-turut untuk turun level
@@ -375,15 +375,119 @@ function applyUcap(text) {
 let speechSeq = 0;
 const liveUtter = [];
 PP.speaking = false;
-// Bicara: mengembalikan Promise yang selesai saat suara habis
-PP.speak = (text, opts = {}) =>
-  new Promise(resolve => {
-    if (!S.soundOn || document.hidden || !("speechSynthesis" in window) || !text) return resolve();
-    const my = ++speechSeq;
-    const spoken = opts.raw ? String(text) : applyUcap(String(text).toLowerCase());
+
+// ---------------------------------------------------------------------
+// SUARA REKAMAN (mandiri): kata-kata direkam dulu, lalu dirangkai jadi kalimat.
+// Kata yang tidak ada di rekaman otomatis dibacakan suara bawaan HP.
+// ---------------------------------------------------------------------
+const voiceGain = AC.createGain();
+voiceGain.gain.value = 1.5;
+voiceGain.connect(master);
+let vIndex = null;
+const vPackLoad = {};
+const vPackBuf = {};
+const vPackOrder = [];
+const vActive = [];
+function loadVoiceIndex() {
+  fetch("voice/index.json")
+    .then(r => (r.ok ? r.json() : Promise.reject()))
+    .then(j => { vIndex = j; })
+    .catch(() => { vIndex = null; });
+}
+loadVoiceIndex();
+function decodeAudio(ab) {
+  return new Promise((res, rej) => {
+    const p = AC.decodeAudioData(ab, res, rej);
+    if (p && p.then) p.then(res, rej);
+  });
+}
+function getPack(n) {
+  if (vPackBuf[n]) return Promise.resolve(vPackBuf[n]);
+  if (!vPackLoad[n]) {
+    vPackLoad[n] = fetch("voice/p" + String(n).padStart(2, "0") + ".mp3")
+      .then(r => (r.ok ? r.arrayBuffer() : Promise.reject()))
+      .then(decodeAudio)
+      .then(buf => {
+        vPackBuf[n] = buf;
+        vPackOrder.push(n);
+        while (vPackOrder.length > 6) {
+          const old = vPackOrder.shift();
+          delete vPackBuf[old];
+          delete vPackLoad[old];
+        }
+        return buf;
+      })
+      .catch(e => { delete vPackLoad[n]; throw e; });
+  }
+  return vPackLoad[n];
+}
+const ANGKA_KATA = ["nol", "satu", "dua", "tiga", "empat", "lima", "enam", "tujuh", "delapan", "sembilan", "sepuluh", "sebelas"];
+function angkaKata(n) {
+  if (n < 12) return [ANGKA_KATA[n]];
+  if (n < 20) return [ANGKA_KATA[n - 10], "belas"];
+  if (n < 100) {
+    const t = Math.floor(n / 10), u = n % 10;
+    return [ANGKA_KATA[t], "puluh"].concat(u ? [ANGKA_KATA[u]] : []);
+  }
+  return null;
+}
+// Pecah kalimat menjadi urutan: klip rekaman, jeda, atau teks untuk suara bawaan
+function rencanaSuara(text) {
+  const toks = String(text).toLowerCase().match(/[a-zà-ÿ]+(?:-[a-zà-ÿ]+)*|\d+|[.,!?;:]+/g) || [];
+  const words = [];
+  toks.forEach(t => {
+    if (/^\d+$/.test(t)) {
+      const k = angkaKata(parseInt(t, 10));
+      if (k && k.every(w => vIndex[w])) k.forEach(w => words.push(w));
+      else words.push({ raw: t });
+    } else if (/^[.,!?;:]+$/.test(t)) {
+      words.push({ gap: /[.!?]/.test(t) ? 0.34 : 0.17 });
+    } else words.push(t);
+  });
+  const plan = [];
+  const addTts = w => {
+    const last = plan[plan.length - 1];
+    if (last && last.tts !== undefined) last.tts += " " + w;
+    else plan.push({ tts: w });
+  };
+  for (let i = 0; i < words.length; ) {
+    const w = words[i];
+    if (typeof w !== "string") {
+      if (w.gap) plan.push({ gap: w.gap });
+      else addTts(w.raw);
+      i++;
+      continue;
+    }
+    let hit = null, n = 0;
+    for (let L = Math.min(5, words.length - i); L >= 1; L--) {
+      const seg = words.slice(i, i + L);
+      if (seg.some(x => typeof x !== "string")) continue;
+      const key = seg.join(" ");
+      if (vIndex[key]) { hit = vIndex[key]; n = L; break; }
+    }
+    if (hit) {
+      plan.push({ clip: hit });
+      plan.push({ gap: 0.05 });
+      i += n;
+    } else {
+      addTts(w);
+      i++;
+    }
+  }
+  return plan;
+}
+function stopClips() {
+  while (vActive.length) {
+    try { vActive.pop().stop(); } catch (e) {}
+  }
+}
+const sleepMs = ms => new Promise(r => setTimeout(r, ms));
+function speakTTS(spoken, opts, my, standalone) {
+  return new Promise(resolve => {
+    if (!("speechSynthesis" in window) || !spoken) return resolve();
     const go = () => {
       if (my !== speechSeq) return resolve();
-      const u = new SpeechSynthesisUtterance(spoken);
+      const u = new SpeechSynthesisUtterance(opts.raw ? spoken : applyUcap(spoken));
       u.lang = "id-ID";
       if (voice) u.voice = voice;
       u.rate = opts.rate || 0.9;
@@ -395,15 +499,14 @@ PP.speak = (text, opts = {}) =>
         clearTimeout(timer);
         const i = liveUtter.indexOf(u);
         if (i >= 0) liveUtter.splice(i, 1);
-        if (my === speechSeq) { PP.speaking = false; duck(false); }
+        if (standalone && my === speechSeq) { PP.speaking = false; duck(false); }
         resolve();
       };
       const timer = setTimeout(fin, Math.max(2500, spoken.length * 110 + 2200));
       u.onend = fin;
       u.onerror = fin;
       liveUtter.push(u);
-      PP.speaking = true;
-      duck(true);
+      if (standalone) { PP.speaking = true; duck(true); }
       speechSynthesis.speak(u);
     };
     if (speechSynthesis.speaking || speechSynthesis.pending) {
@@ -414,8 +517,68 @@ PP.speak = (text, opts = {}) =>
       go();
     }
   });
+}
+async function speakClips(text, opts, my) {
+  const plan = rencanaSuara(text);
+  const need = [...new Set(plan.filter(p => p.clip).map(p => p.clip[0]))];
+  try { await Promise.all(need.map(getPack)); }
+  catch (e) { if (my === speechSeq) await speakTTS(text.toLowerCase(), opts, my, true); return; }
+  if (my !== speechSeq) return;
+  PP.speaking = true;
+  duck(true);
+  try {
+    let i = 0;
+    while (i < plan.length && my === speechSeq) {
+      if (plan[i].tts !== undefined) {
+        await speakTTS(plan[i].tts, opts, my, false);
+        i++;
+        continue;
+      }
+      // rangkai sekelompok klip + jeda lalu mainkan sekaligus
+      if (AC.state !== "running") { try { await AC.resume(); } catch (e) {} }
+      let t = AC.currentTime + 0.06;
+      const t0 = t;
+      while (i < plan.length && plan[i].tts === undefined) {
+        const p = plan[i];
+        if (p.clip) {
+          const buf = vPackBuf[p.clip[0]];
+          if (buf) {
+            const from = Math.max(0, p.clip[1] - 0.03);
+            const len = p.clip[2] + 0.09;
+            const src = AC.createBufferSource();
+            src.buffer = buf;
+            src.connect(voiceGain);
+            src.start(t, from, len);
+            src.onended = () => { const k = vActive.indexOf(src); if (k >= 0) vActive.splice(k, 1); };
+            vActive.push(src);
+            t += p.clip[2] + 0.02;
+          }
+        } else if (p.gap) t += p.gap;
+        i++;
+      }
+      const wait = (t - AC.currentTime) * 1000 + 40;
+      const end = performance.now() + wait;
+      while (my === speechSeq && performance.now() < end) await sleepMs(Math.min(60, end - performance.now()));
+    }
+  } finally {
+    if (my === speechSeq) { PP.speaking = false; duck(false); }
+  }
+}
+// Bicara: mengembalikan Promise yang selesai saat suara habis
+PP.speak = (text, opts = {}) => {
+  if (!S.soundOn || document.hidden || !text) return Promise.resolve();
+  const my = ++speechSeq;
+  stopClips();
+  if (opts.raw || !vIndex) {
+    if (!("speechSynthesis" in window)) return Promise.resolve();
+    return speakTTS(opts.raw ? String(text) : String(text).toLowerCase(), opts, my, true);
+  }
+  return speakClips(String(text), opts, my).catch(() => {});
+};
+PP._plan = t => (vIndex ? rencanaSuara(t) : null);
 PP.hush = () => {
   speechSeq++;
+  stopClips();
   if ("speechSynthesis" in window) speechSynthesis.cancel();
   PP.speaking = false;
   duck(false);
@@ -560,7 +723,8 @@ PP.correct = (opts = {}) => {
   S.streaks[g.id]++;
   S.played[g.id] = (S.played[g.id] || 0) + 1;
   const nama = PP.name();
-  const puji = PP.pick(PUJIAN) + (nama && Math.random() < 0.5 ? " " + nama + "!" : "");
+  let puji = PP.pick(PUJIAN);
+  if (nama && Math.random() < 0.5) puji = puji.replace(/[!.]$/, "") + ", " + nama + "!";
   let leveled = false;
   if (S.streaks[g.id] >= BENAR_NAIK) {
     S.streaks[g.id] = 0;
