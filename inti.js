@@ -4,7 +4,7 @@
 // bintang/telur/stiker, naik-turun level, menu, pengaturan.
 // Setiap game mendaftar lewat PP.daftar({...}) di file game-*.js.
 // =====================================================================
-const APP_VERSION = "2026.12.15-j";
+const APP_VERSION = "2026.12.15-k";
 const MAX_LEVEL = 10;
 const BENAR_NAIK = 5;   // jawaban benar berturut-turut untuk naik level
 const SALAH_TURUN = 3;  // salah berturut-turut untuk turun level
@@ -394,8 +394,8 @@ if ("speechSynthesis" in window) {
   speechSynthesis.onvoiceschanged = loadVoices;
 }
 const HURUF_UCAP = {
-  A: "aa", B: "bé", C: "cé", D: "dé", E: "é", F: "éf", G: "gé", H: "ha", I: "ii", J: "jé", K: "ka", L: "él", M: "ém",
-  N: "én", O: "oo", P: "pé", Q: "ki", R: "ér", S: "és", T: "té", U: "uu", V: "fé", W: "wé", X: "éks", Y: "yé", Z: "zét"
+  A: "a", B: "bé", C: "cé", D: "dé", E: "é", F: "éf", G: "gé", H: "ha", I: "i", J: "jé", K: "ka", L: "él", M: "ém",
+  N: "én", O: "o", P: "pé", Q: "ki", R: "ér", S: "és", T: "té", U: "u", V: "fé", W: "wé", X: "éks", Y: "yé", Z: "zét"
 };
 PP.huruf = L => HURUF_UCAP[String(L).toUpperCase()] || String(L).toLowerCase();
 function applyUcap(text) {
@@ -601,7 +601,7 @@ async function speakClips(text, opts, my) {
   }
 }
 // Bicara: mengembalikan Promise yang selesai saat suara habis
-const HURUF_NAMA = /(\bhuruf)\s+(aa|bé|cé|dé|é|éf|gé|ha|ii|jé|ka|él|ém|én|oo|pé|ki|ér|és|té|uu|fé|wé|éks|yé|zét)(?=[\s,.!?]|$)/i;
+const HURUF_NAMA = /(\bhuruf)\s+(a|aa|bé|cé|dé|é|éf|gé|ha|i|ii|jé|ka|él|ém|én|o|oo|pé|ki|ér|és|té|u|uu|fé|wé|éks|yé|zét)(?=[\s,.!?]|$)/i;
 PP.speakParts = async (parts, gap = 300) => {
   let mine = 0;
   for (let i = 0; i < parts.length; i++) {
