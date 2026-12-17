@@ -4,7 +4,7 @@
 // bintang/telur/stiker, naik-turun level, menu, pengaturan.
 // Setiap game mendaftar lewat PP.daftar({...}) di file game-*.js.
 // =====================================================================
-const APP_VERSION = "2026.12.17-g";
+const APP_VERSION = "2026.12.17-h";
 const MAX_LEVEL = 10;
 const BENAR_NAIK = 5;   // jawaban benar berturut-turut untuk naik level
 const SALAH_TURUN = 3;  // salah berturut-turut untuk turun level
@@ -94,7 +94,7 @@ const STORAGE_KEY = "petualangan_pintar_v5";
 function load(key) {
   try { return JSON.parse(localStorage.getItem(key) || "null"); } catch (e) { return null; }
 }
-const GAME_IDS = ["kata", "angka", "tangkap", "balap", "kartu"];
+const GAME_IDS = ["kata", "angka", "tangkap", "balap", "kartu", "warna"];
 
 const S = (PP.state = {
   stars: 0,
@@ -551,6 +551,8 @@ PP.tap(guidePanda, () => PP.repeatPrompt());
 function renderTop() {
   if (!active) return;
   $("g-level").textContent = "Level " + PP.level();
+  $("g-level").classList.toggle("hidden", !!active.noLevel);
+  $("g-streak").classList.toggle("hidden", !!active.noLevel);
   $("g-stars").textContent = S.stars;
   const st = $("g-streak");
   st.innerHTML = "";
@@ -768,7 +770,7 @@ function renderMenu() {
     const lv = PP.level(g.id);
     let dots = "";
     for (let k = 1; k <= MAX_LEVEL; k++) dots += `<i class="${k <= lv ? "on" : ""}"></i>`;
-    b.innerHTML = `<span class="gc-icon">${g.icon}</span><b class="gc-name">${g.name}</b><small class="gc-desc">${g.desc}</small><span class="gc-level">Level ${lv}</span><span class="gc-dots">${dots}</span>`;
+    b.innerHTML = `<span class="gc-icon">${g.icon}</span><b class="gc-name">${g.name}</b><small class="gc-desc">${g.desc}</small><span class="gc-level">${g.noLevel ? "Bebas" : "Level " + lv}</span><span class="gc-dots">${g.noLevel ? "" : dots}</span>`;
     PP.tap(b, () => {
       PP.sfx.pop();
       PP.openGame(g.id);
@@ -805,7 +807,7 @@ document.querySelectorAll("[data-close]").forEach(b =>
 
 // --- Pengaturan ---
 function updateDiag() {
-  $("diag").textContent = `Versi ${APP_VERSION} • layar ${screen.height} / halaman ${innerHeight}`;
+  $("diag").textContent = `Versi ${APP_VERSION}`;
 }
 PP.tap($("btn-settings"), () => {
   PP.sfx.tap();
@@ -814,7 +816,7 @@ PP.tap($("btn-settings"), () => {
   $("set-sound").checked = S.soundOn;
   const lg = $("set-levels");
   lg.innerHTML = "";
-  GAMES.forEach(g => {
+  GAMES.filter(g => !g.noLevel).forEach(g => {
     lg.appendChild(PP.el("span", "", g.icon + " " + g.name));
     const sel = PP.el("select");
     sel.dataset.game = g.id;
@@ -991,7 +993,7 @@ PP.TRACKS = TRACKS;
 
 // Warna di luar halaman (pita bawah iPhone) disamakan dengan layar yang tampil
 (() => {
-  const BD = { "": "#c4e8d4", kata: "#fff1f2", angka: "#eff6ff", tangkap: "#f0fdf4", balap: "#fffbeb", kartu: "#faf5ff" };
+  const BD = { "": "#c4e8d4", kata: "#fff1f2", angka: "#eff6ff", tangkap: "#f0fdf4", balap: "#fffbeb", kartu: "#faf5ff", warna: "#fdf2f8" };
   const apply = () => {
     const c = document.getElementById("curtain");
     const tirai = c && c.style.display !== "none";

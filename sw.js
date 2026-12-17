@@ -22,6 +22,7 @@ const CORE = [
   "./three.min.js",
   "./game-balap.js",
   "./game-kartu.js",
+  "./game-warna.js",
   "./mulai.js",
   "./manifest.json",
   "./icon.png",
