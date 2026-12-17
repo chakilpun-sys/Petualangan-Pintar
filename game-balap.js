@@ -9,7 +9,7 @@
 (function () {
   const LANES = [-4.2, 0, 4.2];
   const DURASI = 60;          // detik lomba (tanpa turbo/hambatan)
-  const Q_START = 5, Q_GAP = 11, Q_TIMEOUT = 10; // jadwal soal (detik)
+  const Q_START = 10, Q_GAP = 11, APPROACH = 5.5, REPEAT_AT = 2.8; // gerbang jawaban: posisi (detik tempuh), soal muncul APPROACH detik sebelum gerbang
   let LEN = 600;
   const speedOf = lv => 10 + 0.45 * (lv - 1);
   // Keseimbangan: gain/loss dalam detik waktu tempuh. Turbo x1.5 (+0.5 per detik), batu x0.5 (-0.5 per detik), salah jawab x0.6 (-0.4 per detik)
@@ -375,7 +375,7 @@
     const base = speedOf(lv);
     let t = 3, lastLane = -1;
     while (t < DURASI - 3) {
-      const nearQ = qTimes.some(q => t > q - 0.4 && t < q + 1.6);
+      const nearQ = qTimes.some(q => t > q - APPROACH - 0.8 && t < q + 1.8);
       if (!nearQ) {
         let lane = PP.rand(0, 2);
         if (lane === lastLane && Math.random() < 0.6) lane = (lane + PP.rand(1, 2)) % 3;
@@ -418,8 +418,8 @@
         </div>
         <div class="race-count hidden" id="r-count">3</div>
         <div class="race-pop hidden" id="r-pop"></div>
-        <div class="race-q hidden" id="r-q"><button class="rq-ask" id="r-ask"></button><div class="rq-choices" id="r-choices"></div><div class="rq-time"><i id="r-time"></i></div></div>
-        <div class="race-steer" id="r-steer"><button id="r-left">◀</button><button id="r-right">▶</button></div>
+        <div class="race-q hidden" id="r-q"><button class="rq-ask" id="r-ask"></button></div>
+        <div class="race-hint" id="r-hint"><span>◀ ketuk kiri</span><span>ketuk kanan ▶</span></div>
       </div>`;
     const canvas = stage.querySelector(".race-canvas");
     const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
@@ -436,7 +436,8 @@
       W.scene.add(m);
       return { r, m, z: m.position.z, lane, x: LANES[lane], speed: 0, boost: 0, slow: 0, stumble: 0, done: false, time: 0 };
     });
-    T = { renderer, camera, W, racers, cfg, veh, lv, scName, phase: "count", t: 0, rt: 0, correct: 0, asked: 0, skipped: 0, starsGot: 0, rocksHit: 0, qi: 0, finishOrder: [], qActive: null, hideT: 0, tok };
+    const gates = qTimes.map(q => ({ z: -q * speedOf(lv), shown: false, rep: false, boards: [], fade: 0 }));
+    T = { renderer, camera, W, racers, cfg, veh, lv, scName, gates, gi: 0, phase: "count", t: 0, rt: 0, correct: 0, asked: 0, skipped: 0, starsGot: 0, rocksHit: 0, qi: 0, finishOrder: [], qActive: null, hideT: 0, tok };
     const resize = () => {
       const w = canvas.clientWidth, h = canvas.clientHeight;
       renderer.setSize(w, h, false);
@@ -446,8 +447,13 @@
     T.resize = resize;
     addEventListener("resize", resize);
     resize();
-    PP.tapNow(stage.querySelector("#r-left"), () => steer(-1));
-    PP.tapNow(stage.querySelector("#r-right"), () => steer(1));
+    // ketuk separuh kiri layar = belok kiri, separuh kanan = belok kanan
+    const raceEl = stage.querySelector(".race");
+    PP.tapNow(raceEl, e => {
+      if (e.target && e.target.closest && e.target.closest("#r-ask")) return;
+      const r = raceEl.getBoundingClientRect();
+      steer(e.clientX < r.left + r.width / 2 ? -1 : 1);
+    });
     PP.tap(stage.querySelector("#r-ask"), () => T && T.qActive && PP.speak(T.qActive.q.say));
     PP.music("balap");
     countdown();
@@ -492,31 +498,29 @@
     };
     setTimeout(step, 700);
   }
-  // ---------------- SOAL (di kotak bawah, diketuk) ----------------
-  function showQuestion() {
+  // ---------------- SOAL (gerbang jawaban di tiga jalur) ----------------
+  function showGate(g) {
     const q = genQuestion(T.cfg.diff);
-    const order = PP.shuffle(q.choices);
+    g.q = q;
+    g.order = PP.shuffle(q.choices);
+    g.shown = true;
     T.qi++;
-    T.qActive = { q, order, t0: T.rt, rep: false };
+    T.qActive = g;
     clearTimeout(T.hideT);
-    const box = stage.querySelector("#r-q");
-    stage.querySelector("#r-ask").textContent = "🔊 " + q.ask;
-    const cs = stage.querySelector("#r-choices");
-    cs.innerHTML = "";
-    order.forEach((ch, i) => {
-      const b = PP.el("button", "rq-btn", ch.color ? `<i style="background:${ch.color}"></i>` : `<span class="${(ch.count || 0) > 3 ? "tiny" : ""}">${ch.label}</span>`);
-      b.style.borderColor = ACCENTS[i];
-      PP.tapNow(b, () => answer(i, b));
-      cs.appendChild(b);
+    g.order.forEach((ch, i) => {
+      const mat = new THREE.SpriteMaterial({ map: choiceTexture(ch, ACCENTS[i]), transparent: true, depthWrite: false });
+      const sp = new THREE.Sprite(mat);
+      sp.position.set(LANES[i], 2.6, g.z);
+      sp.scale.set(0.01, 0.01, 1);
+      sp.userData.size = 3.1;
+      T.W.scene.add(sp);
+      g.boards.push(sp);
     });
-    const bar = stage.querySelector("#r-time");
-    bar.style.transition = "none"; bar.style.width = "100%";
-    void bar.offsetWidth;
-    bar.style.transition = `width ${Q_TIMEOUT}s linear`; bar.style.width = "0%";
-    box.classList.remove("hidden");
+    stage.querySelector("#r-ask").textContent = "🔊 " + q.ask;
+    stage.querySelector("#r-q").classList.remove("hidden");
     PP.speak(q.say);
   }
-  function hideQuestionBox(ms) {
+  function hideBanner(ms) {
     const box = stage && stage.querySelector("#r-q");
     if (!box) return;
     clearTimeout(T && T.hideT);
@@ -524,15 +528,17 @@
     const h = setTimeout(() => { if (T && T.tok === t0) box.classList.add("hidden"); }, ms);
     if (T) T.hideT = h;
   }
-  function answer(i, btn) {
-    if (!T || !T.qActive) return;
-    const qa = T.qActive;
+  function passGate(g) {
+    const me = T.racers[0];
+    let idx = 0;
+    LANES.forEach((x, k) => { if (Math.abs(x - me.x) < Math.abs(LANES[idx] - me.x)) idx = k; });
+    const ok = g.order[idx].ok;
+    const right = g.order.findIndex(c => c.ok);
+    T.gi++;
     T.qActive = null;
     T.asked++;
-    const me = T.racers[0];
-    const ok = qa.order[i].ok;
-    const right = qa.order.findIndex(c => c.ok);
-    stage.querySelectorAll("#r-choices .rq-btn").forEach((b, k) => { b.disabled = true; if (k === right) b.classList.add("right"); });
+    g.fade = 0.7;
+    g.boards.forEach((b, k) => { b.userData.keep = k === right; });
     if (ok) {
       T.correct++;
       me.boost = 2.0;      // benar: +1,0 detik
@@ -542,19 +548,40 @@
       PP.speak(PP.pick(["Betul! Turbo!", "Hebat! Ngebut!", "Pintar! Wuuush!"]));
     } else {
       me.slow = 2.0;       // salah: -0,8 detik
-      if (btn) btn.classList.add("dim");
       PP.sfx.wrong();
       pop("🐢 Pelan dulu…");
       PP.speak("Belum tepat! Yuk kejar!");
     }
-    hideQuestionBox(900);
+    hideBanner(900);
   }
-  function skipQuestion() {
-    T.qActive = null;
-    T.skipped++;
-    hideQuestionBox(0);
-    pop("⏭️ Lewat dulu", 900);
-    PP.speak(T.qi < T.cfg.n ? "Yuk, coba lagi di soal berikutnya!" : "Yuk, kebut ke garis finis!");
+  function updateGates(dt, base, me) {
+    const gs = T.gates;
+    if (T.phase === "race" && T.gi < gs.length) {
+      const g = gs[T.gi];
+      if (!g.shown && me.z <= g.z + APPROACH * base) showGate(g);
+      if (g.shown && !g.rep && me.z <= g.z + REPEAT_AT * base) { g.rep = true; PP.speak(g.q.say); }
+      if (g.shown && me.z <= g.z) passGate(g);
+    }
+    // animasi papan jawaban: membesar saat muncul, memudar setelah dilewati
+    gs.forEach(g => {
+      if (!g.boards.length) return;
+      g.boards.forEach(b => {
+        const goal = b.userData.size * (b.userData.keep && g.fade > 0 ? 1.35 : 1);
+        const k = Math.min(1, dt * 7);
+        const s = b.scale.x + (goal - b.scale.x) * k;
+        b.scale.set(s, s, 1);
+        if (g.fade > 0 && !b.userData.keep) b.material.opacity = Math.max(0, g.fade / 0.7);
+      });
+      if (g.fade > 0) {
+        g.fade -= dt;
+        if (g.fade <= 0) {
+          g.boards.forEach(b => { T.W.scene.remove(b); if (b.material.map) b.material.map.dispose(); b.material.dispose(); });
+          g.boards = [];
+        } else {
+          g.boards.forEach(b => { if (b.userData.keep) b.material.opacity = Math.min(1, g.fade / 0.35); });
+        }
+      }
+    });
   }
 
   function update(dt) {
@@ -563,15 +590,10 @@
     const racing = T.phase === "race";
     if (racing) {
       T.rt += dt;
-      // jadwal soal berdasarkan waktu
-      if (!T.qActive && T.qi < T.cfg.n && T.rt >= Q_START + T.qi * Q_GAP && me.z > -LEN + 70) showQuestion();
-      if (T.qActive) {
-        const age = T.rt - T.qActive.t0;
-        if (!T.qActive.rep && age > Q_TIMEOUT / 2) { T.qActive.rep = true; PP.speak(T.qActive.q.say); }
-        if (age >= Q_TIMEOUT) skipQuestion();
-      }
       if (T.rt > 170 && !me.done) me.done = true; // pengaman
     }
+    updateGates(dt, base, me);
+    if (T.rt > 6) { const h = stage.querySelector("#r-hint"); if (h) h.classList.add("gone"); }
     // pemain
     let sp = base;
     if (me.boost > 0) { sp *= BOOST_MUL; me.boost -= dt; }
@@ -668,7 +690,7 @@
   function finish() {
     T.phase = "end";
     T.qActive = null;
-    hideQuestionBox(0);
+    hideBanner(0);
     const me = T.racers[0];
     const place = T.finishOrder.indexOf(me) + 1;
     const ratio = T.asked ? T.correct / T.asked : 1;
@@ -697,7 +719,7 @@
       const res = PP.el("div", "race-result", `
         <div class="rr-medal">${medal}</div>
         <div class="rr-title">Juara ${place}!</div>
-        <div class="rr-line">✅ Benar ${T.correct} dari ${T.asked} soal${T.skipped ? ` (${T.skipped} dilewati)` : ""}</div>
+        <div class="rr-line">✅ Benar ${T.correct} dari ${T.asked} soal</div>
         <div class="rr-line">⭐ Dapat ${stars} bintang${T.starsGot ? ` (ambil ${T.starsGot} bintang di jalan)` : ""}</div>
         ${place === 1 ? `<div class="rr-line">🏆 Piala ke-${S.trophies}!</div>` : ""}
         <div class="rr-btns"><button class="btn-main" id="rr-again">🔁 Balap Lagi</button><button class="btn-soft" id="rr-pick">🚗 Ganti Kendaraan</button></div>`);
