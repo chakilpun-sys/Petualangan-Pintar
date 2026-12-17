@@ -12,12 +12,14 @@
   const Q_START = 5, Q_GAP = 11, Q_TIMEOUT = 10; // jadwal soal (detik)
   let LEN = 600;
   const speedOf = lv => 10 + 0.45 * (lv - 1);
+  // Keseimbangan: gain/loss dalam detik waktu tempuh. Turbo x1.5 (+0.5 per detik), batu x0.5 (-0.5 per detik), salah jawab x0.6 (-0.4 per detik)
+  const BOOST_MUL = 1.5, STUMBLE_MUL = 0.5, SLOW_MUL = 0.6;
   const BALAP_LEVEL = {
     // n = jumlah soal, diff = tingkat soal (1-4), opp = kekuatan lawan, gap = jarak antar benda di jalan (detik)
-    1: { n: 4, diff: 1, opp: 0.8, gap: 3.2 },  2: { n: 4, diff: 1, opp: 0.84, gap: 3.0 }, 3: { n: 4, diff: 2, opp: 0.86, gap: 2.8 },
-    4: { n: 4, diff: 2, opp: 0.88, gap: 2.6 }, 5: { n: 4, diff: 2, opp: 0.9, gap: 2.4 },  6: { n: 5, diff: 3, opp: 0.92, gap: 2.3 },
-    7: { n: 5, diff: 3, opp: 0.94, gap: 2.2 }, 8: { n: 5, diff: 3, opp: 0.96, gap: 2.0 }, 9: { n: 5, diff: 4, opp: 0.98, gap: 1.9 },
-    10: { n: 5, diff: 4, opp: 1.0, gap: 1.8 }
+    1: { n: 4, diff: 1, opp: 0.96, gap: 3.2 },  2: { n: 4, diff: 1, opp: 0.97, gap: 3.0 }, 3: { n: 4, diff: 2, opp: 0.98, gap: 2.8 },
+    4: { n: 4, diff: 2, opp: 0.985, gap: 2.6 }, 5: { n: 4, diff: 2, opp: 0.99, gap: 2.4 },  6: { n: 5, diff: 3, opp: 1.0, gap: 2.3 },
+    7: { n: 5, diff: 3, opp: 1.01, gap: 2.2 }, 8: { n: 5, diff: 3, opp: 1.02, gap: 2.0 }, 9: { n: 5, diff: 4, opp: 1.03, gap: 1.9 },
+    10: { n: 5, diff: 4, opp: 1.04, gap: 1.8 }
   };
   const temaLevel = lv => (lv <= 2 ? "kota" : lv <= 4 ? "hutan" : lv <= 6 ? "pantai" : lv <= 8 ? "salju" : "angkasa");
   const TEMA_NAMA = { kota: "Kota", hutan: "Hutan", pantai: "Pantai", salju: "Salju", angkasa: "Angkasa" };
@@ -533,13 +535,13 @@
     stage.querySelectorAll("#r-choices .rq-btn").forEach((b, k) => { b.disabled = true; if (k === right) b.classList.add("right"); });
     if (ok) {
       T.correct++;
-      me.boost = 2.6;
+      me.boost = 2.0;      // benar: +1,0 detik
       PP.sfx.boost();
       PP.confetti(30);
       pop("🚀 TURBO!");
       PP.speak(PP.pick(["Betul! Turbo!", "Hebat! Ngebut!", "Pintar! Wuuush!"]));
     } else {
-      me.slow = 1.2;
+      me.slow = 2.0;       // salah: -0,8 detik
       if (btn) btn.classList.add("dim");
       PP.sfx.wrong();
       pop("🐢 Pelan dulu…");
@@ -572,16 +574,25 @@
     }
     // pemain
     let sp = base;
-    if (me.boost > 0) { sp *= 1.7; me.boost -= dt; }
-    if (me.slow > 0) { sp *= 0.6; me.slow -= dt; }
-    if (me.stumble > 0) { sp *= 0.5; me.stumble -= dt; }
+    if (me.boost > 0) { sp *= BOOST_MUL; me.boost -= dt; }
+    if (me.slow > 0) { sp *= SLOW_MUL; me.slow -= dt; }
+    if (me.stumble > 0) { sp *= STUMBLE_MUL; me.stumble -= dt; }
     me.speed += (sp - me.speed) * Math.min(1, dt * 3);
     if (!me.done) me.z -= me.speed * dt;
-    // lawan (menyesuaikan diri dengan posisi anak supaya tetap seru)
+    // lawan: kecepatan dasar setara pemain, irama sendiri, kadang menabrak batu atau dapat turbo,
+    // dan penyesuaian posisi yang kecil (supaya tidak mustahil dikejar dan tidak terlalu jauh tertinggal)
     T.racers.slice(1).forEach((o, k) => {
       if (o.done) { o.z -= base * 0.4 * dt; return; }
       const gap = o.z - me.z; // positif = lawan di belakang
-      const f = T.cfg.opp + (k ? -0.03 : 0.02) + Math.max(-0.25, Math.min(0.3, gap * 0.012));
+      if (racing) {
+        if (o.stumble <= 0 && o.boost <= 0) {
+          if (Math.random() < dt * 0.05) o.stumble = 2.0;
+          else if (Math.random() < dt * 0.05) o.boost = 1.6;
+        }
+      }
+      let f = T.cfg.opp + (k ? -0.02 : 0.02) + Math.max(-0.06, Math.min(0.08, gap * 0.004));
+      if (o.boost > 0) { f *= BOOST_MUL; o.boost -= dt; }
+      if (o.stumble > 0) { f *= STUMBLE_MUL; o.stumble -= dt; }
       o.speed += (base * f - o.speed) * Math.min(1, dt * 2);
       o.z -= o.speed * dt;
       if (Math.random() < dt * 0.25) o.lane = PP.rand(0, 2);
@@ -591,7 +602,7 @@
       r.m.position.x = r.x;
       r.m.position.z = r.z;
       r.m.rotation.y = (LANES[r.lane] - r.x) * -0.08;
-      r.m.rotation.z = idx === 0 && me.stumble > 0 ? Math.sin(T.t * 30) * 0.18 : 0;
+      r.m.rotation.z = r.stumble > 0 ? Math.sin(T.t * 30) * 0.18 : 0;
       r.m.children.forEach(c => { if (c.name === "wheel") c.rotation.x -= r.speed * dt; if (c.name === "flame") c.scale.set(1, 0.7 + Math.random() * 0.4 + (r.boost > 0 ? 0.5 : 0), 1); });
       if (!r.done && r.z <= -LEN) { r.done = true; T.finishOrder.push(r); }
     });
@@ -605,17 +616,17 @@
       if (it.type === "rock") {
         it.obj.visible = false;
         T.rocksHit++;
-        me.stumble = 0.9;
+        me.stumble = 2.0;    // batu: -1,0 detik
         PP.sfx.bump();
         pop("💥 Aduh!", 800);
       } else if (it.type === "star") {
         it.obj.visible = false;
         T.starsGot++;
         PP.sfx.ting(T.starsGot);
-        me.boost = Math.max(me.boost, 0.6);
+        me.boost = Math.max(me.boost, 0.6); // bintang: +0,3 detik
       } else {
         it.obj.visible = false;
-        me.boost = Math.max(me.boost, 2.0);
+        me.boost = Math.max(me.boost, 1.6); // petir: +0,8 detik
         PP.sfx.zing();
         pop("⚡ Ngebut!", 900);
       }
