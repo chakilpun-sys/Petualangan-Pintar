@@ -217,23 +217,30 @@
     let mode = "coret", ci = 4, drawing = false, lastPt = null, ch = null, chDone = 0, stars = 0, busy = false, lastTs = 0;
     const myTok = tok;
     // jendela pandang (satuan 0..100) yang meluncur ke bagian yang sedang ditantang
-    const win = { x0: 0, y0: 0, w: 100 }, tgt = { x0: 0, y0: 0, w: 100 };
+    // kanvas memenuhi kotak; 1 satuan = K piksel layar (sisi pendek = 100 satuan)
+    const BW = Math.max(1, board.clientWidth), BH = Math.max(1, board.clientHeight);
+    const dprV = Math.min(2, window.devicePixelRatio || 1);
+    view.width = Math.round(BW * dprV); view.height = Math.round(BH * dprV);
+    const K = Math.min(BW, BH) / 100;
+    const FULL_W = BW / K, FULL_H = BH / K;
+    const win = { x0: (100 - FULL_W) / 2, y0: (100 - FULL_H) / 2, w: FULL_W, h: FULL_H };
+    const tgt = Object.assign({}, win);
 
     function fitTarget() {
       if (ch && ch.part.probes.length) {
         const xs = ch.part.probes.map(p => p[0]), ys = ch.part.probes.map(p => p[1]);
         const minx = Math.min(...xs), maxx = Math.max(...xs), miny = Math.min(...ys), maxy = Math.max(...ys);
         const span = Math.max(maxx - minx, maxy - miny) + 12;
-        const size = Math.min(100, Math.max(45, span / 0.7));
+        const ws = Math.min(FULL_W, Math.max(45, span / 0.7));
+        const hs = ws * FULL_H / FULL_W;
         const cx = (minx + maxx) / 2, cy = (miny + maxy) / 2;
-        tgt.w = size;
-        tgt.x0 = Math.max(0, Math.min(100 - size, cx - size / 2));
-        tgt.y0 = Math.max(0, Math.min(100 - size, cy - size / 2));
-      } else { tgt.x0 = 0; tgt.y0 = 0; tgt.w = 100; }
+        tgt.w = ws; tgt.h = hs;
+        tgt.x0 = cx - ws / 2; tgt.y0 = cy - hs / 2;
+      } else Object.assign(tgt, { x0: (100 - FULL_W) / 2, y0: (100 - FULL_H) / 2, w: FULL_W, h: FULL_H });
     }
     function pt(e) {
       const r = view.getBoundingClientRect();
-      return { x: win.x0 + (e.clientX - r.left) / r.width * win.w, y: win.y0 + (e.clientY - r.top) / r.height * win.w };
+      return { x: win.x0 + (e.clientX - r.left) / r.width * win.w, y: win.y0 + (e.clientY - r.top) / r.height * win.h };
     }
     function stroke(p1, p2, erase) {
       pg.save(); pg.scale(U, U); pg.clip(a.union);
@@ -357,10 +364,11 @@
       const dt = lastTs ? Math.min(0.05, (ts - lastTs) / 1000) : 0.016;
       lastTs = ts;
       const k = Math.min(1, dt * 4);
-      win.x0 += (tgt.x0 - win.x0) * k; win.y0 += (tgt.y0 - win.y0) * k; win.w += (tgt.w - win.w) * k;
-      const f = SZ / win.w;
+      win.x0 += (tgt.x0 - win.x0) * k; win.y0 += (tgt.y0 - win.y0) * k;
+      win.w += (tgt.w - win.w) * k; win.h += (tgt.h - win.h) * k;
+      const f = view.width / win.w;
       vg.setTransform(1, 0, 0, 1, 0, 0);
-      vg.fillStyle = "#fff"; vg.fillRect(0, 0, SZ, SZ);
+      vg.fillStyle = "#fff"; vg.fillRect(0, 0, view.width, view.height);
       vg.setTransform(f, 0, 0, f, -win.x0 * f, -win.y0 * f);
       vg.drawImage(paint, 0, 0, 100, 100);
       vg.drawImage(a.outline, 0, 0, 100, 100);
