@@ -143,7 +143,12 @@
   }
   function say(text, speak = text) {
     const b = stage.querySelector("#wr-say");
-    if (b) { b.textContent = text; b._speak = speak; }
+    if (b) {
+      b.textContent = text; b._speak = speak;
+      b.classList.remove("faded");
+      clearTimeout(b._f);
+      b._f = setTimeout(() => b.classList.add("faded"), 4500);
+    }
     return PP.speak(speak);
   }
   function sayBox() {
@@ -184,34 +189,51 @@
     teardown(); tok = PP.newRound();
     const a = ARTS[type]; prep(a);
     stage.innerHTML = "";
-    stage.appendChild(sayBox());
+    const wrap = PP.el("div", "wr-wrap", "");
+    wrap.appendChild(sayBox());
     const board = PP.el("div", "wr-board", "");
     const view = newCanvas(SZ); view.id = "wr-view";
     board.appendChild(view);
-    stage.appendChild(board);
+    wrap.appendChild(board);
+    const done = PP.el("button", "wr-done", "✅");
+    wrap.appendChild(done);
+    stage.appendChild(wrap);
+    const dock = PP.el("div", "wr-dock", "");
     const tools = PP.el("div", "wr-tools", `
       <button data-m="coret" class="on">🖌️<small>Coret</small></button>
       <button data-m="isi">🪣<small>Isi</small></button>
       <button data-m="hapus">🧽<small>Hapus</small></button>
       <button data-m="ulang">🗑️<small>Ulang</small></button>`);
-    stage.appendChild(tools);
     const pal = PP.el("div", "wr-pal", "");
     COLORS.forEach(([n, hex], i) => {
       const s = PP.el("button", "wr-sw" + (i === 4 ? " on" : ""), "");
       s.style.background = hex; s.dataset.i = i;
       pal.appendChild(s);
     });
-    stage.appendChild(pal);
-    const done = PP.el("button", "wr-btn wr-done", "Selesai ✅");
-    stage.appendChild(done);
+    dock.appendChild(tools); dock.appendChild(pal);
+    stage.appendChild(dock);
 
     const paint = newCanvas(SZ), pg = paint.getContext("2d"), vg = view.getContext("2d");
-    let mode = "coret", ci = 4, drawing = false, lastPt = null, ch = null, chDone = 0, stars = 0, busy = false;
+    let mode = "coret", ci = 4, drawing = false, lastPt = null, ch = null, chDone = 0, stars = 0, busy = false, lastTs = 0;
     const myTok = tok;
+    // jendela pandang (satuan 0..100) yang meluncur ke bagian yang sedang ditantang
+    const win = { x0: 0, y0: 0, w: 100 }, tgt = { x0: 0, y0: 0, w: 100 };
 
+    function fitTarget() {
+      if (ch && ch.part.probes.length) {
+        const xs = ch.part.probes.map(p => p[0]), ys = ch.part.probes.map(p => p[1]);
+        const minx = Math.min(...xs), maxx = Math.max(...xs), miny = Math.min(...ys), maxy = Math.max(...ys);
+        const span = Math.max(maxx - minx, maxy - miny) + 12;
+        const size = Math.min(100, Math.max(45, span / 0.7));
+        const cx = (minx + maxx) / 2, cy = (miny + maxy) / 2;
+        tgt.w = size;
+        tgt.x0 = Math.max(0, Math.min(100 - size, cx - size / 2));
+        tgt.y0 = Math.max(0, Math.min(100 - size, cy - size / 2));
+      } else { tgt.x0 = 0; tgt.y0 = 0; tgt.w = 100; }
+    }
     function pt(e) {
       const r = view.getBoundingClientRect();
-      return { x: (e.clientX - r.left) / r.width * 100, y: (e.clientY - r.top) / r.height * 100 };
+      return { x: win.x0 + (e.clientX - r.left) / r.width * win.w, y: win.y0 + (e.clientY - r.top) / r.height * win.w };
     }
     function stroke(p1, p2, erase) {
       pg.save(); pg.scale(U, U); pg.clip(a.union);
@@ -250,7 +272,7 @@
     }
     function nextChallenge() {
       if (chDone >= 3) {
-        ch = null; setHint();
+        ch = null; setHint(); fitTarget();
         say("Bebas! Warnai sesukamu!");
         return;
       }
@@ -258,7 +280,7 @@
       const part = PP.pick(cand);
       let c; do { c = PP.rand(0, COLORS.length - 1); } while (COLORS[c][0] === "hitam" || COLORS[c][0] === "cokelat");
       ch = { part, ci: c };
-      setHint();
+      setHint(); fitTarget();
       say(`🎯 Warnai ${part.n} dengan warna ${COLORS[c][0]}!`, `Warnai ${part.n} dengan warna ${COLORS[c][0]}!`);
     }
     function afterPaint() {
@@ -270,7 +292,7 @@
       if (stars < 3) { stars++; PP.addStar(1); PP.save(); PP.renderTop(); }
       const nm = PP.name();
       PP.speak(PP.pick(["Hebat!", "Pintar!", "Keren sekali!", nm ? `Bagus ${nm}!` : "Bagus!"]));
-      ch = null; setHint();
+      ch = null; setHint(); fitTarget();
       setTimeout(() => { if (PP.alive(myTok)) { busy = false; nextChallenge(); } }, 1500);
     }
 
@@ -330,18 +352,22 @@
       showScene(type, sprite, others);
     });
 
-    // gambar ulang terus (untuk sorotan tantangan)
     function frame(ts) {
       raf = requestAnimationFrame(frame);
+      const dt = lastTs ? Math.min(0.05, (ts - lastTs) / 1000) : 0.016;
+      lastTs = ts;
+      const k = Math.min(1, dt * 4);
+      win.x0 += (tgt.x0 - win.x0) * k; win.y0 += (tgt.y0 - win.y0) * k; win.w += (tgt.w - win.w) * k;
+      const f = SZ / win.w;
+      vg.setTransform(1, 0, 0, 1, 0, 0);
       vg.fillStyle = "#fff"; vg.fillRect(0, 0, SZ, SZ);
-      vg.drawImage(paint, 0, 0);
-      vg.drawImage(a.outline, 0, 0);
+      vg.setTransform(f, 0, 0, f, -win.x0 * f, -win.y0 * f);
+      vg.drawImage(paint, 0, 0, 100, 100);
+      vg.drawImage(a.outline, 0, 0, 100, 100);
       if (ch) {
-        const al = 0.45 + 0.35 * Math.sin(ts / 220);
-        vg.save(); vg.scale(U, U);
-        vg.lineWidth = 2.6; vg.setLineDash([4, 3]); vg.strokeStyle = `rgba(249,115,22,${al})`;
+        const al = 0.5 + 0.35 * Math.sin(ts / 220);
+        vg.lineWidth = 3 / f; vg.strokeStyle = `rgba(249,115,22,${al})`;
         vg.stroke(ch.part.path);
-        vg.restore();
       }
     }
     raf = requestAnimationFrame(frame);
