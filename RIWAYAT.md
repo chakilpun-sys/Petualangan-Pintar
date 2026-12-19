@@ -40,6 +40,13 @@ Aplikasi edukasi untuk Karin (4 tahun), dibuat pemilik sendiri. PWA (HTML/CSS/JS
 - Tombol zoom manual di Gambar Hidup: sengaja tidak dibuat.
 - Aplikasi Android (APK): rencana lama, belum masuk tahap.
 
+## Audit (2026-12-20)
+Dilakukan membaca repo, tanpa mengubah kode. Hasil ini referensi, bukan perintah.
+- **Baik:** versi konsisten (`2026.12.17-j`), `sw.js` memuat semua file game dan data, tidak ada kunci API atau sandi di kode aplikasi, koleksi Gambar Hidup dibatasi 12 gambar.
+- **Dibenahi (2026-12-20):** folder sisa jalur suara (`suara-mentah`, `uji-suara`, `suara-sumber`, `uji-suara.html`) dihapus dari repo. Riwayatnya tetap ada di git. Repo ini publik lewat GitHub Pages, dan folder itu berisi tautan ElevenLabs yang sudah kedaluwarsa.
+- **Perlu diperhatikan:** nama game di catatan lama "Gambar Jadi Hidup", di menu "Gambar Hidup". Pengujian di HP anak untuk versi `-f` sampai `-j` masih berupa laporan lisan. Mulai sekarang setiap versi dicatat "dites di HP anak: ya/belum".
+- **Catatan teknis:** `three.min.js` (r152) memunculkan peringatan deprecated di konsol. Tidak mengganggu sekarang.
+
 ## Cara kerja
 - Setiap perubahan: uji di browser, naikkan versi di `inti.js`, commit, push, lalu catat di bagian Keputusan.
 - Pemilik mengetes di HP anak, lalu melapor di chat.
