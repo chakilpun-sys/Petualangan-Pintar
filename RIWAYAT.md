@@ -1,0 +1,46 @@
+# Riwayat Petualangan Pintar
+
+Satu-satunya sumber kebenaran proyek. Baca file ini dulu sebelum mengubah apa pun.
+
+## Tujuan
+Aplikasi edukasi untuk Karin (4 tahun), dibuat pemilik sendiri. PWA (HTML/CSS/JS) di GitHub Pages: https://chakilpun-sys.github.io/Petualangan-Pintar/
+
+## Batasan
+- Dikerjakan hanya dari HP pemilik (Itel City 100). Tidak ada laptop.
+- Gratis. Tidak menambah layanan berbayar tanpa izin.
+- HP anak: iPhone 11 (layar kecil, Safari).
+- Game baru hanya ditambah saat pemilik merasa perlu (anak mulai bosan), bukan mengikuti jadwal.
+- Setiap keputusan didiskusikan dulu, dikerjakan setelah pemilik setuju.
+
+## Peta tahap
+- **Pondasi (sekarang):** semua game yang ada stabil di HP Karin. Tanda selesai: pemilik bilang sudah lolos uji di HP anak.
+- **Dinding:** game 7 "Tulis", bertahap:
+  1. Tulis huruf dan angka dari ingatan (huruf kecil dan kapital sama-sama diterima).
+  2. Tantangan konteks kapital di level akhir.
+  3. Nama lengkap "Khairina Mizani", dipecah per kata. Panggilan tetap Karin.
+  4. Bantuan bertingkat (bayangan huruf memudar saat macet) dan layar kecil (satu kata per layar, kotak besar).
+  Tanda selesai: Karin bisa main tanpa macet dan pemilik setuju.
+- **Atap:** game 8 sampai 10 (tiga slot tersisa). Game 11 berfungsi sebagai pengganti: daftar menu diatur di satu tempat, progres per game memakai id tetap, game lama dicabut dari menu tanpa dihapus dari file.
+
+## Keputusan (berurutan)
+- 2026-12-17: Balapan Panda diseimbangkan (lawan setara, hadiah dan hukuman seimbang). Versi `2026.12.17-f`, commit 94f430e.
+- 2026-12-17: Balapan Panda: jawaban lewat jalur, kemudi ketuk separuh kiri/kanan layar. Versi `2026.12.17-g`, commit 0a48c92.
+- 2026-12-17: Game 6 "Gambar Hidup" dibuat: coret bebas, isi cepat, hapus, tantangan warna, gambar jadi hidup, Koleksiku. Versi `2026.12.17-h`, commit 105297b.
+- 2026-12-17: Gambar Hidup: kanvas penuh kotak, dok warna di bawah, tombol selesai melayang, zoom otomatis ke bagian yang ditantang. Versi `-i` (fbc667e) lalu `-j` (b7376bc). Pemilik menilai sudah lebih baik.
+- 2026-12-17: Game 7 "Tulis" disetujui sebagai rencana (dinding). Belum dikerjakan.
+- 2026-12-20: Riwayat ini dibuat. Tahap pondasi berjalan.
+
+## Sudah dites di HP anak
+- Balapan Panda, Hitung Ceria, Susun Kata, Tangkap Benda, Kartu Ajaib: dinyatakan aman oleh pemilik (2026-12-16).
+- Gambar Hidup: pemilik sudah mencoba di HP anak (2026-12-17). Zoom dan layar penuh dinilai lebih baik (`-j`).
+
+## Belum dikerjakan
+- Game 7 "Tulis" (dinding).
+- Game 8 sampai 10 (atap).
+- Tombol zoom manual di Gambar Hidup: sengaja tidak dibuat.
+- Aplikasi Android (APK): rencana lama, belum masuk tahap.
+
+## Cara kerja
+- Setiap perubahan: uji di browser, naikkan versi di `inti.js`, commit, push, lalu catat di bagian Keputusan.
+- Pemilik mengetes di HP anak, lalu melapor di chat.
+- Versi baru terpakai setelah aplikasi dibuka dua kali (alur update sw.js).
