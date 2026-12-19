@@ -4,7 +4,7 @@
 // bintang/telur/stiker, naik-turun level, menu, pengaturan.
 // Setiap game mendaftar lewat PP.daftar({...}) di file game-*.js.
 // =====================================================================
-const APP_VERSION = "2026.12.17-j";
+const APP_VERSION = "2026.12.20-k";
 const MAX_LEVEL = 10;
 const BENAR_NAIK = 5;   // jawaban benar berturut-turut untuk naik level
 const SALAH_TURUN = 3;  // salah berturut-turut untuk turun level
@@ -203,7 +203,30 @@ PP.stickerById = id => ALL_STICKERS.find(s => s.id === id);
 const IS_IOS = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
 try { if (navigator.audioSession) navigator.audioSession.type = "playback"; } catch (e) {}
 
-const AC = (() => { const C = window.AudioContext || window.webkitAudioContext; return new C(); })();
+// Audio diam: dipakai kalau Web Audio tidak tersedia atau gagal dibuat, supaya permainan tetap jalan.
+function audioDiam() {
+  const p = new Proxy(function () {}, {
+    get(t, k) {
+      if (k === "state") return "suspended";
+      if (k === "currentTime") return 0;
+      if (k === "then") return res => { if (res) res(undefined); return p; };
+      if (k === "catch" || k === "finally") return () => p;
+      if (k === Symbol.toPrimitive) return () => 0;
+      return p;
+    },
+    apply() { return p; },
+    construct() { return p; },
+    set() { return true; }
+  });
+  return p;
+}
+const AC = (() => {
+  try {
+    const C = window.AudioContext || window.webkitAudioContext;
+    if (C) return new C();
+  } catch (e) {}
+  return audioDiam();
+})();
 const master = AC.createGain();
 const comp = AC.createDynamicsCompressor();
 comp.threshold.value = -14;
