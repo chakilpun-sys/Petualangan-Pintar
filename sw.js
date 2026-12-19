@@ -101,25 +101,32 @@ async function remoteVersion(ms) {
 }
 
 // ---- siapkan permainan: lengkapi simpanan aktif (hanya yang belum ada) ----
-async function ensureActive(withProgress) {
+async function ensureActive(withProgress, coba = 0) {
   const m = await readMeta();
   if (!m.active) { m.active = "pp-init"; await writeMeta(m); }
   const cache = await caches.open(m.active);
   const total = CORE.length;
-  let done = 0;
+  let done = 0, gagal = 0;
   if (withProgress) await broadcast({ type: "precache", done, total });
   await Promise.all(
     CORE.map(async url => {
+      let ok = false;
       try {
-        if (!(await cache.match(url))) {
+        if (await cache.match(url)) ok = true;
+        else {
           const res = await fetch(new Request(url, { cache: "reload" }));
-          if (res.ok) await cache.put(url, res);
+          if (res.ok) { await cache.put(url, res); ok = true; }
         }
       } catch (e) {}
-      done++;
+      // progres hanya naik untuk file yang benar-benar tersedia
+      if (ok) done++; else gagal++;
       if (withProgress) await broadcast({ type: "precache", done, total });
     })
   );
+  // ada file yang gagal: coba lagi pelan-pelan (maks. 20 kali); persiapan tidak dianggap 100%
+  if (gagal > 0 && coba < 20) {
+    setTimeout(() => ensureActive(withProgress, coba + 1), Math.min(30000, 3000 * (coba + 1)));
+  }
 }
 
 // ---- unduh versi baru di belakang ke simpanan terpisah ----
