@@ -8,10 +8,13 @@
   document.getElementById("curtain-version").textContent = "Versi " + APP_VERSION;
 
   let shown = false;
-  let lastMove = Date.now(), lastPct = -1;
-  function setProgress(done, total) {
-    const pct = total ? Math.round((done / total) * 100) : 100;
-    if (pct !== lastPct) { lastPct = pct; lastMove = Date.now(); }
+  let lastMove = Date.now(), maxPct = 0, lastGagal = 0;
+  // kemajuan hanya dihitung saat persentase naik ke rekor baru; putaran ulang yang mulai dari 0 tidak dihitung
+  function setProgress(done, total, gagal) {
+    lastGagal = gagal || 0;
+    const pct0 = total ? Math.round((done / total) * 100) : 100;
+    if (pct0 > maxPct) { maxPct = pct0; lastMove = Date.now(); }
+    const pct = maxPct;
     fill.style.width = pct + "%";
     text.textContent = pct >= 100 ? "Siap bermain!" : "Menyiapkan permainan… " + pct + "%";
     if (pct >= 100) ready();
@@ -26,7 +29,7 @@
 
   if ("serviceWorker" in navigator && location.protocol.startsWith("http")) {
     navigator.serviceWorker.addEventListener("message", e => {
-      if (e.data && e.data.type === "precache") setProgress(e.data.done, e.data.total);
+      if (e.data && e.data.type === "precache") setProgress(e.data.done, e.data.total, e.data.gagal);
     });
     navigator.serviceWorker
       .register("sw.js")
@@ -54,9 +57,10 @@
     if (shown) { clearInterval(guard); return; }
     if (Date.now() - lastMove > 30000) {
       clearInterval(guard);
-      text.textContent = "Koneksi lambat, tetap bisa main";
+      // sebagian file belum ada: tetap boleh masuk, tapi jelaskan dengan jujur
+      text.textContent = lastGagal > 0 ? "Sebagian permainan belum siap. Coba buka lagi nanti." : "Koneksi lambat, tetap bisa main";
       ready();
-      text.textContent = "Koneksi lambat, tetap bisa main";
+      text.textContent = lastGagal > 0 ? "Sebagian permainan belum siap. Coba buka lagi nanti." : "Koneksi lambat, tetap bisa main";
     }
   }, 2000);
 

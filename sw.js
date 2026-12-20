@@ -101,13 +101,14 @@ async function remoteVersion(ms) {
 }
 
 // ---- siapkan permainan: lengkapi simpanan aktif (hanya yang belum ada) ----
-async function ensureActive(withProgress, coba = 0) {
+// Satu putaran: unduh file yang belum ada di simpanan aktif. Mengembalikan jumlah file yang gagal.
+async function satuPutaran(withProgress) {
   const m = await readMeta();
   if (!m.active) { m.active = "pp-init"; await writeMeta(m); }
   const cache = await caches.open(m.active);
   const total = CORE.length;
   let done = 0, gagal = 0;
-  if (withProgress) await broadcast({ type: "precache", done, total });
+  if (withProgress) await broadcast({ type: "precache", done, total, gagal });
   await Promise.all(
     CORE.map(async url => {
       let ok = false;
@@ -120,13 +121,34 @@ async function ensureActive(withProgress, coba = 0) {
       } catch (e) {}
       // progres hanya naik untuk file yang benar-benar tersedia
       if (ok) done++; else gagal++;
-      if (withProgress) await broadcast({ type: "precache", done, total });
+      if (withProgress) await broadcast({ type: "precache", done, total, gagal });
     })
   );
-  // ada file yang gagal: coba lagi pelan-pelan (maks. 20 kali); persiapan tidak dianggap 100%
-  if (gagal > 0 && coba < 20) {
-    setTimeout(() => ensureActive(withProgress, coba + 1), Math.min(30000, 3000 * (coba + 1)));
+  return gagal;
+}
+
+// Saat install: satu putaran saja (install tidak boleh menggantung karena file yang gagal).
+async function ensureActive(withProgress) {
+  return satuPutaran(withProgress);
+}
+
+// Persiapan bertahap: hanya satu proses dalam satu waktu. Coba ulang file yang gagal sampai 20 kali.
+let sedangPersiapan = null;
+function persiapanBertahap(withProgress) {
+  if (!sedangPersiapan) {
+    sedangPersiapan = (async () => {
+      try {
+        for (let coba = 0; coba <= 20; coba++) {
+          const gagal = await satuPutaran(withProgress);
+          if (!gagal) break;
+          await new Promise(r => setTimeout(r, Math.min(30000, 3000 * (coba + 1))));
+        }
+      } finally {
+        sedangPersiapan = null;
+      }
+    })();
   }
+  return sedangPersiapan;
 }
 
 // ---- unduh versi baru di belakang ke simpanan terpisah ----
@@ -165,7 +187,7 @@ function cekDanSiapkan() {
       try {
         await broadcast({ type: "precache", done: 0, total: CORE.length });
         const rv = await remoteVersion(2500);
-        await ensureActive(true);
+        await persiapanBertahap(true);
         if (rv) await unduhDiBelakang(rv);
       } catch (e) {
       } finally {
