@@ -31,6 +31,7 @@ Aplikasi edukasi untuk Karin (4 tahun), dibuat pemilik sendiri. PWA (HTML/CSS/JS
 - 2026-12-20: Riwayat ini dibuat.
 - 2026-12-20: Tahap stabilitas dari audit: (1) workflow `ambil-suara` dan `uji-suara` dihapus (60d3b56); (2) pengaman audio, permainan tetap jalan tanpa Web Audio, versi `2026.12.20-k` (81e6f99); (3) service worker: progres hanya untuk file yang tersedia, file gagal dicoba ulang, versi `2026.12.20-l` (7f6d565). Diuji di browser: dengan dan tanpa audio, dan simulasi satu file hilang.
 - 2026-12-20: Perbaikan pengaman Service Worker (versi `2026.12.20-m`): satu proses persiapan dalam satu waktu, progres dihitung dari rekor tertinggi (putaran ulang tidak lagi mereset kemajuan), dan jika ada file wajib yang belum ada, layar menjelaskan 'Sebagian permainan belum siap'. Diuji: file hilang (tombol muncul di sekitar 30 detik), file kembali (selesai sendiri), dan kondisi normal. Tahap pondasi berjalan.
+- 2026-12-20: Level lanjut (versi `2026.12.20-n`): setelah anak mencapai level 4 di sebuah game, level di atas 4 tertahan sampai game itu dibuka lagi (tanpa menunggu ganti hari). Berlaku juga untuk Balapan Panda. Pengaturan orang tua tetap bisa mengatur level secara manual.
 
 ## Sudah dites di HP anak
 - Balapan Panda, Hitung Ceria, Susun Kata, Tangkap Benda, Kartu Ajaib: dinyatakan aman oleh pemilik (2026-12-16).

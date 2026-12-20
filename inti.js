@@ -4,7 +4,7 @@
 // bintang/telur/stiker, naik-turun level, menu, pengaturan.
 // Setiap game mendaftar lewat PP.daftar({...}) di file game-*.js.
 // =====================================================================
-const APP_VERSION = "2026.12.20-m";
+const APP_VERSION = "2026.12.20-n";
 const MAX_LEVEL = 10;
 const BENAR_NAIK = 5;   // jawaban benar berturut-turut untuk naik level
 const SALAH_TURUN = 3;  // salah berturut-turut untuk turun level
@@ -108,6 +108,7 @@ const S = (PP.state = {
   blind: false,
   trophies: 0,
   levels: {},
+  lv4Tahan: {},
   streaks: {},
   fails: {},
   recent: {},
@@ -600,6 +601,13 @@ function addStar(n = 1) {
 }
 PP.addStar = addStar;
 
+// Aturan level lanjut: sesudah anak mencapai level 4 di sebuah game, level di atas 4
+// tertahan sampai game itu dibuka lagi (pembukaan berikutnya, tanpa perlu ganti hari).
+PP.batasLevel = id => (S.lv4Tahan[id] ? 4 : MAX_LEVEL);
+PP.catatNaik = id => {
+  if (S.levels[id] === 4) S.lv4Tahan[id] = true;
+};
+
 // Jawaban benar. opts: { say, text, next, stars, delay }
 PP.correct = (opts = {}) => {
   const g = active;
@@ -617,12 +625,15 @@ PP.correct = (opts = {}) => {
   let leveled = false;
   if (S.streaks[g.id] >= BENAR_NAIK) {
     S.streaks[g.id] = 0;
-    if (S.levels[g.id] < MAX_LEVEL) {
+    if (S.levels[g.id] < PP.batasLevel(g.id)) {
       S.levels[g.id]++;
+      PP.catatNaik(g.id);
       leveled = true;
-    } else {
+    } else if (S.levels[g.id] >= MAX_LEVEL) {
       addStar(2);
       PP.toast("🏆 Juara level tertinggi! Bonus 2 bintang!");
+    } else {
+      PP.toast("Hebat! Level berikutnya dibuka besok ya!");
     }
   }
   PP.save();
@@ -726,6 +737,7 @@ async function keepAwake(on) {
 PP.openGame = id => {
   const g = GAMES.find(x => x.id === id);
   if (!g) return;
+  if (S.lv4Tahan[id]) { S.lv4Tahan[id] = false; PP.save(); }
   PP.hush();
   active = g;
   token++;
