@@ -4,7 +4,7 @@
 // bintang/telur/stiker, naik-turun level, menu, pengaturan.
 // Setiap game mendaftar lewat PP.daftar({...}) di file game-*.js.
 // =====================================================================
-const APP_VERSION = "2026.12.20-n";
+const APP_VERSION = "2026.12.20-o";
 const MAX_LEVEL = 10;
 const BENAR_NAIK = 5;   // jawaban benar berturut-turut untuk naik level
 const SALAH_TURUN = 3;  // salah berturut-turut untuk turun level
@@ -107,6 +107,7 @@ const S = (PP.state = {
   soundOn: true,
   blind: false,
   trophies: 0,
+  level: 1,
   levels: {},
   lv4Tahan: {},
   streaks: {},
@@ -115,7 +116,6 @@ const S = (PP.state = {
   played: {}
 });
 GAME_IDS.forEach(g => {
-  S.levels[g] = 1;
   S.streaks[g] = 0;
   S.fails[g] = 0;
   S.recent[g] = [];
@@ -132,6 +132,7 @@ function migrate() {
       recent: Object.assign(S.recent, now.recent),
       played: Object.assign(S.played, now.played)
     });
+    if (!now.level) S.level = Math.max(1, ...Object.values(S.levels));
     return;
   }
   // Ambil bintang, nama, stiker, piala dari versi lama
@@ -538,7 +539,7 @@ PP.daftar = g => GAMES.push(g);
 let active = null;
 let token = 0;
 PP.active = () => active;
-PP.level = (id = active && active.id) => S.levels[id] || 1;
+PP.level = () => S.level || 1;
 PP.newRound = () => ++token;
 PP.alive = t => t === token && !!active;
 PP.name = () => (S.childName || "").trim().replace(/(^|\s)([a-zà-ÿ])/g, (m, a, b) => a + b.toUpperCase());
@@ -603,9 +604,9 @@ PP.addStar = addStar;
 
 // Aturan level lanjut: sesudah anak mencapai level 4 di sebuah game, level di atas 4
 // tertahan sampai game itu dibuka lagi (pembukaan berikutnya, tanpa perlu ganti hari).
-PP.batasLevel = id => (S.lv4Tahan[id] ? 4 : MAX_LEVEL);
-PP.catatNaik = id => {
-  if (S.levels[id] === 4) S.lv4Tahan[id] = true;
+PP.batasLevel = () => (S.lv4Tahan.semua ? 4 : MAX_LEVEL);
+PP.catatNaik = () => {
+  if (S.level === 4) S.lv4Tahan.semua = true;
 };
 
 // Jawaban benar. opts: { say, text, next, stars, delay }
@@ -625,11 +626,11 @@ PP.correct = (opts = {}) => {
   let leveled = false;
   if (S.streaks[g.id] >= BENAR_NAIK) {
     S.streaks[g.id] = 0;
-    if (S.levels[g.id] < PP.batasLevel(g.id)) {
-      S.levels[g.id]++;
-      PP.catatNaik(g.id);
+    if (S.level < PP.batasLevel()) {
+      S.level++;
+      PP.catatNaik();
       leveled = true;
-    } else if (S.levels[g.id] >= MAX_LEVEL) {
+    } else if (S.level >= MAX_LEVEL) {
       addStar(2);
       PP.toast("🏆 Juara level tertinggi! Bonus 2 bintang!");
     } else {
@@ -669,14 +670,14 @@ PP.wrong = (opts = {}) => {
   PP.sfx.wrong();
   S.streaks[g.id] = 0;
   S.fails[g.id] = (S.fails[g.id] || 0) + 1;
-  if (S.fails[g.id] >= SALAH_TURUN && S.levels[g.id] > 1 && opts.onDown) {
+  if (S.fails[g.id] >= SALAH_TURUN && S.level > 1 && opts.onDown) {
     S.fails[g.id] = 0;
-    S.levels[g.id]--;
+    S.level--;
     PP.save();
     renderTop();
     const t = token;
-    setGuide("sad", "Kita latihan di Level " + S.levels[g.id] + " dulu!");
-    Promise.all([PP.speak("Tidak apa-apa, kita latihan di level " + S.levels[g.id] + " dulu!"), PP.wait(1200)]).then(() => {
+    setGuide("sad", "Kita latihan di Level " + S.level + " dulu!");
+    Promise.all([PP.speak("Tidak apa-apa, kita latihan di level " + S.level + " dulu!"), PP.wait(1200)]).then(() => {
       if (active === g && token === t) opts.onDown();
     });
     return true;
@@ -697,14 +698,14 @@ function levelUpShow(g) {
   if (prize) S.stickers.push(prize.id);
   PP.save();
   const ov = $("ov-levelup");
-  $("lu-title").textContent = "Naik ke Level " + S.levels[g.id] + "!";
+  $("lu-title").textContent = "Naik ke Level " + S.level + "!";
   $("lu-sticker").textContent = prize ? prize.emo : "🏆";
   $("lu-sub").textContent = prize ? "Stiker emas: " + prize.nama : "Kamu juara!";
   ov.classList.add("show");
   PP.sfx.levelup();
   PP.confetti(140);
   renderTop();
-  const say = "Hore! Naik ke level " + S.levels[g.id] + "!" + (prize ? " Kamu dapat stiker emas " + prize.nama + "!" : "");
+  const say = "Hore! Naik ke level " + S.level + "!" + (prize ? " Kamu dapat stiker emas " + prize.nama + "!" : "");
   return Promise.all([PP.speak(say), PP.wait(2600)]).then(() => {
     ov.classList.remove("show");
     return PP.wait(300);
@@ -737,7 +738,7 @@ async function keepAwake(on) {
 PP.openGame = id => {
   const g = GAMES.find(x => x.id === id);
   if (!g) return;
-  if (S.lv4Tahan[id]) { S.lv4Tahan[id] = false; PP.save(); }
+  if (S.lv4Tahan.semua) { S.lv4Tahan.semua = false; PP.save(); }
   PP.hush();
   active = g;
   token++;
@@ -851,18 +852,16 @@ PP.tap($("btn-settings"), () => {
   $("set-sound").checked = S.soundOn;
   const lg = $("set-levels");
   lg.innerHTML = "";
-  GAMES.filter(g => !g.noLevel).forEach(g => {
-    lg.appendChild(PP.el("span", "", g.icon + " " + g.name));
-    const sel = PP.el("select");
-    sel.dataset.game = g.id;
-    for (let i = 1; i <= MAX_LEVEL; i++) {
-      const o = PP.el("option", "", "Level " + i);
-      o.value = i;
-      sel.appendChild(o);
-    }
-    sel.value = PP.level(g.id);
-    lg.appendChild(sel);
-  });
+  lg.appendChild(PP.el("span", "", "Semua game"));
+  const sel = PP.el("select");
+  sel.dataset.level = "1";
+  for (let i = 1; i <= MAX_LEVEL; i++) {
+    const o = PP.el("option", "", "Level " + i);
+    o.value = i;
+    sel.appendChild(o);
+  }
+  sel.value = PP.level();
+  lg.appendChild(sel);
   loadVoices();
   updateDiag();
   openOv("ov-settings");
@@ -882,15 +881,14 @@ PP.tap($("btn-save"), () => {
   S.musicOn = $("set-music").checked;
   S.soundOn = $("set-sound").checked;
   loadVoices();
-  document.querySelectorAll("#set-levels select").forEach(sel => {
-    const id = sel.dataset.game;
-    const v = parseInt(sel.value, 10);
-    if (v !== S.levels[id]) {
-      S.levels[id] = v;
-      S.streaks[id] = 0;
-      S.fails[id] = 0;
+  const selLv = document.querySelector("#set-levels select");
+  if (selLv) {
+    const v = parseInt(selLv.value, 10);
+    if (v !== S.level) {
+      S.level = v;
+      Object.keys(S.streaks).forEach(id => { S.streaks[id] = 0; S.fails[id] = 0; });
     }
-  });
+  }
   PP.save();
   if (!S.musicOn) stopMusicSource();
   else if (!wasMusic) playMusic();
