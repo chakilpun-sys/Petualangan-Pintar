@@ -66,7 +66,129 @@
       }
     }
   };
-  const TYPES = ["ikan", "kupu", "mobil"];
+  // ---- gambar tambahan (terkunci: harus mewarnai gambar sebelumnya dulu) ----
+  // scene: pakai gaya dunia yang sama (ikan = berenang, kupu = terbang, mobil = berjalan di jalan)
+  ARTS.kurakura = {
+    nama: "Kura-kura", icon: "🐢", noun: "kura-kura", scene: "ikan", box: [2, 20, 96, 64], syarat: { ikan: 2 },
+    parts: [
+      { n: "ekor", d: "M14 56 L2 60 L14 64Z" },
+      { n: "kaki belakang", d: "M22 62 Q12 76 24 82 Q36 82 40 66Z" },
+      { n: "kaki depan", d: "M58 62 Q66 80 80 78 Q84 66 74 58Z" },
+      { n: "kepala", d: "M74 46 Q78 34 90 36 Q99 42 96 53 Q90 61 78 58Z" },
+      { n: "cangkang", d: "M12 64 Q12 24 48 24 Q82 24 84 64Z" },
+      { n: "corak cangkang", d: "M32 58 L37 42 Q48 36 59 42 L64 58Z" }
+    ],
+    decor(g) {
+      g.fillStyle = "#1f2937"; g.beginPath(); g.arc(88, 45, 2.2, 0, 7); g.fill();
+      g.beginPath(); g.moveTo(88, 53); g.quadraticCurveTo(92, 55, 95, 52); g.stroke();
+      g.beginPath(); g.moveTo(22, 52); g.lineTo(32, 56); g.moveTo(74, 52); g.lineTo(64, 56); g.moveTo(48, 24); g.lineTo(48, 37); g.stroke();
+    }
+  };
+  ARTS.burung = {
+    nama: "Burung", icon: "🐦", noun: "burung", scene: "kupu", box: [2, 12, 96, 80], syarat: { kupu: 2 },
+    parts: [
+      { n: "ekor", d: "M22 52 L2 42 Q6 56 2 70 L26 64Z" },
+      { n: "badan", d: "M18 56 Q20 34 46 32 Q72 32 78 52 Q74 76 46 78 Q22 76 18 56Z" },
+      { n: "kepala", d: circ(72, 32, 13) },
+      { n: "paruh", d: "M83 28 L98 34 L84 40Z" },
+      { n: "sayap", d: "M30 48 Q44 22 66 34 Q62 58 38 62 Q30 58 30 48Z" }
+    ],
+    decor(g) {
+      g.fillStyle = "#1f2937"; g.beginPath(); g.arc(76, 29, 2.2, 0, 7); g.fill();
+      g.beginPath(); g.moveTo(42, 78); g.lineTo(42, 90); g.moveTo(34, 91); g.lineTo(50, 91);
+      g.moveTo(56, 76); g.lineTo(56, 88); g.moveTo(48, 89); g.lineTo(64, 89); g.stroke();
+    }
+  };
+  ARTS.bus = {
+    nama: "Bus", icon: "🚌", noun: "bus", scene: "mobil", box: [3, 16, 95, 68], syarat: { mobil: 2 },
+    parts: [
+      { n: "badan", d: "M5 70 L5 26 Q5 20 11 20 L88 20 Q95 20 95 26 L95 70Z" },
+      { n: "jendela satu", d: "M11 28 H28 V46 H11Z" },
+      { n: "jendela dua", d: "M32 28 H49 V46 H32Z" },
+      { n: "jendela tiga", d: "M53 28 H70 V46 H53Z" },
+      { n: "jendela empat", d: "M74 28 H90 V46 H74Z" },
+      { n: "pintu", d: "M40 50 H58 V70 H40Z" },
+      { n: "roda belakang", d: circ(24, 72, 10) },
+      { n: "roda depan", d: circ(76, 72, 10) }
+    ],
+    decor(g) {
+      g.fillStyle = "#e5e7eb";
+      [[24, 72], [76, 72]].forEach(([x, y]) => { g.beginPath(); g.arc(x, y, 4, 0, 7); g.fill(); g.stroke(); });
+      g.fillStyle = "#fde047"; g.beginPath(); g.arc(92, 60, 2.8, 0, 7); g.fill(); g.stroke();
+      g.beginPath(); g.moveTo(49, 50); g.lineTo(49, 70); g.stroke();
+    }
+  };
+  ARTS.ikan2 = {
+    nama: "Ikan Hias", icon: "🐠", noun: "ikan hias", scene: "ikan", box: [2, 6, 90, 88], syarat: { ikan: 3, kurakura: 1 },
+    parts: [
+      { n: "ekor", d: "M28 50 Q10 34 4 16 Q14 50 4 84 Q10 66 28 50Z" },
+      { n: "sirip atas", d: "M34 34 Q40 10 58 8 Q72 8 74 36Z" },
+      { n: "sirip bawah", d: "M40 68 Q48 92 66 90 Q72 80 66 68Z" },
+      { n: "badan", d: "M20 50 C20 28 44 20 62 24 C78 28 90 42 90 50 C90 58 78 72 62 76 C44 80 20 72 20 50Z" },
+      { n: "garis tengah", d: "M46 26 Q58 50 46 74 L58 74 Q70 50 58 26Z" }
+    ],
+    decor(g) {
+      g.fillStyle = "#fff"; g.beginPath(); g.arc(77, 42, 5, 0, 7); g.fill(); g.stroke();
+      g.fillStyle = "#1f2937"; g.beginPath(); g.arc(78.4, 42, 2.4, 0, 7); g.fill();
+      g.beginPath(); g.moveTo(86, 54); g.quadraticCurveTo(82, 57, 79, 55); g.stroke();
+      [40, 48, 56].forEach(y => { g.beginPath(); g.arc(34, y, 3, 0, 7); g.stroke(); });
+    }
+  };
+  ARTS.kupu2 = {
+    nama: "Kupu-kupu Cantik", icon: "🦋", noun: "kupu-kupu cantik", scene: "kupu", box: [4, 2, 92, 90], syarat: { kupu: 3, burung: 2 },
+    parts: ARTS.kupu.parts.map(p => ({ n: p.n, d: p.d })).concat([
+      { n: "bercak sayap kiri atas", d: circ(24, 28, 7) },
+      { n: "bercak sayap kanan atas", d: circ(76, 28, 7) },
+      { n: "bercak sayap kiri bawah", d: circ(28, 72, 6) },
+      { n: "bercak sayap kanan bawah", d: circ(72, 72, 6) },
+      { n: "bintik kiri", d: circ(37, 41, 3.5) },
+      { n: "bintik kanan", d: circ(63, 41, 3.5) }
+    ]),
+    decor(g) {
+      g.beginPath(); g.moveTo(46, 20); g.quadraticCurveTo(40, 8, 33, 9); g.stroke();
+      g.beginPath(); g.moveTo(54, 20); g.quadraticCurveTo(60, 8, 67, 9); g.stroke();
+      g.fillStyle = "#1f2937";
+      [[33, 9], [67, 9], [47, 26], [53, 26]].forEach(([x, y]) => { g.beginPath(); g.arc(x, y, 1.8, 0, 7); g.fill(); });
+    }
+  };
+  ARTS.mobil2 = {
+    nama: "Mobil Balap", icon: "🏎️", noun: "mobil balap", scene: "mobil", box: [2, 30, 96, 52], syarat: { mobil: 3, bus: 2 },
+    parts: [
+      { n: "sayap belakang", d: "M2 34 H24 V40 H15 V54 H9 V40 H2Z" },
+      { n: "badan", d: "M4 70 L4 57 Q4 51 12 50 L34 47 L48 35 Q50 33 54 33 L70 33 Q74 33 76 36 L86 49 L94 53 Q98 55 98 61 L98 70Z" },
+      { n: "garis balap", d: "M6 59 H96 V64 H6Z" },
+      { n: "kaca", d: "M43 47 L52 37 L68 37 L78 47Z" },
+      { n: "nomor", d: circ(36, 61, 6) },
+      { n: "lampu", d: circ(93, 58, 3.5) },
+      { n: "roda belakang", d: circ(22, 71, 11) },
+      { n: "roda depan", d: circ(78, 71, 11) }
+    ],
+    decor(g) {
+      g.fillStyle = "#e5e7eb";
+      [[22, 71], [78, 71]].forEach(([x, y]) => { g.beginPath(); g.arc(x, y, 4.2, 0, 7); g.fill(); g.stroke(); });
+    }
+  };
+  const TYPES = ["ikan", "kupu", "mobil", "kurakura", "burung", "bus", "ikan2", "kupu2", "mobil2"];
+
+  // ---------------- KUNCI GAMBAR ----------------
+  // Gambar baru terbuka setelah gambar tertentu selesai diwarnai sekian kali.
+  // Hitungan disimpan terpisah dari Koleksiku (Koleksiku hanya memuat 12 terakhir).
+  const HKEY = "pp_gambar_hitung_v1";
+  function loadHitung() {
+    try {
+      const h = JSON.parse(localStorage.getItem(HKEY) || "null");
+      if (h && typeof h === "object") return h;
+    } catch (e) {}
+    const h = {};
+    loadAll().forEach(x => { h[x.t] = (h[x.t] || 0) + 1; });
+    try { localStorage.setItem(HKEY, JSON.stringify(h)); } catch (e) {}
+    return h;
+  }
+  function addHitung(t) {
+    const h = loadHitung(); h[t] = (h[t] || 0) + 1;
+    try { localStorage.setItem(HKEY, JSON.stringify(h)); } catch (e) {}
+  }
+  const isOpen = (t, h = loadHitung()) => Object.entries(ARTS[t].syarat || {}).every(([k, n]) => (h[k] || 0) >= n);
 
   // ---------------- PERSIAPAN GAMBAR ----------------
   const scratch = document.createElement("canvas").getContext("2d");
@@ -165,14 +287,26 @@
     stage.innerHTML = "";
     stage.appendChild(sayBox());
     const row = PP.el("div", "wr-pick");
+    const hit = loadHitung();
     TYPES.forEach(t => {
       const a = ARTS[t]; prep(a);
-      const b = PP.el("button", "wr-card", "");
+      const open = isOpen(t, hit);
+      const b = PP.el("button", "wr-card" + (open ? "" : " kunci"), "");
       const c = newCanvas(160); const g = c.getContext("2d");
       g.fillStyle = "#fff"; g.fillRect(0, 0, 160, 160); g.drawImage(a.outline, 0, 0, 160, 160);
       b.appendChild(c);
       b.appendChild(PP.el("b", "", a.nama));
-      PP.tap(b, () => { PP.sfx.pop(); PP.speak(a.nama); showColoring(t); });
+      if (open) {
+        PP.tap(b, () => { PP.sfx.pop(); PP.speak(a.nama); showColoring(t); });
+      } else {
+        const need = Object.entries(a.syarat);
+        b.appendChild(PP.el("span", "wr-lock", "🔒"));
+        b.appendChild(PP.el("small", "wr-need", need.map(([k, n]) => `${ARTS[k].icon} ${Math.min(hit[k] || 0, n)}/${n}`).join("  ")));
+        PP.tap(b, () => {
+          PP.sfx.tap();
+          PP.speak("Warnai " + need.map(([k, n]) => `${NUM[n] || n} ${ARTS[k].noun}`).join(" dan ") + " dulu yuk!");
+        });
+      }
       row.appendChild(b);
     });
     stage.appendChild(row);
@@ -346,13 +480,18 @@
       busy = true;
       PP.sfx.win(); PP.confetti(70);
       PP.addStar(1); PP.save(); PP.renderTop();
+      const sebelum = TYPES.filter(t => isOpen(t));
+      addHitung(type);
+      const baru = TYPES.filter(t => isOpen(t) && !sebelum.includes(t));
       const small = newCanvas(256); small.getContext("2d").drawImage(paint, 0, 0, 256, 256);
       const id = Date.now();
       const all = loadAll();
       all.unshift({ id, t: type, png: small.toDataURL("image/png") });
       saveAll(all.slice(0, MAXSAVE));
       const nm = PP.name();
-      PP.speak(nm ? `Bagus sekali ${nm}! Gambarmu jadi hidup!` : "Bagus sekali! Gambarmu jadi hidup!");
+      const kabarBaru = baru.length ? ` Hore! Gambar baru terbuka: ${baru.map(t => ARTS[t].nama).join(" dan ")}!` : "";
+      PP.speak((nm ? `Bagus sekali ${nm}! Gambarmu jadi hidup!` : "Bagus sekali! Gambarmu jadi hidup!") + kabarBaru);
+      if (baru.length) { PP.confetti(120); PP.toast("🔓 Gambar baru: " + baru.map(t => ARTS[t].nama).join(", ")); }
       const sprite = makeSprite(type, paint);
       const others = await spritesOf(type, id);
       if (!PP.alive(myTok)) return;
@@ -425,6 +564,7 @@
     teardown(); tok = PP.newRound();
     const myTok = tok;
     const a = ARTS[type];
+    const kind = a.scene || type;
     stage.innerHTML = `<div class="wr-world"><canvas class="wr-scene"></canvas>
       <button class="wr-count" id="wr-count"></button>
       <div class="wr-bar"><button id="wr-again">🎨 Warnai Lagi</button><button id="wr-coll">📚 Koleksiku</button></div></div>`;
@@ -440,7 +580,7 @@
     const sprites = [mainSp].concat(others.slice(0, 4));
     const ents = sprites.map((sp, i) => ({
       sp, main: i === 0, i, ph: Math.random() * 6, x: 0, y: 0, dir: 1, nt: 0, tx: 0, ty: 0, sp2: 0, jump: 0, boost: 0,
-      w: Math.round(W * (type === "kupu" ? 0.3 : type === "mobil" ? 0.3 : 0.38) * (i ? 0.85 : 1))
+      w: Math.round(W * (kind === "kupu" ? 0.3 : kind === "mobil" ? 0.3 : 0.38) * (i ? 0.85 : 1))
     }));
     ents.forEach(e => { e.h = e.w * a.box[3] / a.box[2]; });
     const cnt = stage.querySelector("#wr-count");
@@ -454,7 +594,7 @@
     const roadTop = () => H * 0.42, laneH = () => H * 0.15;
     // posisi awal
     ents.forEach((e, i) => {
-      if (type === "mobil") { e.lane = e.main ? 2 : (i % 2); e.x = R(0, W); e.v = e.main ? 90 : 60 + i * 22; e.y = roadTop() + laneH() * (e.lane + 0.6); }
+      if (kind === "mobil") { e.lane = e.main ? 2 : (i % 2); e.x = R(0, W); e.v = e.main ? 90 : 60 + i * 22; e.y = roadTop() + laneH() * (e.lane + 0.6); }
       else { e.x = R(e.w, W - e.w); e.y = R(H * 0.2, H * 0.7); e.tx = e.x; e.ty = e.y; }
     });
     const bubbles = Array.from({ length: 14 }, () => ({ x: R(0, W), y: R(0, H), r: R(2, 6), v: R(14, 36) }));
@@ -466,9 +606,9 @@
     PP.tapNow(cv, ev => {
       const r = cv.getBoundingClientRect();
       const x = ev.clientX - r.left, y = ev.clientY - r.top;
-      if (type === "ikan") {
+      if (kind === "ikan") {
         if (foods.length < 6) { foods.push({ x, y: Math.min(y, H * 0.7), life: 18 }); PP.sfx.pop(); }
-      } else if (type === "kupu") {
+      } else if (kind === "kupu") {
         if (foods.length < 4) { foods.push({ x, y, life: 9, e: PP.pick(["🌸", "🌺", "🌼"]) }); PP.sfx.pop(); }
       } else {
         honk = 1; PP.sfx.zing();
@@ -479,24 +619,24 @@
 
     function update(dt) {
       ents.forEach(e => {
-        if (type === "mobil") {
+        if (kind === "mobil") {
           e.boost = Math.max(0, e.boost - dt); e.jump = Math.max(0, e.jump - dt * 2.2);
           e.x += (e.v * (e.boost > 0 ? 2.2 : 1)) * dt;
           if (e.x > W + e.w) e.x = -e.w;
           return;
         }
-        let tx = e.tx, ty = e.ty, spd = type === "ikan" ? 45 + e.i * 8 : 70;
+        let tx = e.tx, ty = e.ty, spd = kind === "ikan" ? 45 + e.i * 8 : 70;
         let f = null, fd = 1e9;
         foods.forEach(o => { const d = Math.hypot(o.x - e.x, o.y - e.y); if (d < fd) { fd = d; f = o; } });
         if (f) {
-          tx = f.x; ty = f.y; spd = type === "ikan" ? 120 : 90;
-          if (type === "ikan" && fd < e.w * 0.35) {
+          tx = f.x; ty = f.y; spd = kind === "ikan" ? 120 : 90;
+          if (kind === "ikan" && fd < e.w * 0.35) {
             foods.splice(foods.indexOf(f), 1); PP.sfx.pop(); eaten++;
             if (eaten % 3 === 1) PP.speak("Nyam nyam!");
           }
         } else if (t > e.nt || Math.hypot(tx - e.x, ty - e.y) < 12) {
           e.tx = tx = R(e.w * 0.6, W - e.w * 0.6);
-          e.ty = ty = R(H * (type === "ikan" ? 0.16 : 0.1), H * (type === "ikan" ? 0.72 : 0.62));
+          e.ty = ty = R(H * (kind === "ikan" ? 0.16 : 0.1), H * (kind === "ikan" ? 0.72 : 0.62));
           e.nt = t + R(2.5, 5);
         }
         const dx = tx - e.x, dy = ty - e.y, d = Math.hypot(dx, dy) || 1;
@@ -504,13 +644,13 @@
           const m = Math.min(spd * dt, d);
           e.x += dx / d * m; e.y += dy / d * m;
           if (Math.abs(dx) > 5) e.dir = dx > 0 ? 1 : -1;
-        } else if (type === "kupu" && f) {
+        } else if (kind === "kupu" && f) {
           e.x += Math.cos(t * 3 + e.ph) * 24 * dt; e.y += Math.sin(t * 4 + e.ph) * 24 * dt;
         }
       });
       foods.forEach(o => {
         o.life -= dt;
-        if (type === "ikan" && o.y < H - 70) o.y += 28 * dt;
+        if (kind === "ikan" && o.y < H - 70) o.y += 28 * dt;
       });
       for (let i = foods.length - 1; i >= 0; i--) if (foods[i].life <= 0) foods.splice(i, 1);
       bubbles.forEach(b => { b.y -= b.v * dt; if (b.y < -10) { b.y = H + 10; b.x = R(0, W); } });
@@ -578,12 +718,12 @@
       update(dt);
       g.setTransform(dpr, 0, 0, dpr, 0, 0);
       g.clearRect(0, 0, W, H);
-      if (type === "ikan") bgIkan(); else if (type === "kupu") bgKupu(); else bgMobil();
-      if (type === "ikan") {
+      if (kind === "ikan") bgIkan(); else if (kind === "kupu") bgKupu(); else bgMobil();
+      if (kind === "ikan") {
         foods.forEach(o => emoji("🍤", o.x, o.y, 26));
         ents.slice().sort((p, q) => p.y - q.y).forEach(e => drawSprite(e, 1, 1, e.dir, Math.sin(t * 6 + e.ph) * 0.05));
         const sy = ents[0] ? 0 : 0; void sy;
-      } else if (type === "kupu") {
+      } else if (kind === "kupu") {
         foods.forEach(o => emoji(o.e, o.x, o.y + 10, 36));
         ents.forEach(e => drawSprite(e, 0.55 + 0.45 * Math.abs(Math.cos(t * 9 + e.ph)), 1, 1, Math.sin(t * 2 + e.ph) * 0.12));
       } else {
