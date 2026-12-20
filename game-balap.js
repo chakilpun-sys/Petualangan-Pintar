@@ -699,10 +699,12 @@
     const S = PP.state;
     let levelUp = false;
     if (place === 1) S.trophies++;
-    if (place === 1 && ratio >= 0.7) {
+    // Level soal ditentukan HANYA oleh jawaban benar (pengetahuan), bukan posisi balap (refleks).
+    // Piala dan bintang tetap dari hasil balap.
+    if (T.asked > 0 && ratio >= 0.7) {
       S.fails.balap = 0;
       if (S.levels.balap < 10) { S.levels.balap++; levelUp = true; }
-    } else if (place === 3 && ratio < 0.5) {
+    } else if (T.asked > 0 && ratio < 0.5) {
       S.fails.balap = (S.fails.balap || 0) + 1;
       if (S.fails.balap >= 2 && S.levels.balap > 1) { S.levels.balap--; S.fails.balap = 0; }
     }
