@@ -4,7 +4,7 @@
 // bintang/telur/stiker, naik-turun level, menu, pengaturan.
 // Setiap game mendaftar lewat PP.daftar({...}) di file game-*.js.
 // =====================================================================
-const APP_VERSION = "2026.12.20-r";
+const APP_VERSION = "2026.12.20-s";
 const MAX_LEVEL = 10;
 const BENAR_NAIK = 5;   // jawaban benar berturut-turut untuk naik level
 const SALAH_TURUN = 3;  // salah berturut-turut untuk turun level
@@ -94,7 +94,7 @@ const STORAGE_KEY = "petualangan_pintar_v5";
 function load(key) {
   try { return JSON.parse(localStorage.getItem(key) || "null"); } catch (e) { return null; }
 }
-const GAME_IDS = ["kata", "angka", "tangkap", "balap", "kartu", "warna"];
+const GAME_IDS = ["kata", "angka", "tangkap", "balap", "kartu", "warna", "tulis"];
 
 const S = (PP.state = {
   stars: 0,

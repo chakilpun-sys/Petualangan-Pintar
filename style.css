@@ -456,3 +456,31 @@ body::before { content: ""; position: fixed; left: 0; right: 0; top: 0; height: 
 .wr-board { width: auto; height: auto; aspect-ratio: auto; min-width: 0; max-width: none; }
 .wr-wrap .wr-board { position: absolute; inset: 0; }
 .wr-board canvas { width: 100%; height: 100%; }
+
+/* ---------- game 7: Tulis ---------- */
+.stage-tulis { gap: 6px; }
+.tl-wrap { flex: 1; min-height: 0; width: 100%; display: flex; flex-direction: column; align-items: center; gap: 6px; }
+.tl-say { position: static; transform: none; flex: none; font-size: 17px; padding: 6px 14px; }
+.tl-say:empty { visibility: hidden; }
+.tl-top { flex: none; display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%; padding: 0 6px; box-sizing: border-box; }
+.tl-emoji { font-size: 40px; line-height: 1; flex: none; }
+.tl-slots { display: flex; gap: 5px; justify-content: center; align-items: center; flex-wrap: nowrap; min-width: 0; flex: 0 1 auto; max-width: 100%; }
+.tl-slot { flex: 1 1 0; min-width: 0; max-width: 48px; width: 100%; height: auto; aspect-ratio: 1; box-sizing: border-box; background: #fff; border: 3px dashed #c4b5fd; border-radius: 12px; }
+.tl-slot.now { border-color: #7c3aed; border-style: solid; background: #f5f3ff; }
+.tl-slot.done { border-style: solid; border-color: #34d399; background: #ecfdf5; }
+.tl-slots.tl-single .tl-slot { flex: none; width: 64px; max-width: 64px; border-radius: 16px; border-style: solid; }
+.tl-steps { flex: none; display: flex; gap: 8px; min-height: 0; }
+.tl-steps i { width: 12px; height: 12px; border-radius: 50%; background: #ddd6fe; }
+.tl-steps i.on { background: #7c3aed; transform: scale(1.25); }
+.tl-steps i.ok { background: #34d399; }
+.tl-boardwrap { flex: 1; min-height: 0; width: 100%; display: flex; align-items: center; justify-content: center; container-type: size; }
+.tl-board { position: relative; width: min(100cqw, 100cqh); height: min(100cqw, 100cqh); background: #fff; border: 4px solid #6ee7b7; border-radius: 26px; overflow: hidden; box-shadow: 0 5px 0 rgba(0,0,0,.12); box-sizing: border-box; }
+.tl-board canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+.tl-guide { opacity: 0; pointer-events: none; }
+.tl-ink { touch-action: none; }
+.tl-shake { animation: tlShake .45s; }
+@keyframes tlShake { 20% { transform: translateX(-8px); } 40% { transform: translateX(8px); } 60% { transform: translateX(-5px); } 80% { transform: translateX(5px); } }
+.tl-bar { flex: none; display: flex; gap: 12px; justify-content: center; align-items: center; padding-bottom: 4px; }
+.tl-btn { background: #fff; border-radius: 22px; width: 64px; height: 56px; font-size: 28px; box-shadow: 0 5px 0 rgba(0,0,0,.15); }
+.tl-btn:active { transform: translateY(4px); }
+.tl-go { background: #22c55e; width: 120px; }
