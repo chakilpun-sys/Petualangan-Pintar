@@ -37,9 +37,15 @@ Aplikasi edukasi untuk Karin (4 tahun), dibuat pemilik sendiri. PWA (HTML/CSS/JS
 - 2026-12-20: Balapan Panda (versi `2026.12.20-q`): naik dan turun level hanya dari jawaban benar (naik jika benar 70% ke atas, turun setelah 2 balapan dengan benar di bawah 50%), tidak lagi dari posisi balap. Angka batas sama seperti sebelumnya. Piala dan bintang tetap dari hasil balap. Atas arahan pemilik: 'kamu atur aja'.
 - 2026-12-22: Sistem pulau (versi `2026.12.22-a`), disepakati pemilik supaya level tidak perlu ditambah manual dan game bisa dipakai sampai anak besar. Percobaan di Hitung Ceria dulu; game lain menyusul kalau berhasil. Susunan: Pulau, Level, Soal (5 level per pulau, 5 soal per level). Level dan pulau terkunci berurutan. Soal yang sempat salah diulang di akhir level. Selesai level = checkpoint dan keterangan berhasil; level tidak turun. Layar: peta pulau, daftar level, contoh materi baru, soal, berhasil. Mulai dari Pulau 1 (keputusan pemilik), bintang dan stiker tetap. Stiker emas di game ini diberikan saat pulau tamat.
   - File: `pulau.js` (mesin bersama), `data-angka.js` (tangga materi dan bank cerita), `game-angka.js` (pembuat dan penampil soal). Menambah materi = satu blok di `ANGKA_MATERI`.
-  - Materi: Kenal Angka (pulau 1-2), Tambah Kurang 10 (3-4), Tambah Kurang 20 (5-6), Puluhan (7-8), Tambah Kurang 100 (9-11), Perkalian (12-14), Pembagian (15-17), Ratusan dan Ribuan (18-21), Campuran (22 dan seterusnya, tanpa habis). Pecahan, desimal, persen belum ada.
+  - Materi (nomor pulau berubah di `-b`, lihat catatan berikutnya).
   - Pemeriksa otomatis: `python3 uji/periksa-angka.py` (120.000 soal dihitung ulang, soal kembar, soal keluar layar).
   - Menu utama: kartu game tidak lagi gepeng setelah ada 7 game (tulisan level sempat terpotong).
+- 2026-12-22: Audit menyeluruh Hitung Ceria sebelum tes anak (versi `2026.12.22-b`), atas permintaan pemilik, dengan arahan "ini juga game, belajar dengan menyenangkan".
+  - Belajar: gambar bantuan memudar di paruh akhir tiap materi (tombol "Lihat gambar", muncul lagi saat salah atau soal diulang). Bandingkan angka besar kini 3 pilihan. Soal "tambah berapa" punya tempat kosong. Jeda 0,9 detik setelah salah.
+  - Materi dilengkapi sampai lingkup SD: Kenal Angka 1-2, Tambah Kurang 10 3-4, 20 5-6, Puluhan 7-8, Tambah Kurang 100 9-11, Setengah dan Seperempat 12, Perkalian 13-15, Pembagian 16-18, Ratusan dan Ribuan 19-22, Pecahan 23-26, Desimal 27-28, Persen 29-30, Campuran 31 dan seterusnya.
+  - Permainan: tiap pulau punya teman hewan yang diselamatkan (30 hewan), panggung perjalanan Panda (8 tema), level 5 membuka 5 gembok, bentuk tombol jawaban berganti tiap level, peti hadiah diketuk sendiri.
+  - Ketahanan: simpanan rusak tidak mengunci game. Uji ketuk acak lebih dari 9.000 ketukan: tidak macet, tidak error, sekitar 800 ketukan per level kalau asal menebak.
+  - Belum diputuskan: mengulang level lama masih memberi bintang penuh.
 
 ## Sudah dites di HP anak
 - Balapan Panda, Hitung Ceria, Susun Kata, Tangkap Benda, Kartu Ajaib: dinyatakan aman oleh pemilik (2026-12-16).
@@ -47,7 +53,6 @@ Aplikasi edukasi untuk Karin (4 tahun), dibuat pemilik sendiri. PWA (HTML/CSS/JS
 
 ## Belum dikerjakan
 - Sistem pulau untuk game selain Hitung Ceria: menunggu hasil percobaan.
-- Pecahan, desimal, persen di Hitung Ceria.
 - Game 7 "Tulis": sudah dibangun (`-s`), menunggu tes di HP Karin.
 - Game 8 sampai 10 (atap).
 - Tombol zoom manual di Gambar Hidup: sengaja tidak dibuat.

@@ -568,3 +568,55 @@ body::before { content: ""; position: fixed; left: 0; right: 0; top: 0; height: 
 .game-grid { grid-auto-rows: max-content; }
 .game-card { padding: 9px 8px 9px; }
 .game-card .gc-icon { font-size: 40px; line-height: 1.15; }
+
+/* pulau: cerita, perjalanan, hadiah */
+.pl-teman { position: absolute; left: 8px; top: 6px; font-style: normal; font-size: 26px; opacity: .55; }
+.pl-teman.bebas { opacity: 1; animation: bump 1.6s infinite; }
+.pl-samar { filter: brightness(0); opacity: .28; }
+.pl-lintas { flex: none; align-self: stretch; position: relative; height: 96px; border-radius: 26px; overflow: hidden; margin-bottom: auto; box-shadow: 0 5px 0 rgba(30,42,68,.12); background: linear-gradient(#bae6fd 0 62%, var(--tanah) 62%); --tanah: #38bdf8; }
+.pl-lintas ~ :last-child { margin-bottom: auto; }
+.pl-lintas.hutan { --tanah: #4ade80; } .pl-lintas.pantai { --tanah: #fcd34d; }
+.pl-lintas.gunung { background: linear-gradient(#fed7aa 0 62%, #a16207 62%); } .pl-lintas.salju { background: linear-gradient(#dbeafe 0 62%, #fff 62%); }
+.pl-lintas.gurun { background: linear-gradient(#fef3c7 0 62%, #f59e0b 62%); } .pl-lintas.langit { background: linear-gradient(#7dd3fc, #e0f2fe); } .pl-lintas.malam { background: linear-gradient(#1e1b4b, #4338ca); }
+.pl-lintas em { position: absolute; inset: 6px 74px auto 60px; display: flex; justify-content: space-around; font-style: normal; } .pl-lintas em i { font-style: normal; font-size: 25px; opacity: .6; }
+.pl-jalur { position: absolute; left: 20px; right: 60px; bottom: 9px; border-bottom: 6px dotted rgba(255,255,255,.9); } .pl-lintas.salju .pl-jalur { border-color: #93c5fd; }
+.pl-tuju { position: absolute; right: 8px; bottom: 14px; font-size: 48px; line-height: 1; }
+.pl-jln { position: absolute; bottom: 14px; left: calc(6px + var(--maju) * (100% - 165px)); font-size: 28px; line-height: 1; transition: left .9s cubic-bezier(.3,1.4,.6,1); white-space: nowrap; display: flex; align-items: flex-end; }
+.pl-jln u { text-decoration: none; font-size: 46px; } .pl-naik { font-size: 30px; transform: scaleX(-1); margin-right: -8px; }
+.pl-lintas.lari .pl-jln { animation: plHop .3s 3; }
+@keyframes plHop { 50% { transform: translateY(-9px) rotate(4deg); } }
+.pl-lintas.kandang { display: flex; align-items: center; justify-content: space-between; padding: 0 12px; }
+.pl-lintas.kandang div { display: flex; gap: 6px; background: rgba(255,255,255,.75); border-radius: 18px; padding: 7px 9px; }
+.pl-tawan { font-size: 54px; line-height: 1; } .pl-tawan.senang { animation: jump .6s; }
+.pl-lintas.kandang i { font-style: normal; font-size: 26px; line-height: 1; }
+.pl-lintas.kandang i.buka { opacity: .45; } .pl-lintas.kandang i.baru { opacity: 1; animation: jump .6s; }
+@media (max-height: 760px) { .pl-lintas { height: 66px; } .pl-lintas em i { font-size: 18px; } .pl-jln u, .pl-tuju, .pl-tawan { font-size: 36px; } .pl-naik { font-size: 24px; } }
+.pl-contoh-judul { text-align: center; }
+.pl-peti { font-weight: 900; font-size: 18px; border-radius: 20px; padding: 8px 18px; background: #fef08a; color: #854d0e; box-shadow: 0 5px 0 #f59e0b; animation: pulse 1.2s infinite; }
+.pl-peti span { font-size: 34px; vertical-align: middle; } .pl-peti.buka { animation: jump .6s; }
+/* tampilan tombol jawaban berganti tiap level */
+.kulit-balon .choice.num { border-radius: 50% 50% 48% 48%; color: #fff; animation: plApung 2.6s ease-in-out infinite; }
+.kulit-balon .choice.num::before { content: ""; position: absolute; bottom: -9px; left: calc(50% - 6px); border: 6px solid transparent; border-bottom-color: currentColor; opacity: .5; }
+.kulit-balon .choice.num.c0 { background: var(--c0); } .kulit-balon .choice.num.c1 { background: var(--c1); } .kulit-balon .choice.num.c2 { background: var(--c2); } .kulit-balon .choice.num.c3 { background: var(--c3); } .kulit-balon .choice.num.c4 { background: var(--c4); }
+.kulit-gelembung .choice.num { border-radius: 999px; background: radial-gradient(circle at 30% 25%, #fff 0 9%, rgba(255,255,255,.75) 22%, rgba(186,230,253,.85) 75%, #7dd3fc); box-shadow: 0 0 0 3px rgba(255,255,255,.8), 0 7px 0 rgba(30,42,68,.1); animation: plApung 3s ease-in-out infinite; }
+.kulit-permen .choice.num { background: repeating-linear-gradient(45deg, #fff 0 12px, #fce7f3 12px 24px); box-shadow: 0 7px 0 #f9a8d4; }
+.kulit-gembok .choice.num { background: linear-gradient(#fef9c3, #fde047); box-shadow: 0 7px 0 #ca8a04; color: #713f12; }
+.kulit-balon .choice:nth-child(even), .kulit-gelembung .choice:nth-child(even) { animation-delay: -1.3s; }
+@keyframes plApung { 50% { transform: translateY(-6px); } }
+[class*="kulit-"] .choice.num.right { background: #22c55e; color: #fff; animation: jump .5s; }
+/* bantuan gambar, tempat kosong, pecahan, persen */
+.bantu-btn { background: #fef9c3; color: #854d0e; font-weight: 900; font-size: 16px; padding: 10px 18px; border-radius: 20px; box-shadow: 0 4px 0 #fde047; }
+.obj.kosong { filter: grayscale(1); opacity: .22; }
+.pec { display: inline-flex; flex-direction: column; align-items: center; line-height: 1.05; font-size: .72em; vertical-align: middle; }
+.pec > b:first-child { border-bottom: 3px solid currentColor; padding: 0 6px 2px; } .pec > b:last-child { padding: 2px 6px 0; }
+.pec > b.eq-box { border: 4px dashed #94a3b8; min-width: 56px; height: 50px; margin-bottom: 5px; } .pec > b.eq-box.ok { border: 0; }
+.eq { flex-wrap: wrap; justify-content: center; }
+.eq-box .pec { font-size: .6em; }
+.choice-grid.nums.pecs .choice span { font-size: 32px; } .choice-grid.nums.pecs .choice .pec { font-size: 1em; } .choice-grid.pecs .choice { gap: 6px; }
+.pec-bulat { width: 120px; } .pl-contoh .pec-bulat { width: 84px; }
+.pec-balok { display: flex; width: 230px; max-width: 100%; height: 34px; border: 2px solid #9a3412; border-radius: 8px; overflow: hidden; }
+.pec-balok i { flex: 1; background: #ffedd5; border-left: 2px solid #9a3412; } .pec-balok i:first-child { border-left: 0; } .pec-balok i.on { background: #fb923c; }
+.choice .pec-balok { width: 82%; height: 16px; border-width: 1px; } .choice .pec-balok i { border-left-width: 1px; } .pec-balok.sembunyi { visibility: hidden; }
+.persen { position: relative; width: 240px; height: 40px; border-radius: 12px; background: #e2e8f0; overflow: hidden; }
+.persen i { position: absolute; inset: 0 auto 0 0; background: linear-gradient(90deg, #60a5fa, #2563eb); } .persen b { position: absolute; inset: 0; display: grid; place-items: center; font-weight: 900; }
+.choice-grid.nums.big.n3 .choice span { font-size: 42px; } .choice-grid.nums.big.n3.pjg4 .choice span { font-size: 32px; }

@@ -25,7 +25,11 @@
   function campuran(p, l) {
     return materiDi(p).m.campur(sulit(p, l));
   }
-  const kunci = q => q.j + ":" + [q.a, q.b, q.c, q.n, q.mode, q.ans, q.langkah].filter(v => v !== undefined).join(",");
+  // Gambar membantu di awal materi, lalu makin jarang supaya anak berhitung sendiri.
+  // Tombol 💡 dan jawaban salah selalu memunculkannya lagi.
+  const PUDAR = ["tambah", "kurang", "hilang", "kali", "bagi", "satuan", "bulat", "simpan", "bagianDari", "pecBesar"];
+  const pudar = t => (t < 0.4 ? 0 : Math.min(0.8, (t - 0.4) * 1.5));
+  const kunci = q => q.j + ":" + [q.a, q.b, q.c, q.n, q.mode, q.ans, q.langkah, q.k, q.per, q.isi && q.isi.join("/")].filter(v => v !== undefined).join(",");
   // n soal untuk satu level: satu di antaranya mengulang materi sebelumnya supaya tidak lupa
   function buat(p, l, n) {
     const { i } = materiDi(p), out = [], ada = new Set();
@@ -40,6 +44,8 @@
         if (coba < 25 && PP.isRecent("angka", kunci(q), 40)) continue;
         break;
       }
+      const t = k === ulang ? 0.8 : materiDi(p).m.pulau ? sulit(p, l) : 0.9;
+      if (PUDAR.includes(q.j) && Math.random() < pudar(t)) q.polos = true;
       ada.add(kunci(q));
       PP.remember("angka", kunci(q));
       out.push(q);
@@ -72,11 +78,13 @@
       return { a, b, mode: c.sedikit && Math.random() < 0.4 ? "sedikit" : "banyak", emo: x.emo, emo2: y.emo };
     },
     besar(c) {
-      const a = R(...c.n);
+      const a = R(...c.n), mode = Math.random() < 0.4 ? "kecil" : "besar";
       let b = a;
       // angka besar: sering kali dibuat berdekatan supaya perlu membandingkan tiap angka
       while (b === a) b = c.n[1] > 50 && Math.random() < 0.5 ? Math.max(c.n[0], Math.min(c.n[1], a + PP.pick([-1, 1]) * PP.pick(c.n[1] > 500 ? [1, 9, 10, 90, 100] : [1, 2, 9, 10]))) : R(...c.n);
-      return { a, b, mode: Math.random() < 0.4 ? "kecil" : "besar" };
+      const isi = [a, b];
+      while (c.n[1] > 10 && isi.length < 3) { const x = R(...c.n); if (!isi.includes(x)) isi.push(x); }   // angka besar: 3 pilihan
+      return { isi, mode, ans: Math[mode === "kecil" ? "min" : "max"](...isi) };
     },
     urut(c) {
       const d = PP.pick(c.loncat || [1]);
@@ -145,6 +153,83 @@
       return { a, b, c: d, mode: "tambah−", ans: a + b - d };
     }
   };
+  // ----- pecahan, desimal, persen -----
+  // pecahan ditulis "3/4"; desimal dihitung sebagai perseratusan bulat (0,35 = 35) supaya tidak ada salah bulat
+  const beda = (x, y) => { const [a, b] = x.split("/"), [c, d] = y.split("/"); return a * d !== b * c; };
+  const nilaiPec = x => { const [a, b] = x.split("/"); return a / b; };
+  const des = h => { const s = (h / 100).toFixed(2).replace(/0$/, "").replace(/\.?0?$/, m => (m === "." || m === ".0" ? "" : m)); return s.replace(".", ","); };
+  const isiPec = (ans, calon) => {
+    const out = [ans];
+    PP.shuffle(calon).concat(["1/2", "1/3", "1/4", "1/5", "2/5", "3/4"]).forEach(x => { const [k, n] = x.split("/"); if (out.length < 4 && +k > 0 && +n > 1 && out.every(y => beda(x, y))) out.push(x); });
+    return out;
+  };
+  Object.assign(BUAT, {
+    pecah(c) {
+      const n = PP.pick(c.penyebut), k = R(1, n - 1), ans = k + "/" + n;
+      return { k, n, mode: PP.pick(["bulat", "balok"]), ans, isi: isiPec(ans, [`${n - k}/${n}`, `${k}/${n + 1}`, `1/${n}`, `${k}/${n + 2}`, `${Math.min(n, k + 1)}/${n}`]) };
+    },
+    bagianDari(c) {
+      const per = PP.pick(c.per), h = R(1, per === 4 ? Math.min(5, c.maks) : c.maks);
+      return Object.assign({ per, a: per * h, ans: h }, benda());
+    },
+    pecBesar(c) {
+      const cara = PP.pick(c.cara), isi = [], n = PP.pick([4, 5, 6, 8, 10]);
+      while (isi.length < 3) {
+        const x = cara === "sama" ? R(1, n - 1) + "/" + n : cara === "satu" ? "1/" + R(2, 10) : (() => { const m = PP.pick([2, 3, 4, 5, 6, 8]); return R(1, m - 1) + "/" + m; })();
+        if (isi.every(y => beda(x, y))) isi.push(x);
+      }
+      const mode = Math.random() < 0.4 ? "kecil" : "besar", urut = isi.slice().sort((x, y) => nilaiPec(x) - nilaiPec(y));
+      return { isi, mode, ans: mode === "kecil" ? urut[0] : urut[2] };
+    },
+    senilai(c) {
+      const [k, n] = PP.pick([[1, 2], [1, 3], [2, 3], [1, 4], [3, 4], [1, 5], [2, 5], [3, 5], [4, 5]]), f = R(2, c.maks);
+      return { a: k, b: n, c: n * f, ans: k * f };
+    },
+    pecHitung(c) {
+      const n = R(3, 10), f = c.beda && Math.random() < 0.6 ? R(2, 3) : 1, m = n * f;
+      for (;;) {
+        const x = R(1, n - 1), y = R(1, m - 1), plus = Math.random() < 0.55, h = plus ? x * f + y : x * f - y;
+        if (h < 1 || h > m || (f > 1 && y % f === 0)) continue;
+        const ans = h + "/" + m;
+        return { a: x + "/" + n, b: y + "/" + m, mode: plus ? "+" : "−", ans, isi: isiPec(ans, [`${h}/${m * 2}`, `${h + 1}/${m}`, `${h - 1}/${m}`, `${h + 2}/${m}`, `${x + y}/${n + m}`]) };
+      }
+    },
+    desimal(c) {
+      const n = PP.pick(c.per);
+      let k = R(1, n - 1);
+      if (n === 100 && k % 10 === 0) k++;
+      const h = k * (100 / n);
+      return { k, n, ans: des(h), isi: isiDes(h, n === 10 ? [k, 100 * k, (10 - k) * 10, h + 10] : [h * 10, Math.floor(h / 10) + (h % 10) * 10, h + 10, h + 1]) };
+    },
+    desBesar(c) {
+      const isi = [];
+      while (isi.length < 3) { const x = c.per === 10 ? R(1, 30) * 10 : Math.random() < 0.4 ? R(1, 9) * 10 : R(1, 99); if (!isi.includes(x)) isi.push(x); }
+      const mode = Math.random() < 0.4 ? "kecil" : "besar";
+      return { isi: isi.map(des), mode, ans: des(Math[mode === "kecil" ? "min" : "max"](...isi)) };
+    },
+    desHitung(c) {
+      const s = c.per, m = s === 10 ? 40 : 300, x = R(2, m) * s, y = R(1, x / s - 1) * s, plus = Math.random() < 0.55;
+      const [a, b, h] = plus ? [x, y, x + y] : [x, y, x - y];
+      return { a: des(a), b: des(b), mode: plus ? "+" : "−", ans: des(h), isi: isiDes(h, [h + s, h - s, h + 10 * s, h - 10 * s, h + 2 * s]) };
+    },
+    persenUbah() {
+      const n = PP.pick([2, 4, 5, 10, 20, 25, 100]), k = R(1, n - 1), v = (k * 100) / n;
+      const isi = [v];
+      PP.shuffle([k, n, k * 10, v + 10, 100 - v, v + 5]).concat([10, 50, 75, 35]).forEach(x => { if (isi.length < 4 && x > 0 && x <= 100 && !isi.includes(x)) isi.push(x); });
+      return { k, n, ans: v + "%", isi: isi.map(x => x + "%") };
+    },
+    persenDari(c) {
+      const p = PP.pick(c.p);
+      let n;
+      do n = R(1, c.maks / 10) * 10; while ((p * n) % 100);
+      return { a: p, b: n, ans: (p * n) / 100 };
+    }
+  });
+  function isiDes(h, calon) {
+    const out = [h];
+    PP.shuffle(calon).concat([h + 20, h + 30, h + 50]).forEach(x => { if (out.length < 4 && x > 0 && !out.includes(x)) out.push(x); });
+    return out.map(des);
+  }
   const hitungan = (op, a, b) => ({ mode: op, a, b, ans: op === "+" ? a + b : a - b });
 
   // ---------------- ALAT GAMBAR ----------------
@@ -190,6 +275,40 @@
     for (let i = 0; i < a; i++) g.appendChild(PP.el("div", "piring" + (b > 6 ? " padat" : ""), `<span>${emo}</span>`.repeat(b)));
     return g;
   }
+  // tulisan di layar dan ucapan untuk pecahan/desimal
+  const P2 = v => (String(v).includes("/") ? `<span class="pec"><b>${v.split("/")[0]}</b><b>${v.split("/")[1]}</b></span>` : String(v));
+  const U2 = v => {
+    v = String(v);
+    if (v.includes("/")) { const [a, b] = v.split("/"); return v === "1/2" ? "setengah" : v === "1/4" ? "seperempat" : v === "1/3" ? "sepertiga" : `${a} per ${b}`; }
+    if (v.includes(",")) { const [a, b] = v.split(","); return `${a} koma ${b.split("").join(" ")}`; }
+    return v.replace("%", " persen");
+  };
+  // gambar pecahan: k dari n bagian berwarna
+  function gambarPec(k, n, bentuk) {
+    if (bentuk === "balok") return PP.el("div", "pec-balok", Array.from({ length: n }, (_, i) => `<i class="${i < k ? "on" : ""}"></i>`).join(""));
+    let s = "";
+    for (let i = 0; i < n; i++) {
+      const a = (i / n) * 2 * Math.PI - Math.PI / 2, b = ((i + 1) / n) * 2 * Math.PI - Math.PI / 2;
+      s += `<path d="M50 50 L${50 + 46 * Math.cos(a)} ${50 + 46 * Math.sin(a)} A46 46 0 ${n < 2 ? 1 : 0} 1 ${50 + 46 * Math.cos(b)} ${50 + 46 * Math.sin(b)}Z" fill="${i < k ? "#fb923c" : "#ffedd5"}" stroke="#9a3412" stroke-width="2"/>`;
+    }
+    return PP.el("div", "pec-bulat", `<svg viewBox="0 0 100 100">${s}</svg>`);
+  }
+  // Gambar bantuan: langsung tampil, atau di balik tombol kalau soalnya "polos"
+  let bukaBantuan = null;
+  function bantuan(q, gambar) {
+    bukaBantuan = null;
+    if (!gambar) return null;
+    if (!q.polos || q.ulang) return gambar;
+    const w = PP.el("div", "bantu"), b = PP.el("button", "bantu-btn", "💡 Lihat gambar");
+    bukaBantuan = () => { bukaBantuan = null; w.innerHTML = ""; w.appendChild(gambar); };
+    PP.tap(b, () => { PP.sfx.tap(); if (bukaBantuan) bukaBantuan(); });
+    w.appendChild(b);
+    return w;
+  }
+  function keliru(el, ucap) {
+    if (bukaBantuan) bukaBantuan();
+    api.salah(el, ucap);
+  }
   function pilihan(ans, count) {
     const set = new Set([ans]), kaliSepuluh = ans >= 100 && ans % 100 === 0 ? 100 : ans >= 20 && ans % 10 === 0 ? 10 : 1;
     const dekat = [-1, 1, -2, 2, 3, -3].map(d => ans + d * kaliSepuluh);
@@ -207,10 +326,10 @@
   }
   function tombolAngka(ans, count, onRight, opts = {}) {
     const list = opts.isi || pilihan(ans, count);
-    const pjg = Math.max(...list.map(v => String(v).length));
-    const grid = PP.el("div", "choice-grid nums n" + count + (pjg > 2 ? " pjg" + Math.min(4, pjg) : ""));
+    const pec = String(ans).includes("/"), pjg = pec ? 1 : Math.max(...list.map(v => String(v).length));
+    const grid = PP.el("div", "choice-grid nums n" + count + (pec ? " pecs" : "") + (pjg > 2 ? " pjg" + Math.min(4, pjg) : ""));
     list.forEach((v, i) => {
-      const b = PP.el("button", "choice num c" + (i % 5), `<span>${v}</span>`);
+      const b = PP.el("button", "choice num c" + (i % 5), `<span>${P2(v)}</span>`);
       PP.tapNow(b, () => {
         if (!api.hidup() || b.disabled) return;
         if (v === ans) {
@@ -220,7 +339,7 @@
         } else {
           b.disabled = true;
           b.classList.add("dim");
-          api.salah(b, opts.hint ? opts.hint(v) : `Bukan ${v}. Coba lagi!`);
+          keliru(b, opts.hint ? opts.hint(U2(v)) : `Bukan ${U2(v)}. Coba lagi!`);
         }
       });
       grid.appendChild(b);
@@ -239,7 +358,7 @@
         } else {
           el.disabled = true;
           el.classList.add("dim");
-          api.salah(el, petunjuk(v));
+          keliru(el, petunjuk(v));
         }
       });
       row.appendChild(el);
@@ -249,14 +368,15 @@
   const kartu = (...isi) => { const c = PP.el("div", "math-card"); c.append(...isi); return c; };
   // baris rumus dengan kotak tanya; kembalikan [elemen, fungsi isi jawaban]
   function rumus(kiri, kanan = "") {
-    const e = PP.el("div", "eq" + (kiri.length + kanan.length > 11 ? " panjang" : ""), `${kiri} <span class="eq-box">?</span> ${kanan}`);
+    const e = PP.el("div", "eq" + ((kiri + kanan).replace(/<[^>]+>/g, "").length > 11 ? " panjang" : ""), `${kiri} <span class="eq-box">?</span> ${kanan}`);
     return [e, v => { const k = e.querySelector(".eq-box"); k.textContent = v; k.classList.add("ok"); }];
   }
   const OP = { "+": "tambah", "−": "kurang", "×": "kali", "÷": "dibagi" };
   // soal hitungan umum: gambar (boleh kosong), rumus, 4 pilihan
   function soalHitung(q, gambar, a, op, b, tanya, hint, nPilih = 4) {
     const [eq, isi] = rumus(`${a} ${op} ${b} =`);
-    if (gambar) stage.append(gambar);
+    const g = bantuan(q, gambar);
+    if (g) stage.append(g);
     stage.append(eq, tombolAngka(q.ans, nPilih, () => {
       isi(q.ans);
       api.benar({ say: `${a} ${OP[op]} ${b} sama dengan ${q.ans}.`, text: `${a} ${op} ${b} = ${q.ans}` });
@@ -293,11 +413,16 @@
       PP.prompt(`Mana yang jumlahnya ${n}?`, `Mana kelompok yang jumlahnya ${n}?`);
     },
     besar(q) {
-      const ans = q.mode === "kecil" ? Math.min(q.a, q.b) : Math.max(q.a, q.b), lain = q.a + q.b - ans, pjg = String(Math.max(q.a, q.b)).length;
-      const kt = [q.a, q.b].map((v, i) => ({ v, el: PP.el("button", "choice num c" + i * 2, `<span>${v}</span>`) }));
-      stage.append(PP.el("div", "task-title", q.mode === "kecil" ? "🐜 Lebih kecil" : "🐘 Lebih besar"),
-        pilihKotak(PP.el("div", "choice-grid nums big n2" + (pjg > 2 ? " pjg" + pjg : "")), kt, ans, () => api.benar({ say: `${ans} lebih ${q.mode} dari ${lain}.` }), () => `Cari angka yang lebih ${q.mode}.`));
-      PP.prompt(`Mana angka yang lebih ${q.mode.toUpperCase()}?`, `Mana angka yang lebih ${q.mode}?`);
+      const banyak = q.isi.length, kata = banyak > 2 ? "paling" : "lebih", pec = String(q.ans).includes("/"), pjg = pec ? 1 : Math.max(...q.isi.map(v => String(v).length));
+      const kt = q.isi.map((v, i) => {
+        const el = PP.el("button", "choice num c" + i * 2, `<span>${P2(v)}</span>`);
+        if (pec) { const g = gambarPec(...v.split("/").map(Number), "balok"); if (q.polos && !q.ulang) g.classList.add("sembunyi"); el.appendChild(g); }
+        return { v, el };
+      });
+      bukaBantuan = pec ? () => { bukaBantuan = null; stage.querySelectorAll(".sembunyi").forEach(x => x.classList.remove("sembunyi")); } : null;
+      stage.append(PP.el("div", "task-title", (q.mode === "kecil" ? "🐜 " : "🐘 ") + (banyak > 2 ? "Paling " : "Lebih ") + q.mode),
+        pilihKotak(PP.el("div", `choice-grid nums big n${banyak}` + (pec ? " pecs" : "") + (pjg > 2 ? " pjg" + Math.min(4, pjg) : "")), kt, q.ans, () => api.benar({ say: `${U2(q.ans)} ${kata} ${q.mode}.` }), () => `Cari yang ${kata} ${q.mode}.`));
+      PP.prompt(`Mana yang ${kata} ${q.mode.toUpperCase()}?`, `Mana yang ${kata} ${q.mode}?`);
     },
     urut(q) {
       const line = PP.el("div", "num-train" + (q.seq[3] > 99 ? " lebar" : ""));
@@ -326,7 +451,10 @@
     },
     hilang(q) {
       const [eq, isi] = rumus(`${q.a} +`, `= ${q.c}`);
-      stage.append(kartu(group(q.emo, q.a), PP.el("small", "hint", `Butuh ${q.c} ${q.nm}`)), eq, tombolAngka(q.ans, 4, () => {
+      const g = group(q.emo, q.a);                              // tempat kosong = yang harus dicari
+      if (q.c > 10) g.className = "objs small"; else if (q.c > 5) g.className = "objs mid";
+      for (let i = 0; i < q.ans; i++) g.appendChild(PP.el("span", "obj kosong", q.emo));
+      stage.append(bantuan(q, kartu(g, PP.el("small", "hint", `Isi yang kosong supaya jadi ${q.c}`))), eq, tombolAngka(q.ans, 4, () => {
         isi(q.ans);
         api.benar({ say: `${q.a} tambah ${q.ans} sama dengan ${q.c}.`, text: `${q.a} + ${q.ans} = ${q.c}` });
       }, { hint: v => `Bukan ${v}. Mulai dari ${q.a}, hitung sampai ${q.c}.` }));
@@ -346,7 +474,7 @@
       const s = String(q.n), d = +s[q.di];
       const isi = [1, 10, 100, 1000].slice(0, Math.max(3, s.length)).map(k => d * k);
       stage.append(PP.el("div", "bil", [...s].map((x, i) => `<span class="${i === q.di ? "on" : ""}">${x}</span>`).join("")),
-        tombolAngka(q.ans, isi.length, () => api.benar({ say: `Angka ${d} itu nilainya ${q.ans}.`, text: `Nilainya ${q.ans}` }), { isi: PP.shuffle(isi), hint: () => "Lihat letaknya. Satuan, puluhan, ratusan, atau ribuan?" }));
+        tombolAngka(q.ans, isi.length, () => api.benar({ say: `Angka ${d} itu nilainya ${q.ans}.`, text: `Nilainya ${q.ans}` }), { isi: PP.shuffle(isi), hint: () => `Angka ${d} ada di tempat ${["satuan", "puluhan", "ratusan", "ribuan"][s.length - 1 - q.di]}.` }));
       PP.prompt(`Angka ${d} nilainya berapa?`, `Di bilangan ${q.n}, angka ${d} nilainya berapa?`);
     },
     kali(q) {
@@ -367,6 +495,60 @@
       PP.prompt(`${kiri} = ?`, ucap + ". Jadi berapa?");
     }
   };
+  Object.assign(TAMPIL, {
+    pecBesar: q => TAMPIL.besar(q),
+    desBesar: q => TAMPIL.besar(q),
+    pecah(q) {
+      stage.append(kartu(gambarPec(q.k, q.n, q.mode), PP.el("small", "hint", "Bagian berwarna / semua bagian")), tombolAngka(q.ans, 4, () => api.benar({ say: `Itu ${U2(q.ans)}.`, text: q.ans }),
+        { isi: PP.shuffle(q.isi), hint: () => `Hitung bagian berwarna dulu. Semuanya ada ${q.n} bagian.` }));
+      PP.prompt("Yang berwarna berapa bagian?");
+    },
+    bagianDari(q) {
+      const nama = q.per === 2 ? "Setengah" : "Seperempat", g = group(q.emo, q.a, { countable: false });
+      g.className = "objs" + (q.a > 10 ? " small" : ""); g.style.gridTemplateColumns = `repeat(${q.ans}, auto)`;
+      const [eq, isi] = rumus(`${P2("1/" + q.per)} dari ${q.a} =`);
+      stage.append(bantuan(q, kartu(g, PP.el("small", "hint", `${q.per} baris sama banyak`))), eq, tombolAngka(q.ans, 4, () => { isi(q.ans); api.benar({ say: `${nama} dari ${q.a} adalah ${q.ans}.`, text: `${nama} dari ${q.a} = ${q.ans}` }); },
+        { hint: v => `Bukan ${v}. Bagi jadi ${q.per} sama banyak, ambil satu bagian.` }));
+      PP.prompt(`${nama} dari ${q.a} berapa?`, `Ada ${q.a} ${q.nm}. ${nama}nya berapa?`);
+    },
+    senilai(q) {
+      const e = PP.el("div", "eq", `${P2(q.a + "/" + q.b)} = <span class="pec"><b class="eq-box">?</b><b>${q.c}</b></span>`), k = e.querySelector(".eq-box");
+      stage.append(kartu(gambarPec(q.a, q.b, "balok"), gambarPec(0, q.c, "balok")), e, tombolAngka(q.ans, 4, () => { k.textContent = q.ans; k.classList.add("ok"); api.benar({ say: `${U2(q.a + "/" + q.b)} sama dengan ${q.ans} per ${q.c}.`, text: `${q.a}/${q.b} = ${q.ans}/${q.c}` }); },
+        { hint: v => `Bukan ${v}. ${q.b} dikali ${q.c / q.b} jadi ${q.c}. Atasnya dikali ${q.c / q.b} juga.` }));
+      PP.prompt(`${q.a}/${q.b} sama dengan berapa per ${q.c}?`, `${U2(q.a + "/" + q.b)} sama dengan berapa per ${q.c}?`);
+    },
+    pecHitung(q) {
+      const sama = q.a.split("/")[1] === q.b.split("/")[1];
+      soalUmum(q, PP.el("div", "task-title", sama ? "Bawahnya sama, hitung atasnya" : "Samakan bawahnya dulu"), v => `Bukan ${v}. ${sama ? "Yang bawah tetap, hitung yang atas saja." : `Ubah dulu jadi per ${q.b.split("/")[1]}.`}`);
+    },
+    desimal(q) {
+      const [eq, isi] = rumus(`${P2(q.k + "/" + q.n)} =`);
+      stage.append(eq, tombolAngka(q.ans, 4, () => { isi(q.ans); api.benar({ say: `${q.k} per ${q.n} sama dengan ${U2(q.ans)}.`, text: `${q.k}/${q.n} = ${q.ans}` }); },
+        { isi: PP.shuffle(q.isi), hint: () => q.n === 10 ? "Per sepuluh, satu angka di belakang koma." : "Per seratus, dua angka di belakang koma." }));
+      PP.prompt(`${q.k}/${q.n} = berapa?`, `${q.k} per ${q.n}, ditulis dengan koma jadi berapa?`);
+    },
+    desHitung: q => soalUmum(q, null, v => `Bukan ${v}. Luruskan komanya dulu.`),
+    persenUbah(q) {
+      const [eq, isi] = rumus(`${P2(q.k + "/" + q.n)} =`);
+      stage.append(eq, tombolAngka(q.ans, 4, () => { isi(q.ans); api.benar({ say: `${U2(q.k + "/" + q.n)} sama dengan ${U2(q.ans)}.`, text: `${q.k}/${q.n} = ${q.ans}` }); },
+        { isi: PP.shuffle(q.isi), hint: () => "Persen artinya per seratus. Ubah bawahnya jadi seratus." }));
+      PP.prompt(`${q.k}/${q.n} = berapa persen?`, `${U2(q.k + "/" + q.n)} sama dengan berapa persen?`);
+    },
+    persenDari(q) {
+      const [eq, isi] = rumus(`${q.a}% dari ${q.b} =`);
+      const g = PP.el("div", "persen", `<i style="width:${q.a}%"></i><b>${q.a}%</b>`);
+      stage.append(kartu(g, PP.el("small", "hint", `Seluruhnya ${q.b}`)), eq, tombolAngka(q.ans, 4, () => { isi(q.ans); api.benar({ say: `${q.a} persen dari ${q.b} adalah ${q.ans}.`, text: `${q.a}% dari ${q.b} = ${q.ans}` }); },
+        { hint: v => `Bukan ${v}. 10 persen dari ${q.b} itu ${U2(des(q.b * 10))}.` }));
+      PP.prompt(`${q.a}% dari ${q.b} berapa?`, `${q.a} persen dari ${q.b} berapa?`);
+    }
+  });
+  function soalUmum(q, atas, hint) {
+    const [eq, isi] = rumus(`${P2(q.a)} ${q.mode} ${P2(q.b)} =`);
+    if (atas) stage.append(atas);
+    stage.append(eq, tombolAngka(q.ans, 4, () => { isi2(isi, eq, q.ans); api.benar({ say: `Jawabannya ${U2(q.ans)}.`, text: `${q.a} ${q.mode} ${q.b} = ${q.ans}` }); }, { isi: PP.shuffle(q.isi), hint }));
+    PP.prompt(`${q.a} ${q.mode} ${q.b} = ?`, `${U2(q.a)} ${OP[q.mode]} ${U2(q.b)}, jadi berapa?`);
+  }
+  const isi2 = (isi, eq, v) => { isi(v); eq.querySelector(".eq-box").innerHTML = P2(v); };
   // hitungan dua angka atau lebih: pakai gambar batang selama masih muat
   function duaAngka(q) {
     let g = null;
@@ -406,6 +588,24 @@
       k.append(r, baris("20 + 30 = 50"));
       return "Dua batang tambah tiga batang, jadi lima batang. Dua puluh tambah tiga puluh sama dengan lima puluh.";
     },
+    setengah(k) {
+      const r = PP.el("div", "add-row"); r.append(gambarPec(1, 2, "bulat"), PP.el("div", "eq contoh", P2("1/2")), gambarPec(1, 4, "bulat"), PP.el("div", "eq contoh", P2("1/4")));
+      const g = group("🍪", 6, { countable: false }); g.className = "objs"; g.style.gridTemplateColumns = "repeat(3, auto)";
+      k.append(r, g, baris("Setengah dari 6 = 3"));
+      return "Kue dipotong dua sama besar, satu potongnya namanya setengah. Dipotong empat, satu potongnya seperempat. Setengah dari enam kue, tiga kue.";
+    },
+    pecahan(k) {
+      k.append(gambarPec(3, 4, "bulat"), baris(P2("3/4")), gambarPec(1, 2, "balok"), gambarPec(2, 4, "balok"), baris(`${P2("1/2")} = ${P2("2/4")}`));
+      return "Ada empat bagian, tiga berwarna. Itu tiga per empat. Lihat juga, setengah sama besar dengan dua per empat.";
+    },
+    desimal(k) {
+      k.append(gambarPec(3, 10, "balok"), baris(`${P2("3/10")} = 0,3`), baris(`${P2("25/100")} = 0,25`));
+      return "Tiga per sepuluh ditulis nol koma tiga. Dua puluh lima per seratus ditulis nol koma dua lima.";
+    },
+    persen(k) {
+      k.append(PP.el("div", "persen", `<i style="width:50%"></i><b>50%</b>`), baris(`${P2("50/100")} = 50%`), baris("50% dari 20 = 10"));
+      return "Persen artinya per seratus. Lima puluh persen itu setengahnya. Lima puluh persen dari dua puluh, sepuluh.";
+    },
     kali(k) {
       k.append(kelompok("🍎", 3, 4), baris("4 + 4 + 4 = 12"), baris("3 × 4 = 12"));
       return "Ada tiga piring. Tiap piring berisi empat apel. Empat tambah empat tambah empat, dua belas. Itu namanya tiga kali empat.";
@@ -427,6 +627,7 @@
   function tampil(q, el, a) { stage = el; api = a; TAMPIL[q.j](q); }
   const P = PP.pulau({
     id: "angka",
+    jumlah: ANGKA_MATERI.reduce((s, m) => s + (m.pulau || 0), 0),
     info(p) { const { m, ke } = materiDi(p); return { nama: m.nama, icon: m.icon, baru: ke === 0 }; },
     buat,
     tampil,

@@ -67,6 +67,8 @@ const ANGKA_CERITA = {
 //   tambah{hasil}  kurang{a}  hilang{hasil}      cerita = peluang memakai soal cerita (0 sampai 1)
 //   satuan / puluhan / simpan : tambah-kurang dua angka (tanpa menyimpan, bulat, dengan menyimpan)
 //   blok   : baca gambar puluhan dan satuan        nilai : nilai angka di bilangan
+//   setengah: pecah, bagianDari    pecahan: pecBesar, senilai, pecHitung    desimal, desBesar, desHitung, persenUbah, persenDari
+//   Gambar bantuan memudar di paruh akhir tiap materi (lihat PUDAR di game-angka.js), tetap bisa dibuka lewat tombol.
 //   kali{tabel}  bagi{tabel}  ratus{langkah, maks}  duaLangkah{maks, kali}
 const _L = (a, b, t) => Math.round(a + (b - a) * t);
 const ANGKA_MATERI = [
@@ -98,6 +100,9 @@ const ANGKA_MATERI = [
       satuan: { w: t < 0.35 ? 45 : t < 0.7 ? 60 : 20, dua: t > 0.25 },
       simpan: { maks: _L(40, 100, t), w: t > 0.6 ? 60 : 0 },
       besar: { n: [20, 99], w: 8 } }) },
+  { id: "setengah", nama: "Setengah dan Seperempat", icon: "🍕", pulau: 1, campur: t => ({
+      pecah: { penyebut: t < 0.4 ? [2, 4] : [2, 3, 4], w: 45 },
+      bagianDari: { per: t < 0.4 ? [2] : [2, 4], maks: _L(5, 8, t), w: 55 } }) },
   { id: "kali", nama: "Perkalian", icon: "✖️", pulau: 3, campur: t => ({
       kali: { tabel: t < 0.35 ? [1, 2, 5, 10] : t < 0.7 ? [2, 3, 4, 5] : [3, 4, 6, 7, 8, 9], maks: t < 0.2 ? 5 : 10, cerita: 0.4, w: 70 },
       urut: { n: [10, 40], loncat: t < 0.35 ? [2, 5, 10] : t < 0.7 ? [2, 3, 4, 5] : [3, 4, 6, 7, 8, 9], w: 25 } }) },
@@ -109,12 +114,24 @@ const ANGKA_MATERI = [
       besar: { n: t < 0.6 ? [100, 999] : [1000, 9999], w: 15 },
       urut: { n: t < 0.6 ? [200, 700] : [2000, 7000], loncat: t < 0.3 ? [100, 10] : t < 0.6 ? [100, 50, 25] : [1000, 500, 100], w: 15 },
       ratus: { langkah: t < 0.25 ? 100 : t < 0.5 ? 10 : t < 0.75 ? 1 : 100, maks: t < 0.6 ? 1000 : 10000, w: 45 } }) },
+  { id: "pecahan", nama: "Pecahan", icon: "🍰", pulau: 4, campur: t => ({
+      pecah: { penyebut: [3, 4, 5, 6, 8, 10], w: t < 0.4 ? 40 : 8 },
+      pecBesar: { cara: t < 0.4 ? ["sama", "satu"] : ["sama", "satu", "bebas"], w: 25 },
+      senilai: { maks: _L(3, 9, t), w: t > 0.2 ? 30 : 0 },
+      pecHitung: { beda: t > 0.7, w: t > 0.4 ? 45 : 0 } }) },
+  { id: "desimal", nama: "Desimal", icon: "🎯", pulau: 2, campur: t => ({
+      desimal: { per: t < 0.4 ? [10] : [10, 100], w: t < 0.5 ? 45 : 20 },
+      desBesar: { per: t < 0.3 ? 10 : 1, w: 25 },
+      desHitung: { per: t < 0.6 ? 10 : 1, w: t > 0.2 ? 45 : 0 } }) },
+  { id: "persen", nama: "Persen", icon: "🏷️", pulau: 2, campur: t => ({
+      persenUbah: { w: t < 0.5 ? 50 : 20 },
+      persenDari: { p: t < 0.4 ? [50, 10, 25] : [5, 10, 20, 25, 30, 40, 50, 60, 75, 80], maks: _L(100, 400, t), w: 55 } }) },
   // Materi terakhir: campuran semua yang sudah dipelajari, terus berlanjut dan pelan-pelan makin sulit
   { id: "campur", nama: "Campuran", icon: "🧠", campur: t => ({
       duaLangkah: { maks: _L(20, 100, t), kali: t > 0.2, w: 40 },
       kali: { tabel: [3, 4, 6, 7, 8, 9, 11, 12], maks: _L(10, 20, t), cerita: 0.4, w: 20 },
       bagi: { tabel: [3, 4, 6, 7, 8, 9, 11, 12], maks: _L(10, 20, t), cerita: 0.4, w: 20 },
       simpan: { maks: 100, w: 10 },
-      ratus: { langkah: t < 0.5 ? 10 : 1, maks: t < 0.5 ? 1000 : 10000, w: 20 },
-      nilai: { n: [1001, 9999], w: 5 } }) }
+      ratus: { langkah: t < 0.3 ? 10 : t < 0.6 ? 1 : 100, maks: t < 0.3 ? 1000 : t < 0.6 ? 10000 : 100000, w: 20 },
+      pecHitung: { beda: true, w: 12 }, desHitung: { per: 1, w: 12 }, persenDari: { p: [5, 10, 15, 20, 25, 30, 40, 60, 75, 80], maks: 600, w: 12 } }) }
 ];
