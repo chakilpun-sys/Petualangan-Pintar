@@ -4,8 +4,8 @@ srv=subprocess.Popen(["python3","-m","http.server","8830"],cwd=__import__("os").
 DATA=r"""() => { const U=PP.angkaUji, salah=[], unik={}, jenis={}; let total=0;
  const P=PP.shuffle;
  for(let p=1;p<=60;p++) for(let l=1;l<=5;l++){ const set=new Set();
-  for(let r=0;r<80;r++){ const qs=U.buat(p,l,5); const ks=new Set(qs.map(U.kunci));
-   if(qs.length!==5) salah.push([p,l,"jumlah"]); if(ks.size<5) salah.push([p,l,"kembar",qs.map(U.kunci).join(" | ")]);
+  for(let r=0;r<40;r++){ const qs=U.buat(p,l,PP.SOAL_PER_LEVEL); const ks=new Set(qs.map(U.kunci));
+   if(qs.length!==PP.SOAL_PER_LEVEL) salah.push([p,l,"jumlah"]); if(ks.size<PP.SOAL_PER_LEVEL) salah.push([p,l,"kembar",qs.map(U.kunci).join(" | ")]);
    for(const q of qs){ total++; set.add(U.kunci(q)); (jenis[p]=jenis[p]||{})[q.j]=1+((jenis[p]||{})[q.j]||0);
     let e=null; const s=q.seq;
     if(q.j==="tambah") e=q.a+q.b; else if(q.j==="kurang") e=q.a-q.b; else if(q.j==="hilang") e=q.c-q.a; else if(q.j==="kali") e=q.a*q.b; else if(q.j==="bagi") e=q.a/q.b;
@@ -25,7 +25,7 @@ DATA=r"""() => { const U=PP.angkaUji, salah=[], unik={}, jenis={}; let total=0;
  return {total,salah:salah.slice(0,8),nsalah:salah.length,unik,jenis}; }"""
 REN=r"""(arg) => { const U=PP.angkaUji, out=[], seen={}; const st=document.getElementById('stage');
  PP.openGame('angka');
- for(let p=1;p<=arg.maks;p++) for(let l=1;l<=5;l++) for(let r=0;r<arg.r;r++) for(const q of U.buat(p,l,5)){
+ for(let p=1;p<=arg.maks;p++) for(let l=1;l<=5;l++) for(let r=0;r<arg.r;r++) for(const q of U.buat(p,l,PP.SOAL_PER_LEVEL)){
   st.innerHTML=''; st.className='stage stage-angka'; seen[q.j]=(seen[q.j]||0)+1;
   const jl=document.createElement('div');jl.className="pl-lintas";st.append(jl);if(Math.random()<.5)q.ulang=true;U.tampil(q,st,{hidup:()=>true,benar(){},salah(){}});
   const b=st.getBoundingClientRect(); let lo=1e9,hi=-1e9,L=1e9,R=-1e9; for(const c of st.querySelectorAll('.choice,.math-card,.eq,.cmp-box,.big-number,.num-train,.bil,.car,.obj,.titik,.piring')){const x=c.getBoundingClientRect(); lo=Math.min(lo,x.top);hi=Math.max(hi,x.bottom);L=Math.min(L,x.left);R=Math.max(R,x.right);}
@@ -41,6 +41,6 @@ try:
       if w==414:
         r=pg.evaluate(DATA); print("soal diperiksa",r["total"],"salah",r["nsalah"],r["salah"])
         u=r["unik"]; print("variasi per level:",{k:v for k,v in u.items() if int(k.split('.')[0])<=34}); print({k:list(v) for k,v in r["jenis"].items() if int(k)<=32})
-      r=pg.evaluate("()=>{ PP.speak=()=>Promise.resolve(); }"); r=pg.evaluate(REN,{"maks":36,"r":6}); print(w,h,"keluar layar:",r["n"],json.dumps(r["per"]),r["seen"]); print("err",errs[:3])
+      r=pg.evaluate("()=>{ PP.speak=()=>Promise.resolve(); }"); r=pg.evaluate(REN,{"maks":36,"r":3}); print(w,h,"keluar layar:",r["n"],json.dumps(r["per"]),r["seen"]); print("err",errs[:3])
     b.close()
 finally: srv.kill()

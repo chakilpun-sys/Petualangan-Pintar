@@ -1,7 +1,7 @@
 // =====================================================================
 // MESIN PULAU (dipakai bersama; pemakai pertama: Hitung Ceria)
 // Susunan: Pulau -> Level -> Soal.
-// - 1 pulau = 5 level, 1 level = 5 soal.
+// - 1 pulau = 5 level, 1 level = 10 soal (ubah di PP.SOAL_PER_LEVEL).
 // - Level terbuka berurutan. Pulau berikutnya terbuka setelah semua level pulau ini selesai.
 // - Soal yang sempat salah muncul lagi di akhir level. Level selesai setelah semua terjawab benar.
 // - Selesai level = checkpoint (tersimpan). Level tidak pernah turun.
@@ -21,7 +21,7 @@
 //                lihat = pulau terakhir tempat perahu Panda berhenti di peta (untuk animasi berlayar).
 // =====================================================================
 PP.LEVEL_PER_PULAU = 5;
-PP.SOAL_PER_LEVEL = 5;
+PP.SOAL_PER_LEVEL = 10;
 
 PP.pulau = def => {
   const LPP = PP.LEVEL_PER_PULAU, SPL = PP.SOAL_PER_LEVEL, S = PP.state;

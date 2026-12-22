@@ -30,21 +30,21 @@
   const PUDAR = ["tambah", "kurang", "hilang", "kali", "bagi", "satuan", "bulat", "simpan", "bagianDari", "pecBesar"];
   const pudar = t => (t < 0.4 ? 0 : Math.min(0.8, (t - 0.4) * 1.5));
   const kunci = q => q.j + ":" + [q.a, q.b, q.c, q.n, q.mode, q.ans, q.langkah, q.k, q.per, q.isi && q.isi.join("/")].filter(v => v !== undefined).join(",");
-  // n soal untuk satu level: satu di antaranya mengulang materi sebelumnya supaya tidak lupa
+  // n soal untuk satu level: seperlimanya mengulang materi sebelumnya supaya tidak lupa
   function buat(p, l, n) {
     const { i } = materiDi(p), out = [], ada = new Set();
-    const ulang = i > 0 ? R(1, n - 1) : -1;
+    const ulang = new Set(i > 0 ? PP.shuffle(Array.from({ length: n - 1 }, (_, x) => x + 1)).slice(0, Math.round(n / 5)) : []);
     for (let k = 0; k < n; k++) {
       let q, cfg;
       for (let coba = 0; coba < 60; coba++) {
-        cfg = k === ulang ? ANGKA_MATERI[R(Math.max(0, i - 3), i - 1)].campur(0.5 + Math.random() * 0.5) : campuran(p, l);
+        cfg = ulang.has(k) ? ANGKA_MATERI[R(Math.max(0, i - 3), i - 1)].campur(0.5 + Math.random() * 0.5) : campuran(p, l);
         const [j, c] = PP.weighted(cfg);
         q = Object.assign({ j }, BUAT[j](c));
         if (ada.has(kunci(q))) continue;
         if (coba < 25 && PP.isRecent("angka", kunci(q), 40)) continue;
         break;
       }
-      const t = k === ulang ? 0.8 : materiDi(p).m.pulau ? sulit(p, l) : 0.9;
+      const t = ulang.has(k) ? 0.8 : materiDi(p).m.pulau ? sulit(p, l) : 0.9;
       if (PUDAR.includes(q.j) && Math.random() < pudar(t)) q.polos = true;
       ada.add(kunci(q));
       PP.remember("angka", kunci(q));
