@@ -1,0 +1,28 @@
+# Merekam suara narator dengan Gemini TTS. Hanya jalan kalau dijalankan manual.
+# Kunci ada di Secrets: GEMINI_API_KEY. Hasil disimpan sebagai artifact, bukan langsung ke repo.
+name: Rekam suara narator
+on:
+  workflow_dispatch:
+    inputs:
+      tugas:
+        description: "File tugas di folder rekam/"
+        required: true
+        default: "contoh.json"
+permissions:
+  contents: read
+concurrency: rekam-suara
+jobs:
+  rekam:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: node rekam/rekam.js
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          TUGAS: ${{ inputs.tugas }}
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: rekaman, path: hasil, retention-days: 14, if-no-files-found: warn }

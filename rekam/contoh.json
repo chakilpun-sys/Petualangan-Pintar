@@ -1,0 +1,77 @@
+{
+ "model": "gemini-3.8-flash-tts",
+ "gaya": "kakak perempuan yang ceria dan sabar, bicara jelas dan agak pelan kepada anak kecil, bahasa Indonesia",
+ "pemisah": "\n<short pause>\n",
+ "tugas": [
+  {
+   "nama": "contoh-sulafat",
+   "suara": "Sulafat",
+   "kalimat": [
+    "Halo Karin! Mau main apa hari ini?",
+    "Tulis huruf e.",
+    "Tiga ditambah empat, berapa?",
+    "Kumpulkan hewan yang bisa terbang!",
+    "Hore! Kamu hebat sekali.",
+    "Tulis huruf b.",
+    "Tulis huruf k.",
+    "Tulis huruf r."
+   ]
+  },
+  {
+   "nama": "contoh-leda",
+   "suara": "Leda",
+   "kalimat": [
+    "Halo Karin! Mau main apa hari ini?",
+    "Tulis huruf e.",
+    "Tiga ditambah empat, berapa?",
+    "Kumpulkan hewan yang bisa terbang!",
+    "Hore! Kamu hebat sekali.",
+    "Tulis huruf b.",
+    "Tulis huruf k.",
+    "Tulis huruf r."
+   ]
+  },
+  {
+   "nama": "contoh-aoede",
+   "suara": "Aoede",
+   "kalimat": [
+    "Halo Karin! Mau main apa hari ini?",
+    "Tulis huruf e.",
+    "Tiga ditambah empat, berapa?",
+    "Kumpulkan hewan yang bisa terbang!",
+    "Hore! Kamu hebat sekali.",
+    "Tulis huruf b.",
+    "Tulis huruf k.",
+    "Tulis huruf r."
+   ]
+  },
+  {
+   "nama": "contoh-vindemiatrix",
+   "suara": "Vindemiatrix",
+   "kalimat": [
+    "Halo Karin! Mau main apa hari ini?",
+    "Tulis huruf e.",
+    "Tiga ditambah empat, berapa?",
+    "Kumpulkan hewan yang bisa terbang!",
+    "Hore! Kamu hebat sekali.",
+    "Tulis huruf b.",
+    "Tulis huruf k.",
+    "Tulis huruf r."
+   ]
+  },
+  {
+   "nama": "contoh-laomedeia",
+   "suara": "Laomedeia",
+   "kalimat": [
+    "Halo Karin! Mau main apa hari ini?",
+    "Tulis huruf e.",
+    "Tiga ditambah empat, berapa?",
+    "Kumpulkan hewan yang bisa terbang!",
+    "Hore! Kamu hebat sekali.",
+    "Tulis huruf b.",
+    "Tulis huruf k.",
+    "Tulis huruf r."
+   ]
+  }
+ ]
+}
