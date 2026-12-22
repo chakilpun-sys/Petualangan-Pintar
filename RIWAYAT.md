@@ -54,6 +54,13 @@ Aplikasi edukasi untuk Karin (4 tahun), dibuat pemilik sendiri. PWA (HTML/CSS/JS
 - 2026-12-22: Klakson di dunia Kota memakai bunyi klakson, bukan suara narator (versi `2026.12.23-b`, permintaan pemilik). Bus, pemadam, dan kereta punya bunyi sendiri (`PP.klakson` di inti.js).
 - 2026-12-22: Toko Lukisan Panda (versi `2026.12.23-c`), ide pemilik, rincian diserahkan ke Claude. Batas 8 gambar per dunia; kalau penuh harus menjual satu sebelum mewarnai lagi, tidak ada gambar yang hilang sendiri. Harga 1 bintang kalau baru sebagian diwarnai, 1-5 sesuai tingkat kalau semua bagian diwarnai. Jual butuh dua ketukan. Kesayangan paling banyak 2 per dunia dan tidak bisa dijual. Menjual tidak mengurangi hitungan kunci.
 
+### 2026.12.23-d: mesin dunia bisa berganti tema, Susun Kata jadi kebun binatang
+- User: "ya, lanjutkan semuanya aja kamu yang atur". Dirilis per game supaya masalah mudah dilacak.
+- `pulau-gambar.js` sekarang berisi 6 dunia (`PP.dunia`): laut, kebun, buku, awan, angkasa, arena. Tiap dunia punya sebutan, warna, hewan, kendaraan, dan kalimat sendiri. `pulau.js` menerima `dunia` dan `soal` (jumlah soal per level).
+- Susun Kata mulai dari awal: kandang ayam, kelinci, kambing, dst (30 hewan). Level 5 memberi makan hewannya. Materi: huruf vokal, huruf besar-kecil, suku kata, huruf hilang, membaca, mengeja, dikte, kelompok kata, lawan/persamaan kata, menyusun kalimat, membaca cerita, lalu campuran tanpa habis.
+- Bank kata 172 -> 640-an kata, ditambah kalimat dan cerita yang dirakit otomatis. Suku kata dipisah otomatis (`pisahSuku`), jadi menambah kata cukup menulis katanya di `data-kata.js`.
+- Diuji: 30.000 soal tanpa salah, robot memainkan 28 level dari kandang 1 sampai 60, ketukan acak, simpanan rusak, layar kecil. Uji: `uji/kata.py`, `uji/robot.py`.
+
 ## Sudah dites di HP anak
 - Balapan Panda, Hitung Ceria, Susun Kata, Tangkap Benda, Kartu Ajaib: dinyatakan aman oleh pemilik (2026-12-16).
 - Gambar Hidup: pemilik sudah mencoba di HP anak (2026-12-17). Zoom dan layar penuh dinilai lebih baik (`-j`).

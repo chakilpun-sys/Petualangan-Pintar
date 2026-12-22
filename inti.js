@@ -4,7 +4,7 @@
 // bintang/telur/stiker, naik-turun level, menu, pengaturan.
 // Setiap game mendaftar lewat PP.daftar({...}) di file game-*.js.
 // =====================================================================
-const APP_VERSION = "2026.12.23-c";
+const APP_VERSION = "2026.12.23-d";
 const MAX_LEVEL = 10;
 const BENAR_NAIK = 5;   // jawaban benar berturut-turut untuk naik level
 const SALAH_TURUN = 3;  // salah berturut-turut untuk turun level
@@ -617,7 +617,7 @@ PP.renderTop = renderTop;
 function renderTopPulau(g) {
   const m = g.pulau.posisi(), lv = $("g-level"), st = $("g-streak");
   lv.classList.remove("hidden");
-  lv.innerHTML = !m ? g.name : m.l ? `<small>Pulau ${m.p}</small>Level ${m.l}` : "Pulau " + m.p;
+  lv.innerHTML = !m ? g.name : m.l ? `<small>${g.pulau.sebut} ${m.p}</small>Level ${m.l}` : g.pulau.sebut + " " + m.p;
   const main = !!m && m.layar === "main";
   st.classList.toggle("hidden", !main);
   st.innerHTML = "";
@@ -845,7 +845,7 @@ function renderMenu() {
     const lv = pl ? pl.l : PP.level(g.id);
     let dots = "";
     for (let k = 1; k <= (pl ? PP.LEVEL_PER_PULAU : MAX_LEVEL); k++) dots += `<i class="${k <= lv ? "on" : ""}"></i>`;
-    b.innerHTML = `<span class="gc-icon">${g.icon}</span><b class="gc-name">${g.name}</b><small class="gc-desc">${g.desc}</small><span class="gc-level">${g.noLevel ? "Bebas" : (pl ? "Pulau " + pl.p + " · " : "") + "Level " + lv}</span><span class="gc-dots">${g.noLevel ? "" : dots}</span>`;
+    b.innerHTML = `<span class="gc-icon">${g.icon}</span><b class="gc-name">${g.name}</b><small class="gc-desc">${g.desc}</small><span class="gc-level">${g.noLevel ? "Bebas" : (pl ? g.pulau.sebut + " " + pl.p + " · " : "") + "Level " + lv}</span><span class="gc-dots">${g.noLevel ? "" : dots}</span>`;
     PP.tap(b, () => {
       PP.sfx.pop();
       PP.openGame(g.id);
@@ -897,7 +897,7 @@ PP.tap($("btn-settings"), () => {
     sel.dataset.game = g.id;
     const pl = g.pulau && g.pulau.kini();
     for (let i = 1; i <= (pl ? Math.max(g.pulau.jumlah + 1, pl.p + 5) : MAX_LEVEL); i++) {
-      const o = PP.el("option", "", (pl ? "Pulau " : "Level ") + i);
+      const o = PP.el("option", "", (pl ? g.pulau.sebut + " " : "Level ") + i);
       o.value = i;
       sel.appendChild(o);
     }
