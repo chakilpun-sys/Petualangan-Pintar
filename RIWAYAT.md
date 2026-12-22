@@ -95,6 +95,7 @@ Aplikasi edukasi untuk Karin (4 tahun), dibuat pemilik sendiri. PWA (HTML/CSS/JS
 - 2026-12-23: di iPhone pemilik, link ini membuka game lama tanpa gaya. Penyebab: service worker membalas semua navigasi dengan `index.html`. `sw.js` sekarang membiarkan `/uji-suara/` lewat langsung dari internet. Diuji dari dua versi lama: muncul paling lambat di pembukaan kedua.
 - Terbukti di iPhone pemilik: Safari hanya memberi `com.apple.voice.compact.id-ID.Damayanti`. Tanpa menunjuk suara (B) malah hancur. Gelombang tidak bisa diperbaiki selama memakai suara iPhone.
 - Pemilik: sebagian suara baru enak, tapi huruf "e" tidak disebut dan "hebat" dibaca seperti "e" di "selalu". Supertonic membaca benar kalau ditulis dengan tanda kamus (é, bé, èm, hébat, horé). Versi 2 lima suara perempuan dipasang di halaman uji. Kalau dipakai, game butuh daftar kata ber-é dan nama huruf.
+- 2026-12-23: pemilik memilih Super 1 ("paling oke walau tidak presisi banget"). Ditambah uji kelancaran Super 1 langsung di HP (`uji-suara/super.js`, Web Worker, 145 MB dari Hugging Face). Di server uji: mode cepat (4 langkah) 2,1-3,4 detik per kalimat, mode halus (8 langkah) 2,7-7,2 detik. Kalau di iPhone juga lambat, jalan lain: ucapan direkam lebih dulu jadi file suara.
 - Menunggu pilihan pemilik. Folder ini sementara; minta izin pemilik sebelum menghapusnya.
 
 ## Sudah dites di HP anak

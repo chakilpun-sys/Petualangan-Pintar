@@ -5,11 +5,13 @@
 h1{font-size:23px;margin:6px 0}h2{font-size:18px;margin:24px 0 6px}p{margin:6px 0;line-height:1.4;font-size:15px}
 button{display:block;width:100%;border:0;border-radius:16px;background:#fff;padding:13px 15px;margin:8px 0;font:inherit;font-size:17px;font-weight:800;text-align:left;color:inherit;box-shadow:0 3px 0 #c7d2fe}button small{display:block;font-weight:500;font-size:12.5px;color:#64748b;word-break:break-all;margin-top:2px}
 button.main{background:#bbf7d0;box-shadow:0 3px 0 #4ade80}button.utama{background:#4f46e5;color:#fff}button.utama small{color:#e0e7ff}button:disabled{opacity:.6}
-#log{background:#fff;border-radius:14px;padding:10px 13px;font-size:14px;white-space:pre-line;min-height:20px}
+#log,#s-log{background:#fff;border-radius:14px;padding:10px 13px;font-size:14px;white-space:pre-line;min-height:20px}
 </style></head><body>
 <h1>🎙️ Uji Suara Narator</h1>
 <p>Semua tombol membaca kalimat yang sama. Ketuk, dengarkan, lalu catat nama yang paling enak. Pastikan HP tidak mode senyap.</p>
 <h2>1. Suara dari iPhone</h2><div id="hp"></div>
+<h2>🏁 Kelancaran Super 1 di HP ini</h2><p>Suaranya dibuat langsung oleh HP. Unduhan sekitar 145 MB ditambah file mesinnya, jadi pakai WiFi. Jangan tutup halaman sampai selesai.</p>
+<button class="utama" id="s-unduh">⬇️ Unduh Super 1<small>Diunduh lagi setiap halaman dimuat ulang</small></button><button id="s-cepat" disabled>▶ Mode cepat<small>Setelah selesai diunduh</small></button><button id="s-halus" disabled>▶ Mode halus<small>Setelah selesai diunduh</small></button><div id="s-log"></div>
 <h2>⭐ Baru: Super versi 2</h2><p>Huruf dan kata yang tadi salah sudah diperbaiki. Dengarkan yang ini dulu.</p><div id="v2"></div>
 <h2>2. Contoh yang lama</h2><p>Ini rekaman contoh, jadi pasti lancar. Yang dinilai hanya enak atau tidaknya.</p><div id="contoh"></div>
 <h2>3. Kelancaran Piper di HP ini</h2><p>Suaranya dibuat langsung oleh HP. Unduhan sekitar 63 MB dan ditambah file mesinnya, jadi lebih baik pakai WiFi.</p>
@@ -47,6 +49,38 @@ daftar(); if ("speechSynthesis" in window) speechSynthesis.onvoiceschanged = daf
 // ---------- 2. contoh rekaman ----------
 [["Piper", "piper", "Perempuan"], ["Super 1", "super0", "Perempuan"], ["Super 2", "super1", "Perempuan"], ["Super 3", "super2", "Perempuan"], ["Super 4", "super3", "Perempuan"], ["Super 5", "super4", "Perempuan, lebih rendah"], ["Super 6", "super5", "Laki-laki"], ["Super 7", "super6", "Laki-laki, rendah"], ["Super 8", "super7", "Laki-laki"], ["Super 9", "super8", "Laki-laki"], ["Super 10", "super9", "Laki-laki, rendah"]]
   .forEach(([n, f, k]) => tombol(el("contoh"), n, k, s => { audio = new Audio(f + ".mp3"); audio.onended = s; audio.play().catch(e => { el("log").textContent = "Gagal memutar: " + e.message; s(); }); }));
+// ---------- Super 1 langsung di HP ----------
+const UJI = ["Halo Karin! Mau main apa hari ini?", "Tulis huruf é.", "Tiga ditambah empat, berapa?", "Kumpulkan héwan yang bisa terbang!", "Horé! Kamu hébat sekali."];
+let pekerja = null, tunggu = {}, sac = null;
+const slog = t => { el("s-log").textContent += t + "\n"; }, koma = x => x.toFixed(1).replace(".", ",");
+el("s-unduh").onclick = () => {
+  const b = el("s-unduh"); b.disabled = true; el("s-log").textContent = ""; if (pekerja) pekerja.terminate();
+  const gagal = t => { b.disabled = false; b.firstChild.textContent = "⬇️ Coba unduh lagi"; slog("Gagal: " + t); };
+  pekerja = new Worker("super.js"); pekerja.onerror = e => gagal(e.message || "mesin berhenti");
+  pekerja.onmessage = e => {
+    const m = e.data;
+    if (m.jenis === "maju") b.firstChild.textContent = m.p < 100 ? "⬇️ Mengunduh " + m.p + "%" : "Menyiapkan mesin…";
+    else if (m.jenis === "siap") { b.firstChild.textContent = "✅ Super 1 siap"; el("s-cepat").disabled = el("s-halus").disabled = false; slog("Siap dalam " + Math.round(m.dtk) + " detik."); }
+    else if (m.id !== undefined && tunggu[m.id]) tunggu[m.id](m);
+    else gagal(m.sebab);
+  };
+  pekerja.postMessage({ jenis: "siap" });
+};
+let nomor = 0;
+async function ujiSuper(nama, langkah) {
+  berhenti(); el("s-cepat").disabled = el("s-halus").disabled = true; el("s-log").textContent = nama + ":\n";
+  sac = sac || new (window.AudioContext || window.webkitAudioContext)(); sac.resume();
+  let kapan = 0;
+  for (const k of UJI) {
+    const id = ++nomor, m = await new Promise(y => { tunggu[id] = y; pekerja.postMessage({ jenis: "buat", id, teks: k, langkah }); });
+    delete tunggu[id]; if (m.jenis === "gagal") { slog("Gagal: " + m.sebab); break; }
+    const buf = sac.createBuffer(1, m.d.length, 44100), s = sac.createBufferSource(); buf.copyToChannel(m.d, 0); s.buffer = buf; s.connect(sac.destination);
+    kapan = Math.max(sac.currentTime + 0.05, kapan); s.start(kapan); kapan += buf.duration + 0.4;
+    slog("“" + k + "” dibuat " + koma(m.dtk) + " detik, lamanya " + koma(buf.duration) + " detik");
+  }
+  slog("Selesai. Foto layar ini lalu kirim ke Claude."); el("s-cepat").disabled = el("s-halus").disabled = false;
+}
+el("s-cepat").onclick = () => ujiSuper("Mode cepat", 4); el("s-halus").onclick = () => ujiSuper("Mode halus", 8);
 // ---------- Super versi 2 ----------
 const putar = f => s => { audio = new Audio(f); audio.onended = s; audio.play().catch(e => { el("log").textContent = "Gagal memutar: " + e.message; s(); }); };
 for (let i = 1; i <= 5; i++) { tombol(el("v2"), "Super " + i + ": kalimat", "Kalimat yang sama seperti tadi", putar("super" + (i - 1) + "-k.mp3")); tombol(el("v2"), "Super " + i + ": huruf", "Huruf a, b, k, m, r, t", putar("super" + (i - 1) + "-h.mp3")); }
