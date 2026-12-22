@@ -4,7 +4,7 @@
 // bintang/telur/stiker, naik-turun level, menu, pengaturan.
 // Setiap game mendaftar lewat PP.daftar({...}) di file game-*.js.
 // =====================================================================
-const APP_VERSION = "2026.12.23-a";
+const APP_VERSION = "2026.12.23-b";
 const MAX_LEVEL = 10;
 const BENAR_NAIK = 5;   // jawaban benar berturut-turut untuk naik level
 const SALAH_TURUN = 3;  // salah berturut-turut untuk turun level
@@ -363,6 +363,34 @@ function tone(freq, { type = "sine", dur = 0.15, vol = 0.3, at = 0, slide = 0 } 
     o.stop(t + dur + 0.05);
   });
 }
+// Klakson kendaraan. Tiap bunyi: [mulai, lama, [nada-nada]]
+const KLAKSON = {
+  mobil: [[0, 0.16, [415, 523]], [0.24, 0.3, [415, 523]]],                      // tin tiin
+  bus: [[0, 0.65, [233, 294]]],                                                 // toooot
+  pemadam: [[0, 0.32, [440]], [0.32, 0.32, [587]], [0.64, 0.32, [440]], [0.96, 0.32, [587]]],   // ni no ni no
+  kereta: [[0, 0.28, [311, 392, 494]], [0.36, 0.75, [311, 392, 494]]]           // tut tuuut
+};
+function bunyiKlakson(ctx, tujuan, jenis, t0) {
+  const f = ctx.createBiquadFilter();
+  f.type = "lowpass"; f.frequency.value = 2200; f.connect(tujuan);              // lembutkan supaya tidak melengking
+  (KLAKSON[jenis] || KLAKSON.mobil).forEach(([mulai, lama, nada]) => nada.forEach(n => {
+    const o = ctx.createOscillator(), g = ctx.createGain(), t = t0 + mulai, v = 0.26 / Math.sqrt(nada.length);
+    o.type = "sawtooth"; o.frequency.value = n;
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.linearRampToValueAtTime(v, t + 0.02);
+    g.gain.setValueAtTime(v, t + lama - 0.05);
+    g.gain.linearRampToValueAtTime(0.0001, t + lama);
+    o.connect(g); g.connect(f); o.start(t); o.stop(t + lama + 0.02);
+  }));
+}
+let klaksonSelesai = 0;
+PP.klakson = jenis => {
+  if (!S.soundOn || document.hidden || Date.now() < klaksonSelesai) return;     // tidak bertumpuk kalau diketuk cepat
+  const k = KLAKSON[jenis] || KLAKSON.mobil, akhir = k[k.length - 1];
+  klaksonSelesai = Date.now() + (akhir[0] + akhir[1]) * 1000;
+  whenRunning(() => bunyiKlakson(AC, sfxBus, jenis, AC.currentTime));
+};
+PP.klakson.uji = bunyiKlakson;
 let blipT = 0;
 function blip(ms) {
   if (PP.speaking || !S.musicOn) return;

@@ -600,7 +600,13 @@
     let t = 0, last = 0, makan = 0;
     PP.tapNow(cv, ev => {
       const r = cv.getBoundingClientRect(), x = ev.clientX - r.left, y = ev.clientY - r.top;
-      if (id === "kota") { PP.sfx.zing(); ents.forEach(e => { e.loncat = 1; e.ngebut = 1.2; }); PP.speak("Tin tin!"); return; }
+      if (id === "kota") {
+        // kendaraan yang disentuh membunyikan klaksonnya sendiri; jalan kosong = klakson mobil
+        const m = ents.find(e => Math.abs(x - e.x) < e.w / 2 && Math.abs(y - e.y) < e.h / 2);
+        PP.hush(); PP.klakson(m ? TYPES.find(k => ARTS[k] === m.a) : "mobil");
+        ents.forEach(e => { e.loncat = 1; e.ngebut = 1.2; });
+        return;
+      }
       // hewan yang disentuh melompat senang
       const kena = ents.find(e => Math.abs(x - e.x) < e.w / 2 && y < (e.kaki ? e.y : e.y + e.h / 2) && y > (e.kaki ? e.y - e.h : e.y - e.h / 2));
       if (kena) { kena.loncat = 1; PP.sfx.pop(); PP.speak(kena.a.nama + "!"); return; }

@@ -51,6 +51,7 @@ Aplikasi edukasi untuk Karin (4 tahun), dibuat pemilik sendiri. PWA (HTML/CSS/JS
 - 2026-12-22: Gambar Hidup diperluas (versi `2026.12.23-a`): 6 dunia (Akuarium, Taman Bunga, Kota, Peternakan, Safari, Luar Angkasa), 30 gambar dari 4 sampai 14 bagian, kunci bertingkat per dunia. Tiap gambar punya cara gerak sendiri (keluhan pemilik: ayam terbang seperti kupu-kupu). Satu dunia diisi koleksi sekelompok saja (yang tempat dan perilakunya cocok, misal ikan dan penyu di akuarium), maks 8; antar dunia tidak dicampur (ditegaskan pemilik). Data di `data-gambar.js`. Gambar yang pernah diwarnai tidak pernah terkunci lagi.
 - 2026-12-22: Aturan stiker (diserahkan pemilik): harga telur 10 naik pelan sampai 40 bintang (dulu maksimal 12). Mengulang level pulau yang sudah selesai hanya memberi 1 bintang. Bintang tantangan mewarnai hanya untuk 3 kali pertama tiap gambar.
 - 2026-12-22: Rencana game lain disetujui pemilik: tiap game punya dunia sendiri (contoh pemilik: kebun binatang, pulau diganti kandang ayam, kelinci, kambing, dst), semua mulai dari awal, satu mesin pulau. Urutan: Susun Kata, Tulis, Tangkap Benda, Kartu Ajaib, Balapan, lalu menu utama.
+- 2026-12-22: Klakson di dunia Kota memakai bunyi klakson, bukan suara narator (versi `2026.12.23-b`, permintaan pemilik). Bus, pemadam, dan kereta punya bunyi sendiri (`PP.klakson` di inti.js).
 
 ## Sudah dites di HP anak
 - Balapan Panda, Hitung Ceria, Susun Kata, Tangkap Benda, Kartu Ajaib: dinyatakan aman oleh pemilik (2026-12-16).
