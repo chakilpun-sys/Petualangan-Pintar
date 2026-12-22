@@ -4,7 +4,7 @@
 // bintang/telur/stiker, naik-turun level, menu, pengaturan.
 // Setiap game mendaftar lewat PP.daftar({...}) di file game-*.js.
 // =====================================================================
-const APP_VERSION = "2026.12.20-s";
+const APP_VERSION = "2026.12.22-a";
 const MAX_LEVEL = 10;
 const BENAR_NAIK = 5;   // jawaban benar berturut-turut untuk naik level
 const SALAH_TURUN = 3;  // salah berturut-turut untuk turun level
@@ -111,7 +111,8 @@ const S = (PP.state = {
   streaks: {},
   fails: {},
   recent: {},
-  played: {}
+  played: {},
+  pulau: {}
 });
 GAME_IDS.forEach(g => {
   S.levels[g] = 1;
@@ -573,6 +574,8 @@ PP.tap(guidePanda, () => PP.repeatPrompt());
 
 function renderTop() {
   if (!active) return;
+  $("btn-home").textContent = active.pulau && active.pulau.bisaMundur() ? "⬅️" : "🏠";
+  if (active.pulau) return renderTopPulau(active);
   $("g-level").textContent = "Level " + PP.level();
   $("g-level").classList.toggle("hidden", !!active.noLevel);
   $("g-streak").classList.toggle("hidden", !!active.noLevel);
@@ -582,6 +585,17 @@ function renderTop() {
   for (let i = 0; i < BENAR_NAIK; i++) st.appendChild(PP.el("i", i < S.streaks[active.id] ? "on" : ""));
 }
 PP.renderTop = renderTop;
+// Game bersistem pulau: "Pulau 2 / Level 3", titik = soal yang sudah benar di level ini
+function renderTopPulau(g) {
+  const m = g.pulau.posisi(), lv = $("g-level"), st = $("g-streak");
+  lv.classList.remove("hidden");
+  lv.innerHTML = !m ? g.name : m.l ? `<small>Pulau ${m.p}</small>Level ${m.l}` : "Pulau " + m.p;
+  const main = !!m && m.layar === "main";
+  st.classList.toggle("hidden", !main);
+  st.innerHTML = "";
+  if (main) for (let i = 0; i < m.total; i++) st.appendChild(PP.el("i", i < m.benar ? "on" : ""));
+  $("g-stars").textContent = S.stars;
+}
 
 const PUJIAN = ["Pintar!", "Hebat sekali!", "Keren!", "Betul!", "Wah, hebat!", "Mantap!", "Luar biasa!", "Kamu jago!", "Benar sekali!"];
 const SEMANGAT = ["Hampir! Coba lagi!", "Belum tepat, yuk coba lagi!", "Tidak apa-apa, coba lagi!", "Yuk, pasti bisa!"];
@@ -609,7 +623,7 @@ PP.correct = (opts = {}) => {
   PP.confetti(opts.big ? 110 : 60);
   addStar(opts.stars || 1);
   S.fails[g.id] = 0;
-  S.streaks[g.id]++;
+  if (!g.pulau) S.streaks[g.id]++;
   S.played[g.id] = (S.played[g.id] || 0) + 1;
   const nama = PP.name();
   let puji = PP.pick(PUJIAN);
@@ -658,7 +672,7 @@ PP.wrong = (opts = {}) => {
   PP.sfx.wrong();
   S.streaks[g.id] = 0;
   S.fails[g.id] = (S.fails[g.id] || 0) + 1;
-  if (S.fails[g.id] >= SALAH_TURUN && S.levels[g.id] > 1 && opts.onDown) {
+  if (!g.pulau && S.fails[g.id] >= SALAH_TURUN && S.levels[g.id] > 1 && opts.onDown) {
     S.fails[g.id] = 0;
     S.levels[g.id]--;
     PP.save();
@@ -679,11 +693,15 @@ PP.wrong = (opts = {}) => {
 };
 
 // Naik level: tampilkan stiker emas
-function levelUpShow(g) {
+PP.stikerEmas = () => {
   const owned = new Set(S.stickers);
   const gold = ALL_STICKERS.filter(s => s.emas && !owned.has(s.id));
   const prize = gold.length ? PP.pick(gold) : null;
   if (prize) S.stickers.push(prize.id);
+  return prize;
+};
+function levelUpShow(g) {
+  const prize = PP.stikerEmas();
   PP.save();
   const ov = $("ov-levelup");
   $("lu-title").textContent = "Naik ke Level " + S.levels[g.id] + "!";
@@ -752,7 +770,11 @@ PP.home = () => {
   renderMenu();
   PP.music("menu");
 };
-PP.tap($("btn-home"), () => { PP.sfx.tap(); PP.home(); });
+PP.tap($("btn-home"), () => {
+  PP.sfx.tap();
+  if (active && active.pulau && active.pulau.mundur()) return;
+  PP.home();
+});
 
 // ---------------------------------------------------------------------
 // MENU
@@ -790,10 +812,11 @@ function renderMenu() {
     b.style.setProperty("--c1", g.c1);
     b.style.setProperty("--c2", g.c2);
     b.style.animationDelay = i * 0.06 + "s";
-    const lv = PP.level(g.id);
+    const pl = g.pulau && g.pulau.kini();
+    const lv = pl ? pl.l : PP.level(g.id);
     let dots = "";
-    for (let k = 1; k <= MAX_LEVEL; k++) dots += `<i class="${k <= lv ? "on" : ""}"></i>`;
-    b.innerHTML = `<span class="gc-icon">${g.icon}</span><b class="gc-name">${g.name}</b><small class="gc-desc">${g.desc}</small><span class="gc-level">${g.noLevel ? "Bebas" : "Level " + lv}</span><span class="gc-dots">${g.noLevel ? "" : dots}</span>`;
+    for (let k = 1; k <= (pl ? PP.LEVEL_PER_PULAU : MAX_LEVEL); k++) dots += `<i class="${k <= lv ? "on" : ""}"></i>`;
+    b.innerHTML = `<span class="gc-icon">${g.icon}</span><b class="gc-name">${g.name}</b><small class="gc-desc">${g.desc}</small><span class="gc-level">${g.noLevel ? "Bebas" : (pl ? "Pulau " + pl.p + " · " : "") + "Level " + lv}</span><span class="gc-dots">${g.noLevel ? "" : dots}</span>`;
     PP.tap(b, () => {
       PP.sfx.pop();
       PP.openGame(g.id);
@@ -843,12 +866,13 @@ PP.tap($("btn-settings"), () => {
     lg.appendChild(PP.el("span", "", g.icon + " " + g.name));
     const sel = PP.el("select");
     sel.dataset.game = g.id;
-    for (let i = 1; i <= MAX_LEVEL; i++) {
-      const o = PP.el("option", "", "Level " + i);
+    const pl = g.pulau && g.pulau.kini();
+    for (let i = 1; i <= (pl ? Math.max(20, pl.p + 5) : MAX_LEVEL); i++) {
+      const o = PP.el("option", "", (pl ? "Pulau " : "Level ") + i);
       o.value = i;
       sel.appendChild(o);
     }
-    sel.value = PP.level(g.id);
+    sel.value = pl ? pl.p : PP.level(g.id);
     lg.appendChild(sel);
   });
   loadVoices();
@@ -873,6 +897,11 @@ PP.tap($("btn-save"), () => {
   document.querySelectorAll("#set-levels select").forEach(sel => {
     const id = sel.dataset.game;
     const v = parseInt(sel.value, 10);
+    const g = GAMES.find(x => x.id === id);
+    if (g.pulau) {
+      if (v !== g.pulau.kini().p) g.pulau.lompat(v);
+      return;
+    }
     if (v !== S.levels[id]) {
       S.levels[id] = v;
       S.streaks[id] = 0;

@@ -1,43 +1,120 @@
 // =====================================================================
 // DATA HITUNG CERIA
-// ANGKA_BENDA  : gambar yang dipakai di soal  [emoji, nama]
-// ANGKA_LEVEL  : jenis soal per level (1-10). "w" = bobot (makin besar makin sering muncul).
-//   hitung : hitung benda, pilih angkanya         n = [min, maks]
-//   tunjuk : dengar angka, ketuk angkanya          n = [min, maks]
-//   banyak : mana kelompok yang lebih banyak/sedikit   n = [min, maks], sedikit = boleh tanya "lebih sedikit"
-//   cocok  : lihat angka, pilih kelompok yang jumlahnya sama   n = [min, maks]
-//   tambah : a + b     a, b = [min, maks]
-//   kurang : a - b     a = [min, maks], sisa minimal = sisa
-//   urut   : angka sesudah / sebelum / yang hilang     n = [min, maks], sebelum = boleh tanya "sebelum"
-//   besar  : mana angka yang lebih besar / kecil       n = [min, maks]
+// ANGKA_BENDA  : gambar yang dipakai di soal  [emoji, nama, jenis]
+//                jenis: m = makanan, h = hewan, b = benda
+// ANGKA_CERITA : kalimat soal cerita. {o} = nama orang, {a} {b} = angka, {n} = nama benda.
+//                jenis = benda yang masuk akal untuk cerita itu.
+// ANGKA_MATERI : tangga materi. Level TIDAK ditulis satu-satu: tiap materi punya jumlah pulau
+//                dan rumus campur(t), t = 0 (awal materi) sampai 1 (akhir materi).
+//                Menambah materi = menambah satu blok di sini.
+//                Materi terakhir tidak punya jumlah pulau: berlanjut terus tanpa habis.
 // =====================================================================
 const ANGKA_BENDA = [
-  ["🍎", "apel"], ["🍌", "pisang"], ["🍓", "stroberi"], ["🍊", "jeruk"], ["🍇", "anggur"],
-  ["⭐", "bintang"], ["🚗", "mobil"], ["⚽", "bola"], ["🎈", "balon"], ["🐥", "anak ayam"],
-  ["🐟", "ikan"], ["🐱", "kucing"], ["🦋", "kupu-kupu"], ["🐢", "kura-kura"], ["🍪", "kue"],
-  ["🍩", "donat"], ["🌸", "bunga"], ["🧸", "boneka"], ["🚀", "roket"], ["🥕", "wortel"],
-  ["🐝", "lebah"], ["🐞", "kepik"], ["🦆", "bebek"], ["🐸", "katak"], ["🍉", "semangka"],
-  ["🧁", "kue mangkuk"], ["🌟", "bintang"], ["🐠", "ikan"], ["🍭", "permen"], ["🐣", "anak ayam"]
+  ["🍎", "apel", "m"], ["🍌", "pisang", "m"], ["🍓", "stroberi", "m"], ["🍊", "jeruk", "m"], ["🍇", "anggur", "m"],
+  ["🍐", "pir", "m"], ["🥭", "mangga", "m"], ["🍍", "nanas", "m"], ["🍒", "ceri", "m"], ["🍉", "semangka", "m"],
+  ["🥕", "wortel", "m"], ["🍅", "tomat", "m"], ["🌽", "jagung", "m"], ["🥚", "telur", "m"], ["🍪", "kue", "m"],
+  ["🍩", "donat", "m"], ["🍭", "permen", "m"], ["🧁", "kue mangkuk", "m"], ["🍞", "roti", "m"], ["🍦", "es krim", "m"],
+  ["🐥", "anak ayam", "h"], ["🐟", "ikan", "h"], ["🐱", "kucing", "h"], ["🦋", "kupu-kupu", "h"], ["🐢", "kura-kura", "h"],
+  ["🐝", "lebah", "h"], ["🐞", "kepik", "h"], ["🦆", "bebek", "h"], ["🐸", "katak", "h"], ["🐰", "kelinci", "h"],
+  ["🐦", "burung", "h"], ["🐜", "semut", "h"], ["🐌", "siput", "h"], ["🦀", "kepiting", "h"], ["🐧", "penguin", "h"],
+  ["⭐", "bintang", "b"], ["🚗", "mobil", "b"], ["⚽", "bola", "b"], ["🎈", "balon", "b"], ["🌸", "bunga", "b"],
+  ["🧸", "boneka", "b"], ["🚀", "roket", "b"], ["📚", "buku", "b"], ["🖍️", "krayon", "b"], ["🎁", "kado", "b"],
+  ["🔑", "kunci", "b"], ["🐚", "kerang", "b"], ["🍂", "daun", "b"], ["👒", "topi", "b"], ["☂️", "payung", "b"]
 ];
 
-const ANGKA_LEVEL = {
-  1:  { hitung: { n: [1, 5], w: 45 }, tunjuk: { n: [1, 5], w: 30 }, banyak: { n: [1, 5], w: 25 } },
-  2:  { hitung: { n: [1, 6], w: 30 }, tunjuk: { n: [1, 9], w: 25 }, banyak: { n: [1, 6], w: 20 },
-        tambah: { a: [1, 3], b: [1, 2], w: 25 } },
-  3:  { hitung: { n: [3, 8], w: 20 }, tunjuk: { n: [1, 10], w: 15 }, cocok: { n: [1, 6], w: 20 },
-        tambah: { a: [1, 4], b: [1, 3], w: 30 }, banyak: { n: [2, 8], sedikit: true, w: 15 } },
-  4:  { hitung: { n: [4, 10], w: 15 }, cocok: { n: [2, 8], w: 15 }, tambah: { a: [1, 5], b: [1, 4], w: 25 },
-        kurang: { a: [3, 6], sisa: 1, w: 25 }, urut: { n: [1, 9], w: 20 } },
-  5:  { hitung: { n: [5, 12], w: 10 }, tambah: { a: [2, 6], b: [1, 4], w: 30 }, kurang: { a: [4, 8], sisa: 1, w: 30 },
-        urut: { n: [1, 10], w: 15 }, cocok: { n: [3, 9], w: 15 } },
-  6:  { tambah: { a: [2, 7], b: [2, 5], w: 30 }, kurang: { a: [5, 10], sisa: 1, w: 30 },
-        urut: { n: [1, 12], sebelum: true, w: 15 }, besar: { n: [1, 10], w: 15 }, hitung: { n: [6, 15], w: 10 } },
-  7:  { tambah: { a: [3, 8], b: [2, 6], w: 30 }, kurang: { a: [6, 12], sisa: 2, w: 30 },
-        urut: { n: [3, 15], sebelum: true, w: 15 }, besar: { n: [1, 15], w: 15 }, tunjuk: { n: [10, 20], w: 10 } },
-  8:  { tambah: { a: [4, 10], b: [3, 7], w: 30 }, kurang: { a: [8, 15], sisa: 2, w: 30 },
-        urut: { n: [5, 19], sebelum: true, w: 15 }, hitung: { n: [10, 20], w: 10 }, besar: { n: [5, 20], w: 15 } },
-  9:  { tambah: { a: [5, 11], b: [3, 8], w: 35 }, kurang: { a: [9, 18], sisa: 2, w: 35 },
-        urut: { n: [8, 19], sebelum: true, w: 15 }, besar: { n: [8, 20], w: 15 } },
-  10: { tambah: { a: [6, 12], b: [4, 8], w: 35 }, kurang: { a: [10, 20], sisa: 3, w: 35 },
-        urut: { n: [10, 19], sebelum: true, w: 15 }, besar: { n: [10, 20], w: 15 } }
+const ANGKA_ORANG = ["ayah", "mama", "kakek", "nenek", "kakak", "adik", "panda", "ibu guru", "paman", "bibi"];
+
+const ANGKA_CERITA = {
+  tambah: [
+    ["mb", "{o} punya {a} {n}. Lalu diberi {b} lagi. Sekarang ada berapa?"],
+    ["mb", "{o} membeli {a} {n}. Lalu membeli {b} lagi. Jadi berapa?"],
+    ["mb", "Di meja ada {a} {n}. {o} menaruh {b} lagi. Jadi berapa?"],
+    ["mb", "Di tas ada {a} {n}. Di keranjang ada {b} {n}. Semuanya berapa?"],
+    ["mb", "{o} membawa {a} {n}. Panda kecil membawa {b} {n}. Semuanya berapa?"],
+    ["m", "{o} menyiapkan {a} {n} pagi ini. Siang menyiapkan {b} lagi. Semuanya berapa?"],
+    ["h", "Ada {a} {n} bermain. Datang {b} lagi. Sekarang ada berapa?"],
+    ["h", "{o} melihat {a} {n}. Lalu melihat {b} lagi. Semuanya berapa?"],
+    ["h", "{a} {n} sedang tidur. {b} {n} sedang makan. Semuanya berapa?"],
+    ["b", "{o} menyimpan {a} {n}. Hari ini menemukan {b} lagi. Jadi berapa?"]
+  ],
+  kurang: [
+    ["mb", "{o} punya {a} {n}. Diberikan {b} kepada teman. Tinggal berapa?"],
+    ["mb", "Di meja ada {a} {n}. {o} mengambil {b}. Tinggal berapa?"],
+    ["mb", "{o} membawa {a} {n}. Di jalan jatuh {b}. Tinggal berapa?"],
+    ["m", "Ada {a} {n}. {o} memakan {b}. Sisanya berapa?"],
+    ["m", "{o} menjual {a} {n}. Sudah laku {b}. Sisanya berapa?"],
+    ["h", "Ada {a} {n} bermain. {b} pulang. Tinggal berapa?"],
+    ["h", "Ada {a} {n} berkumpul. {b} pergi mencari makan. Tinggal berapa?"],
+    ["b", "{o} menyimpan {a} {n}. Hilang {b}. Tinggal berapa?"]
+  ],
+  kali: [
+    ["mb", "Ada {a} kotak. Tiap kotak berisi {b} {n}. Semuanya berapa?"],
+    ["mb", "{o} punya {a} kantong. Tiap kantong berisi {b} {n}. Semuanya berapa?"],
+    ["m", "Ada {a} piring. Tiap piring berisi {b} {n}. Semuanya berapa?"],
+    ["h", "Ada {a} kelompok. Tiap kelompok ada {b} {n}. Semuanya berapa?"],
+    ["b", "Ada {a} rak. Tiap rak berisi {b} {n}. Semuanya berapa?"]
+  ],
+  bagi: [
+    ["mb", "Ada {a} {n}, dibagi rata untuk {b} anak. Tiap anak dapat berapa?"],
+    ["m", "{o} membagi {a} {n} ke {b} piring sama banyak. Tiap piring berisi berapa?"],
+    ["mb", "{o} memasukkan {a} {n} ke {b} kotak sama banyak. Tiap kotak berisi berapa?"],
+    ["h", "Ada {a} {n}, dibagi jadi {b} kelompok sama banyak. Tiap kelompok ada berapa?"]
+  ]
 };
+
+// Jenis soal dan isinya (n = [min, maks] angka, w = bobot):
+//   hitung, tunjuk, cocok, banyak{sedikit}, besar, urut{loncat, sebelum}
+//   tambah{hasil}  kurang{a}  hilang{hasil}      cerita = peluang memakai soal cerita (0 sampai 1)
+//   satuan / puluhan / simpan : tambah-kurang dua angka (tanpa menyimpan, bulat, dengan menyimpan)
+//   blok   : baca gambar puluhan dan satuan        nilai : nilai angka di bilangan
+//   kali{tabel}  bagi{tabel}  ratus{langkah, maks}  duaLangkah{maks, kali}
+const _L = (a, b, t) => Math.round(a + (b - a) * t);
+const ANGKA_MATERI = [
+  { id: "kenal", nama: "Kenal Angka", icon: "🔢", pulau: 2, campur: t => ({
+      hitung: { n: [_L(1, 3, t), _L(4, 10, t)], w: 40 },
+      tunjuk: { n: [t > 0.8 ? 1 : 0, _L(5, 10, t)], w: 25 },
+      banyak: { n: [1, _L(5, 10, t)], sedikit: t > 0.4, w: 20 },
+      cocok: { n: [_L(1, 3, t), _L(4, 9, t)], w: t > 0.2 ? 20 : 0 },
+      urut: { n: [2, _L(5, 9, t)], sebelum: t > 0.8, w: t > 0.5 ? 20 : 0 } }) },
+  { id: "tk10", nama: "Tambah Kurang 10", icon: "➕", pulau: 2, campur: t => ({
+      tambah: { hasil: [_L(2, 6, t), _L(5, 10, t)], cerita: 0.5, w: 50 },
+      kurang: { a: [_L(2, 6, t), _L(5, 10, t)], cerita: 0.5, w: t > 0.2 ? 45 : 0 },
+      hilang: { hasil: [3, _L(5, 10, t)], w: t > 0.7 ? 15 : 0 },
+      besar: { n: [1, 10], w: 10 } }) },
+  { id: "tk20", nama: "Tambah Kurang 20", icon: "🧺", pulau: 2, campur: t => ({
+      tambah: { hasil: [_L(8, 12, t), _L(12, 20, t)], cerita: 0.5, w: 45 },
+      kurang: { a: [_L(8, 12, t), _L(12, 20, t)], cerita: 0.5, w: 45 },
+      hilang: { hasil: [8, _L(12, 20, t)], w: t > 0.4 ? 15 : 0 },
+      urut: { n: [10, _L(14, 19, t)], sebelum: true, w: 12 },
+      tunjuk: { n: [10, 20], w: t < 0.4 ? 15 : 0 } }) },
+  { id: "puluhan", nama: "Puluhan", icon: "🔟", pulau: 2, campur: t => ({
+      blok: { n: [10, _L(30, 99, t)], w: 40 },
+      tunjuk: { n: [10, _L(40, 99, t)], w: 20 },
+      besar: { n: [10, _L(40, 99, t)], w: 25 },
+      urut: { n: [20, _L(40, 98, t)], sebelum: true, loncat: t > 0.4 ? [1, 10, 5, 2] : [1, 10], w: 25 },
+      nilai: { n: [11, 99], w: t > 0.5 ? 20 : 0 } }) },
+  { id: "tk100", nama: "Tambah Kurang 100", icon: "💯", pulau: 3, campur: t => ({
+      bulat: { w: t < 0.35 ? 45 : 8 },
+      satuan: { w: t < 0.35 ? 45 : t < 0.7 ? 60 : 20, dua: t > 0.25 },
+      simpan: { maks: _L(40, 100, t), w: t > 0.6 ? 60 : 0 },
+      besar: { n: [20, 99], w: 8 } }) },
+  { id: "kali", nama: "Perkalian", icon: "✖️", pulau: 3, campur: t => ({
+      kali: { tabel: t < 0.35 ? [1, 2, 5, 10] : t < 0.7 ? [2, 3, 4, 5] : [3, 4, 6, 7, 8, 9], maks: t < 0.2 ? 5 : 10, cerita: 0.4, w: 70 },
+      urut: { n: [10, 40], loncat: t < 0.35 ? [2, 5, 10] : t < 0.7 ? [2, 3, 4, 5] : [3, 4, 6, 7, 8, 9], w: 25 } }) },
+  { id: "bagi", nama: "Pembagian", icon: "➗", pulau: 3, campur: t => ({
+      bagi: { tabel: t < 0.35 ? [2, 5, 10] : t < 0.7 ? [2, 3, 4, 5] : [3, 4, 6, 7, 8, 9], maks: t < 0.2 ? 5 : 10, cerita: 0.4, w: 75 },
+      kali: { tabel: [2, 3, 4, 5, 6], maks: 10, cerita: 0.3, w: 20 } }) },
+  { id: "ratusan", nama: "Ratusan dan Ribuan", icon: "🏦", pulau: 4, campur: t => ({
+      nilai: { n: t < 0.6 ? [101, 999] : [1001, 9999], w: 25 },
+      besar: { n: t < 0.6 ? [100, 999] : [1000, 9999], w: 15 },
+      urut: { n: t < 0.6 ? [200, 700] : [2000, 7000], loncat: t < 0.3 ? [100, 10] : t < 0.6 ? [100, 50, 25] : [1000, 500, 100], w: 15 },
+      ratus: { langkah: t < 0.25 ? 100 : t < 0.5 ? 10 : t < 0.75 ? 1 : 100, maks: t < 0.6 ? 1000 : 10000, w: 45 } }) },
+  // Materi terakhir: campuran semua yang sudah dipelajari, terus berlanjut dan pelan-pelan makin sulit
+  { id: "campur", nama: "Campuran", icon: "🧠", campur: t => ({
+      duaLangkah: { maks: _L(20, 100, t), kali: t > 0.2, w: 40 },
+      kali: { tabel: [3, 4, 6, 7, 8, 9, 11, 12], maks: _L(10, 20, t), cerita: 0.4, w: 20 },
+      bagi: { tabel: [3, 4, 6, 7, 8, 9, 11, 12], maks: _L(10, 20, t), cerita: 0.4, w: 20 },
+      simpan: { maks: 100, w: 10 },
+      ratus: { langkah: t < 0.5 ? 10 : 1, maks: t < 0.5 ? 1000 : 10000, w: 20 },
+      nilai: { n: [1001, 9999], w: 5 } }) }
+];
