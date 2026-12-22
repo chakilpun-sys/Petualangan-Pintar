@@ -66,6 +66,11 @@ Aplikasi edukasi untuk Karin (4 tahun), dibuat pemilik sendiri. PWA (HTML/CSS/JS
 - Contoh materi baru digambar pelan-pelan garis demi garis. Dibantu bayangan = tetap maju, tapi tanpa bintang.
 - Diuji: 33.750 soal, robot menulis 32 level sampai buku 60 dengan goresan sungguhan, layar kecil. Uji: `uji/tulis.py`.
 
+### 2026.12.23-f: Tangkap Benda jadi negeri awan
+- 10 soal per level. Materi: kelompok, warna, besar-kecil, kelompok baru, pilah ke keranjang, sifat, ambil sesuai jumlah, bukan/tidak, mengurutkan ukuran asli, dua ciri, aturan rahasia, tiga ciri, campuran tanpa habis (benda jatuh makin cepat).
+- Misi dirakit otomatis dari `KATEGORI_CIRI` (sekitar 119 kalimat misi). Benda yang meragukan tidak pernah dimunculkan (dulu apel dianggap salah untuk "makanan", balon merah salah untuk "merah"). Fungsi `pastiCiri` juga dipakai soal kelompok di Susun Kata.
+- Benda bertambah menjadi sekitar 270. Diuji: 27.000 soal tanpa salah, robot memainkan 20 level, layar kecil, ketukan acak. Uji: `uji/tangkap.py`.
+
 ## Sudah dites di HP anak
 - Balapan Panda, Hitung Ceria, Susun Kata, Tangkap Benda, Kartu Ajaib: dinyatakan aman oleh pemilik (2026-12-16).
 - Gambar Hidup: pemilik sudah mencoba di HP anak (2026-12-17). Zoom dan layar penuh dinilai lebih baik (`-j`).

@@ -107,8 +107,8 @@
     bacaGambar(c) { const w = pilihDari(FOTO, c); return { k: w.kata, w, isi: PP.shuffle([w].concat(PP.sample(FOTO.filter(x => x.gambar !== w.gambar), c.pilihan - 1, x => x.gambar))) }; },
     namai(c) { const w = pilihDari(FOTO, c); return { k: w.kata, w, isi: PP.shuffle([w].concat(PP.sample(c.mirip ? mirip(w, FOTO) : FOTO.filter(x => x.gambar !== w.gambar), c.pilihan - 1, x => x.kata))) }; },
     kelompok(c) {
-      const G = [["hewan", "hewan"], ["buah", "buah"], ["sayur", "sayur"], ["kendaraan", "kendaraan"], ["pakaian", "pakaian"], ["musik", "alat musik"], ["serangga", "serangga"], ["profesi", "pekerjaan"]].filter(([t]) => KATEGORI_ITEMS.filter(x => x.tags.includes(t)).length > 4);
-      const [tag, sebut] = PP.pick(G), bukan = c.bukan && Math.random() < 0.5, dalam = KATEGORI_ITEMS.filter(x => x.tags.includes(tag)), luar = KATEGORI_ITEMS.filter(x => !x.tags.includes(tag));
+      const [tag, d] = PP.pick(Object.entries(KATEGORI_CIRI).filter(([, x]) => x.kel && !["langit", "rumah", "bentuk", "minuman"].includes(x.kel.split(" ").pop()))), sebut = d.kel, bukan = c.bukan && Math.random() < 0.5;
+      const dalam = KATEGORI_ITEMS.filter(x => pastiCiri(x, tag) === 1), luar = KATEGORI_ITEMS.filter(x => pastiCiri(x, tag) === 0);
       const jwb = PP.pick(bukan ? luar : dalam);
       return { k: tag + jwb.nama, sebut, bukan, jwb: jwb.nama, isi: PP.shuffle([jwb.nama].concat(PP.sample((bukan ? dalam : luar).map(x => x.nama).filter(x => x !== jwb.nama), c.pilihan - 1))) };
     },

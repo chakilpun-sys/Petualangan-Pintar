@@ -1,36 +1,34 @@
 // =====================================================================
 // DATA TANGKAP BENDA
 // KATEGORI_ITEMS    : benda di papan permainan  [emoji, nama, "tag tag tag"]
-// KATEGORI_MISSIONS : misi.  all = benda harus punya SEMUA tag ini,
-//                     none = benda tidak boleh punya tag ini,
-//                     near = (opsional) tag untuk memilih pengecoh yang mirip (level 3 ke atas).
-//                     level = level terendah misi ini mulai muncul.
-// KATEGORI_LEVELS   : ukuran papan & jumlah target per level.
+// KATEGORI_CIRI     : ciri yang bisa jadi misi. Misinya dirakit otomatis di game-tangkap.js (satu ciri, dua ciri, "bukan").
+//   ragu = benda atau tag yang meragukan untuk ciri itu: tidak pernah dimunculkan, supaya anak tidak disalahkan.
+//   Warna: hanya benda yang warnanya jelas (punya tepat satu tag warna) yang dipakai.
 // Cara menambah benda: tambah satu baris di KATEGORI_ITEMS dengan tag yang sesuai.
 // =====================================================================
 const KATEGORI_ITEMS = [
   // ---- HEWAN ----
   ["🐱", "Kucing", "hewan kaki4 peliharaan"],
   ["🐶", "Anjing", "hewan kaki4 peliharaan"],
-  ["🐇", "Kelinci", "hewan kaki4 peliharaan herbivora"],
+  ["🐇", "Kelinci", "hewan kaki4 peliharaan herbivora putih"],
   ["🐹", "Hamster", "hewan kaki4 peliharaan"],
   ["🐄", "Sapi", "hewan kaki4 ternak herbivora"],
-  ["🐴", "Kuda", "hewan kaki4 ternak herbivora"],
+  ["🐴", "Kuda", "hewan kaki4 ternak herbivora cokelat"],
   ["🐐", "Kambing", "hewan kaki4 ternak herbivora"],
   ["🐑", "Domba", "hewan kaki4 ternak herbivora putih"],
-  ["🐷", "Babi", "hewan kaki4 ternak"],
-  ["🐘", "Gajah", "hewan kaki4 herbivora"],
+  ["🐷", "Babi", "hewan kaki4 ternak merahmuda"],
+  ["🐘", "Gajah", "hewan kaki4 herbivora abu"],
   ["🦁", "Singa", "hewan kaki4 buas"],
   ["🐯", "Harimau", "hewan kaki4 buas oranye"],
-  ["🐻", "Beruang", "hewan kaki4 buas"],
+  ["🐻", "Beruang", "hewan kaki4 buas cokelat"],
   ["🦊", "Rubah", "hewan kaki4 buas oranye"],
   ["🦒", "Jerapah", "hewan kaki4 herbivora"],
   ["🦓", "Zebra", "hewan kaki4 herbivora"],
-  ["🦏", "Badak", "hewan kaki4 herbivora"],
+  ["🦏", "Badak", "hewan kaki4 herbivora abu"],
   ["🦌", "Rusa", "hewan kaki4 herbivora"],
   ["🐼", "Panda", "hewan kaki4 herbivora"],
-  ["🐭", "Tikus", "hewan kaki4"],
-  ["🐒", "Monyet", "hewan"],
+  ["🐭", "Tikus", "hewan kaki4 abu"],
+  ["🐒", "Monyet", "hewan cokelat"],
   ["🐨", "Koala", "hewan herbivora"],
   ["🐔", "Ayam", "hewan burung bertelur ternak"],
   ["🐥", "Anak ayam", "hewan burung bertelur kuning"],
@@ -40,14 +38,14 @@ const KATEGORI_ITEMS = [
   ["🦉", "Burung hantu", "hewan burung terbang bertelur"],
   ["🕊️", "Merpati", "hewan burung terbang bertelur putih"],
   ["🐧", "Penguin", "hewan burung bertelur"],
-  ["🦋", "Kupu-kupu", "hewan serangga terbang bertelur"],
+  ["🦋", "Kupu-kupu", "hewan serangga terbang bertelur biru"],
   ["🐝", "Lebah", "hewan serangga terbang bertelur"],
   ["🐞", "Kepik", "hewan serangga terbang bertelur merah"],
-  ["🐜", "Semut", "hewan serangga bertelur"],
+  ["🐜", "Semut", "hewan serangga bertelur hitam"],
   ["🦗", "Belalang", "hewan serangga bertelur"],
   ["🕷️", "Laba-laba", "hewan bertelur"],
   ["🦇", "Kelelawar", "hewan terbang"],
-  ["🐟", "Ikan", "hewan air bertelur"],
+  ["🐟", "Ikan", "hewan air bertelur biru"],
   ["🐬", "Lumba-lumba", "hewan air"],
   ["🐳", "Paus", "hewan air biru"],
   ["🦈", "Hiu", "hewan air bertelur buas"],
@@ -62,23 +60,23 @@ const KATEGORI_ITEMS = [
   ["🦎", "Cicak", "hewan bertelur hijau"],
   ["🐌", "Siput", "hewan"],
   ["🦖", "T-Rex", "hewan bertelur buas hijau"],
-  ["🦕", "Bronto", "hewan bertelur herbivora hijau"],
+  ["🦕", "Bronto", "hewan bertelur herbivora"],
 
   // ---- BUAH ----
   ["🍎", "Apel", "buah merah"],
   ["🍌", "Pisang", "buah kuning"],
   ["🍊", "Jeruk", "buah oranye"],
   ["🍇", "Anggur", "buah ungu"],
-  ["🍉", "Semangka", "buah merah"],
+  ["🍉", "Semangka", "buah"],
   ["🍓", "Stroberi", "buah merah"],
   ["🍍", "Nanas", "buah kuning"],
   ["🍈", "Melon", "buah hijau"],
   ["🍐", "Pir", "buah hijau"],
   ["🍒", "Ceri", "buah merah"],
   ["🍋", "Lemon", "buah kuning"],
-  ["🥥", "Kelapa", "buah"],
+  ["🥥", "Kelapa", "buah cokelat"],
   ["🥭", "Mangga", "buah"],
-  ["🥝", "Kiwi", "buah hijau"],
+  ["🥝", "Kiwi", "buah"],
   ["🍑", "Persik", "buah"],
 
   // ---- SAYUR ----
@@ -87,7 +85,7 @@ const KATEGORI_ITEMS = [
   ["🥦", "Brokoli", "sayur hijau"],
   ["🍅", "Tomat", "sayur merah"],
   ["🍆", "Terong", "sayur ungu"],
-  ["🥔", "Kentang", "sayur"],
+  ["🥔", "Kentang", "sayur cokelat"],
   ["🥒", "Timun", "sayur hijau"],
   ["🌶️", "Cabai", "sayur merah"],
   ["🍄", "Jamur", "sayur"],
@@ -103,15 +101,15 @@ const KATEGORI_ITEMS = [
   ["🍔", "Burger", "makanan"],
   ["🍦", "Es krim", "makanan"],
   ["🍰", "Kue", "makanan"],
-  ["🍪", "Biskuit", "makanan"],
+  ["🍪", "Biskuit", "makanan cokelat"],
   ["🍩", "Donat", "makanan"],
   ["🍬", "Permen", "makanan"],
-  ["🍫", "Cokelat", "makanan"],
+  ["🍫", "Cokelat", "makanan cokelat"],
   ["🍜", "Mi", "makanan"],
   ["🍿", "Popcorn", "makanan"],
   ["🍢", "Sate", "makanan"],
   ["🥛", "Susu", "minuman putih"],
-  ["🍵", "Teh", "minuman hijau"],
+  ["🍵", "Teh", "minuman"],
   ["☕", "Kopi", "minuman"],
   ["💧", "Air putih", "minuman biru"],
 
@@ -145,9 +143,9 @@ const KATEGORI_ITEMS = [
   ["👨‍🚀", "Astronot", "profesi"],
 
   // ---- PAKAIAN ----
-  ["👕", "Baju", "pakaian"],
-  ["👖", "Celana", "pakaian"],
-  ["🧢", "Topi", "pakaian"],
+  ["👕", "Baju", "pakaian biru"],
+  ["👖", "Celana", "pakaian biru"],
+  ["🧢", "Topi", "pakaian biru"],
   ["👟", "Sepatu", "pakaian"],
   ["🧦", "Kaos kaki", "pakaian"],
   ["🧥", "Jaket", "pakaian"],
@@ -170,7 +168,7 @@ const KATEGORI_ITEMS = [
   // ---- RUMAH ----
   ["🛏️", "Tempat tidur", "rumah"],
   ["🪑", "Kursi", "rumah"],
-  ["🚪", "Pintu", "rumah"],
+  ["🚪", "Pintu", "rumah cokelat"],
   ["💡", "Lampu", "rumah"],
   ["📺", "Televisi", "rumah"],
   ["⏰", "Jam", "rumah"],
@@ -181,7 +179,7 @@ const KATEGORI_ITEMS = [
 
   // ---- MAINAN & MUSIK ----
   ["⚽", "Bola", "mainan"],
-  ["🧸", "Boneka", "mainan"],
+  ["🧸", "Boneka", "mainan cokelat"],
   ["🎈", "Balon", "mainan"],
   ["🪁", "Layang-layang", "mainan"],
   ["🧩", "Puzzle", "mainan"],
@@ -196,18 +194,18 @@ const KATEGORI_ITEMS = [
 
   // ---- LANGIT & ALAM ----
   ["☀️", "Matahari", "langit kuning"],
-  ["🌙", "Bulan", "langit"],
+  ["🌙", "Bulan", "langit kuning"],
   ["⭐", "Bintang", "langit kuning"],
   ["☁️", "Awan", "langit putih"],
   ["🌈", "Pelangi", "langit"],
   ["⚡", "Petir", "langit kuning"],
   ["🌳", "Pohon", "tumbuhan hijau"],
-  ["🌸", "Bunga", "tumbuhan"],
+  ["🌸", "Bunga", "tumbuhan merahmuda"],
   ["🍃", "Daun", "tumbuhan hijau"],
   ["🌵", "Kaktus", "tumbuhan hijau"],
   ["⛰️", "Gunung", "alam"],
   ["🌊", "Ombak", "alam biru"],
-  ["🔥", "Api", "alam merah"],
+  ["🔥", "Api", "alam"],
   ["❄️", "Salju", "alam putih"],
   ["⛄", "Manusia salju", "alam putih"],
 
@@ -218,71 +216,58 @@ const KATEGORI_ITEMS = [
   ["🔺", "Segitiga", "bentuk merah"],
   ["❤️", "Hati", "bentuk merah"],
   ["🔷", "Belah ketupat", "bentuk biru"],
-  ["⬛", "Kotak", "bentuk"]
+  ["⬛", "Kotak", "bentuk hitam"],
+  // ---- TAMBAHAN ----
+  ["🐺", "Serigala", "hewan kaki4 buas abu"], ["🐿️", "Tupai", "hewan kaki4 cokelat"], ["🦔", "Landak", "hewan kaki4"], ["🐫", "Unta", "hewan kaki4 herbivora"], ["🦘", "Kanguru", "hewan herbivora"], ["🦛", "Kuda nil", "hewan kaki4 herbivora"],
+  ["🐃", "Kerbau", "hewan kaki4 ternak herbivora"], ["🦢", "Angsa", "hewan burung bertelur putih"], ["🦩", "Flamingo", "hewan burung bertelur merahmuda"], ["🦚", "Merak", "hewan burung bertelur"], ["🦜", "Burung beo", "hewan burung terbang bertelur"], ["🐠", "Ikan hias", "hewan air bertelur"], ["🐡", "Ikan buntal", "hewan air bertelur"], ["🦭", "Anjing laut", "hewan air abu"], ["🐛", "Ulat", "hewan hijau"], ["🦟", "Nyamuk", "hewan serangga terbang bertelur"],
+  ["🥑", "Alpukat", "buah hijau"], ["🍏", "Apel hijau", "buah hijau"], ["🫐", "Bluberi", "buah biru"], ["🧅", "Bawang", "sayur"], ["🫑", "Paprika", "sayur hijau"], ["🥗", "Salad", "makanan"], ["🥪", "Roti lapis", "makanan"], ["🍝", "Spageti", "makanan"], ["🍤", "Udang goreng", "makanan"], ["🍮", "Puding", "makanan"], ["🧁", "Kue mangkuk", "makanan"], ["🧃", "Jus", "minuman"],
+  ["🚙", "Mobil biru", "kendaraan darat biru"], ["🛵", "Skuter", "kendaraan darat"], ["🚐", "Minibus", "kendaraan darat"], ["🛶", "Kano", "kendaraan air"], ["⛴️", "Kapal feri", "kendaraan air"], ["🎩", "Topi sulap", "pakaian hitam"], ["👔", "Kemeja", "pakaian"], ["🩳", "Celana pendek", "pakaian"], ["🥾", "Sepatu gunung", "pakaian cokelat"],
+  ["📐", "Penggaris segitiga", "sekolah"], ["📎", "Klip", "sekolah"], ["🛋️", "Sofa", "rumah"], ["🧹", "Sapu", "rumah"], ["🪣", "Ember", "rumah"], ["🧺", "Keranjang", "rumah"], ["🍽️", "Piring", "rumah"], ["🥄", "Sendok", "rumah"], ["🪞", "Cermin", "rumah"],
+  ["🪀", "Yoyo", "mainan"], ["🏀", "Bola basket", "mainan oranye"], ["🪗", "Akordeon", "musik"], ["🪕", "Banjo", "musik"], ["🌻", "Bunga matahari", "tumbuhan kuning"], ["🌹", "Mawar", "tumbuhan merah"], ["🌴", "Pohon kelapa", "tumbuhan hijau"], ["🌲", "Pohon cemara", "tumbuhan hijau"], ["🍀", "Semanggi", "tumbuhan hijau"], ["💙", "Hati biru", "bentuk biru"], ["💚", "Hati hijau", "bentuk hijau"], ["💛", "Hati kuning", "bentuk kuning"], ["💜", "Hati ungu", "bentuk ungu"], ["🟠", "Lingkaran oranye", "bentuk oranye"], ["🟢", "Lingkaran hijau", "bentuk hijau"], ["🟡", "Lingkaran kuning", "bentuk kuning"], ["🟤", "Lingkaran cokelat", "bentuk cokelat"], ["⚫", "Lingkaran hitam", "bentuk hitam"], ["🟧", "Kotak oranye", "bentuk oranye"], ["🟪", "Kotak ungu", "bentuk ungu"]
 ].map(([icon, nama, tags]) => ({ icon, nama, tags: tags.split(" ") }));
 
-const KATEGORI_MISSIONS = [
-  // ---- LEVEL 1: kategori besar ----
-  { id: "hewan", level: 1, all: ["hewan"], title: "Kumpulkan semua HEWAN!", voice: "Kumpulkan semua hewan!" },
-  { id: "buah", level: 1, all: ["buah"], title: "Kumpulkan semua BUAH!", voice: "Kumpulkan semua buah!" },
-  { id: "kendaraan", level: 1, all: ["kendaraan"], title: "Kumpulkan semua KENDARAAN!", voice: "Kumpulkan semua kendaraan!" },
-  { id: "makanan", level: 1, all: ["makanan"], title: "Kumpulkan semua MAKANAN!", voice: "Kumpulkan semua makanan!" },
-  { id: "pakaian", level: 1, all: ["pakaian"], title: "Kumpulkan semua PAKAIAN!", voice: "Kumpulkan semua pakaian!" },
 
-  // ---- LEVEL 2: sifat & kelompok lain ----
-  { id: "terbang", level: 2, all: ["terbang"], title: "Cari yang bisa TERBANG!", voice: "Cari yang bisa terbang!" },
-  { id: "air", level: 2, all: ["air"], title: "Cari yang ada di AIR!", voice: "Cari yang ada di air!" },
-  { id: "merah", level: 2, all: ["merah"], title: "Kumpulkan yang berwarna MERAH!", voice: "Kumpulkan yang berwarna merah!" },
-  { id: "kuning", level: 2, all: ["kuning"], title: "Kumpulkan yang berwarna KUNING!", voice: "Kumpulkan yang berwarna kuning!" },
-  { id: "hijau", level: 2, all: ["hijau"], title: "Kumpulkan yang berwarna HIJAU!", voice: "Kumpulkan yang berwarna hijau!" },
-  { id: "sayur", level: 2, all: ["sayur"], title: "Kumpulkan semua SAYUR!", voice: "Kumpulkan semua sayur!" },
-  { id: "minuman", level: 2, all: ["minuman"], title: "Cari yang bisa DIMINUM!", voice: "Cari yang bisa diminum!" },
-  { id: "musik", level: 2, all: ["musik"], title: "Cari alat MUSIK!", voice: "Cari alat musik!" },
-  { id: "mainan", level: 2, all: ["mainan"], title: "Cari MAINAN!", voice: "Cari mainan!" },
-  { id: "sekolah", level: 2, all: ["sekolah"], title: "Cari yang ada di SEKOLAH!", voice: "Cari yang ada di sekolah!" },
-  { id: "profesi", level: 2, all: ["profesi"], title: "Cari orang yang BEKERJA!", voice: "Cari orang yang bekerja!" },
-  { id: "rumah", level: 2, all: ["rumah"], title: "Cari benda di RUMAH!", voice: "Cari benda di rumah!" },
-  { id: "bentuk", level: 2, all: ["bentuk"], title: "Cari BENTUK!", voice: "Cari bentuk!" },
-
-  // ---- LEVEL 3: gabungan, ciri khusus, dan "bukan" ----
-  { id: "hewan_terbang", level: 3, all: ["hewan", "terbang"], near: ["hewan"], title: "Hewan yang bisa TERBANG!", voice: "Cari hewan yang bisa terbang!" },
-  { id: "hewan_air", level: 3, all: ["hewan", "air"], near: ["hewan"], title: "Hewan yang hidup di AIR!", voice: "Cari hewan yang hidup di air!" },
-  { id: "kaki4", level: 3, all: ["hewan", "kaki4"], near: ["hewan"], title: "Hewan berkaki EMPAT!", voice: "Cari hewan berkaki empat!" },
-  { id: "bertelur", level: 3, all: ["hewan", "bertelur"], near: ["hewan"], title: "Hewan yang BERTELUR!", voice: "Cari hewan yang bertelur!" },
-  { id: "peliharaan", level: 3, all: ["hewan", "peliharaan"], near: ["hewan"], title: "Hewan PELIHARAAN!", voice: "Cari hewan peliharaan!" },
-  { id: "serangga", level: 3, all: ["serangga"], near: ["hewan"], title: "Cari SERANGGA!", voice: "Cari serangga!" },
-  { id: "burung", level: 3, all: ["burung"], near: ["hewan"], title: "Cari BURUNG!", voice: "Cari burung!" },
-  { id: "herbivora", level: 3, all: ["herbivora"], near: ["hewan"], title: "Hewan pemakan TUMBUHAN!", voice: "Cari hewan pemakan tumbuhan!" },
-  { id: "buas", level: 3, all: ["buas"], near: ["hewan"], title: "Hewan BUAS!", voice: "Cari hewan buas!" },
-  { id: "k_darat", level: 3, all: ["kendaraan", "darat"], near: ["kendaraan"], title: "Kendaraan di DARAT!", voice: "Cari kendaraan di darat!" },
-  { id: "k_air", level: 3, all: ["kendaraan", "air"], near: ["kendaraan"], title: "Kendaraan di AIR!", voice: "Cari kendaraan di air!" },
-  { id: "k_terbang", level: 3, all: ["kendaraan", "terbang"], near: ["kendaraan"], title: "Kendaraan di UDARA!", voice: "Cari kendaraan di udara!" },
-  { id: "penolong", level: 3, all: ["penolong"], near: ["profesi", "kendaraan"], title: "Cari para PENOLONG!", voice: "Cari para penolong!" },
-  { id: "langit", level: 3, all: ["langit"], near: ["alam"], title: "Cari yang ada di LANGIT!", voice: "Cari yang ada di langit!" },
-  { id: "tumbuhan", level: 3, all: ["tumbuhan"], near: ["alam", "buah", "sayur"], title: "Cari TUMBUHAN!", voice: "Cari tumbuhan!" },
-  { id: "biru", level: 3, all: ["biru"], title: "Kumpulkan yang berwarna BIRU!", voice: "Kumpulkan yang berwarna biru!" },
-  { id: "oranye", level: 3, all: ["oranye"], title: "Kumpulkan yang berwarna ORANYE!", voice: "Kumpulkan yang berwarna oranye!" },
-  { id: "putih", level: 3, all: ["putih"], title: "Kumpulkan yang berwarna PUTIH!", voice: "Kumpulkan yang berwarna putih!" },
-  { id: "ungu", level: 3, all: ["ungu"], title: "Kumpulkan yang berwarna UNGU!", voice: "Kumpulkan yang berwarna ungu!" },
-  { id: "bukan_hewan", level: 3, all: [], none: ["hewan"], title: "Cari yang BUKAN hewan!", voice: "Cari yang bukan hewan!" },
-  { id: "bukan_buah", level: 3, all: [], none: ["buah"], near: ["sayur", "makanan"], title: "Cari yang BUKAN buah!", voice: "Cari yang bukan buah!" },
-  { id: "bukan_kendaraan", level: 3, all: [], none: ["kendaraan"], title: "Cari yang BUKAN kendaraan!", voice: "Cari yang bukan kendaraan!" },
-
-  // ---- LEVEL 4: gabungan ciri + "tidak" ----
-  { id: "buah_merah", level: 4, all: ["buah", "merah"], near: ["buah"], title: "BUAH yang berwarna MERAH!", voice: "Cari buah yang berwarna merah!" },
-  { id: "sayur_hijau", level: 4, all: ["sayur", "hijau"], near: ["sayur"], title: "SAYUR yang berwarna HIJAU!", voice: "Cari sayur yang berwarna hijau!" },
-  { id: "hewan_hijau", level: 4, all: ["hewan", "hijau"], near: ["hewan"], title: "HEWAN yang berwarna HIJAU!", voice: "Cari hewan yang berwarna hijau!" },
-  { id: "buah_bukan_merah", level: 4, all: ["buah"], none: ["merah"], near: ["buah"], title: "BUAH yang BUKAN merah!", voice: "Cari buah yang bukan merah!" },
-  { id: "hewan_bukan_air", level: 4, all: ["hewan"], none: ["air"], title: "HEWAN yang TIDAK hidup di air!", voice: "Cari hewan yang tidak hidup di air!" },
-  { id: "hewan_bukan_terbang", level: 4, all: ["hewan"], none: ["terbang"], title: "HEWAN yang TIDAK bisa terbang!", voice: "Cari hewan yang tidak bisa terbang!" },
-  { id: "kaki4_liar", level: 4, all: ["hewan", "kaki4"], none: ["peliharaan"], title: "Berkaki EMPAT tapi BUKAN peliharaan!", voice: "Cari hewan berkaki empat yang bukan peliharaan!" },
-  { id: "kendaraan_bukan_darat", level: 4, all: ["kendaraan"], none: ["darat"], title: "Kendaraan yang BUKAN di darat!", voice: "Cari kendaraan yang bukan di darat!" },
-  { id: "kendaraan_penolong", level: 4, all: ["kendaraan", "penolong"], near: ["kendaraan"], title: "KENDARAAN para penolong!", voice: "Cari kendaraan para penolong!" }
-];
-
-const KATEGORI_LEVELS = {
-  1: { board: 9, target: 3 },
-  2: { board: 9, target: 4 },
-  3: { board: 12, target: 4, targetMax: 5, nearShare: 0.5 },
-  4: { board: 12, target: 5, nearShare: 0.75 }
+const KATEGORI_WARNA = ["merah", "kuning", "hijau", "biru", "oranye", "ungu", "putih", "cokelat", "hitam", "abu", "merahmuda"];
+// kel = kelompok (kata benda). ya / tidak = sambungan kalimat. ragu = "tag tag" atau emoji. hanya = lawan yang jelas berbeda (tag).
+const KATEGORI_CIRI = {
+  hewan: { kel: "hewan", m: 1 }, buah: { kel: "buah", m: 1, ragu: "🍅 🎃 🥒 🍆 🌽 🌶️ 🫑 🧃" }, kendaraan: { kel: "kendaraan", m: 1 },
+  makanan: { kel: "makanan", m: 1, ragu: "buah sayur minuman" }, pakaian: { kel: "pakaian", m: 1, ragu: "🎒 👓" },
+  sayur: { kel: "sayur", m: 2, ragu: "🥗 🎃" }, musik: { kel: "alat musik", m: 2 }, mainan: { kel: "mainan", m: 2, ragu: "musik bentuk 🖍️ ⛄ 🚲" }, sekolah: { kel: "alat sekolah", m: 2, ragu: "rumah 👩‍🏫 ⚽ 👟" },
+  profesi: { kel: "orang yang bekerja", m: 2 }, burung: { kel: "burung", m: 2 }, serangga: { kel: "serangga", m: 2, ragu: "🕷️ 🐌 🐛" }, tumbuhan: { kel: "tumbuhan", m: 2, ragu: "buah sayur 🍄" }, bentuk: { kel: "bentuk", m: 2 },
+  minuman: { kel: "minuman", m: 2, ragu: "🥥 🍊 🌊 🍦 🍋" }, langit: { kel: "benda langit", m: 2, ragu: "terbang ❄️ 🎈 🪁 👨‍🚀 👨‍✈️ 🌊" }, rumah: { kel: "benda di rumah", m: 2, ragu: "pakaian mainan sekolah makanan minuman buah sayur musik bentuk tumbuhan peliharaan" },
+  terbang: { ya: "bisa terbang", tidak: "tidak bisa terbang", untuk: ["hewan", "kendaraan"], ragu: "langit 🎈 🪁 🐔 🐥 🦆 🦢 🦩 🦚 🦗 🐜 👨‍🚀 👨‍✈️ 🍃" },
+  air: { ya: "hidup di air", tidak: "tidak hidup di air", untuk: ["hewan"], ragu: "🐧 🦆 🦢 🦩 🦛 🌊 💧 🦟" },
+  kaki4: { ya: "berkaki empat", tidak: "tidak berkaki empat", untuk: ["hewan"], ragu: "🐢 🐸 🐊 🦎 🦕 🦖 🐒 🐨 🦘 🐿️ 🦭" },
+  bertelur: { ya: "bertelur", tidak: "tidak bertelur", untuk: ["hewan"], ragu: "🐌 🐙 🦑 🐛 🐍 🐊" },
+  peliharaan: { ya: "biasa dipelihara di rumah", tidak: "tidak dipelihara di rumah", untuk: ["hewan"], ragu: "burung ternak 🐟 🐠 🐡 🐢 🦎 🦔 🐿️ 🐭 🐛 🐌 🐸 🐒" },
+  herbivora: { ya: "makan tumbuhan", tidak: "tidak makan tumbuhan", untuk: ["hewan"], hanya: "buas", ragu: "🐻 🦊" },
+  buas: { ya: "buas", tidak: "tidak buas", untuk: ["hewan"], hanya: "herbivora", ragu: "🦏 🦛 🐘 🐃" },
+  darat: { ya: "jalan di darat", tidak: "tidak jalan di darat", untuk: ["kendaraan"] },
+  penolong: { ya: "menolong orang", tidak: "bukan penolong", untuk: ["kendaraan"], ragu: "🚁 🚤 🚙 🚐" }
 };
+KATEGORI_WARNA.forEach(w => { const n = { abu: "abu-abu", merahmuda: "merah muda" }[w] || w; KATEGORI_CIRI[w] = { warna: 1, ya: `berwarna ${n}`, tidak: `bukan ${n}`, untuk: ["hewan", "buah", "sayur", "bentuk", "kendaraan", "pakaian"] }; });
+
+// ukuran sebenarnya, dari paling kecil. Soal mengurutkan memakai urutan ini (lompat minimal satu tingkat supaya jelas).
+const KATEGORI_BESAR = [
+  [["🐜 Semut", "🐞 Kepik", "🐝 Lebah"], ["🐭 Tikus", "🐸 Katak", "🐥 Anak ayam"], ["🐱 Kucing", "🐇 Kelinci", "🐔 Ayam"], ["🐐 Kambing", "🐑 Domba"], ["🐄 Sapi", "🐴 Kuda"], ["🐘 Gajah"], ["🐳 Paus"]],
+  [["🔑 Kunci", "🥄 Sendok"], ["👟 Sepatu", "🧢 Topi"], ["📺 Televisi", "🪑 Kursi"], ["🛏️ Tempat tidur", "🛋️ Sofa"], ["🚌 Bus"], ["🏠 Rumah"], ["🏔️ Gunung"]],
+  [["🍒 Ceri", "🫐 Bluberi"], ["🍓 Stroberi"], ["🍎 Apel", "🍊 Jeruk"], ["🍍 Nanas"], ["🍉 Semangka"]],
+  [["🛴 Otoped"], ["🏍️ Motor"], ["🚗 Mobil"], ["🚌 Bus"], ["🚢 Kapal"]]
+].map(d => d.map(t => t.map(x => { const i = x.indexOf(" "); return { icon: x.slice(0, i), nama: x.slice(i + 1) }; })));
+
+// 1 = jelas punya ciri itu, 0 = jelas tidak, null = meragukan (jangan dimunculkan)
+function pastiCiri(it, id) {
+  const c = KATEGORI_CIRI[id], punya = it.tags.includes(id);
+  const ragu = (c._r = c._r || (c.ragu || "").split(" ").filter(Boolean));
+  if (!punya && ragu.some(r => r === it.icon || it.tags.includes(r))) return null;
+  if (punya) return ragu.includes(it.icon) ? null : 1;
+  if (c.warna) return it.tags.some(t => KATEGORI_WARNA.includes(t)) ? 0 : null;
+  if (c.hanya) return it.tags.includes(c.hanya) ? 0 : c.untuk.some(u => it.tags.includes(u)) ? null : 0;
+  return 0;
+}
+// misi = daftar [ciri, true/false]. Benda cocok kalau semua syarat jelas terpenuhi; salah kalau ada satu yang jelas dilanggar.
+function cocokMisi(it, misi) {
+  let ragu = false;
+  for (const [id, mau] of misi) { const p = pastiCiri(it, id); if (p === null) ragu = true; else if (!!p !== mau) return 0; }
+  return ragu ? null : 1;
+}
