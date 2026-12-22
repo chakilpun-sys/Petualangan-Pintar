@@ -287,6 +287,8 @@ async function layani(req) {
 self.addEventListener("fetch", event => {
   const req = event.request;
   if (req.method !== "GET") return;
-  if (new URL(req.url).origin !== self.location.origin) return;
+  const url = new URL(req.url);
+  if (url.origin !== self.location.origin) return;
+  if (url.pathname.includes("/uji-suara/")) return;             // halaman uji bukan bagian game: langsung dari internet
   event.respondWith(layani(req));
 });
