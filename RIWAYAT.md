@@ -82,6 +82,12 @@ Aplikasi edukasi untuk Karin (4 tahun), dibuat pemilik sendiri. PWA (HTML/CSS/JS
 - 14 materi dari warna sampai pembagian, lalu campuran tanpa habis. Pemandangan mengikuti arena, langit siang/senja/malam berganti tiap 5 arena, lawan bergantian (6 hewan), kecepatan naik pelan sampai batas aman.
 - Diuji: 13.500 soal tanpa salah, 6 balapan penuh dengan pengemudi otomatis (pintar dan sengaja salah). Uji: `uji/balap.py`.
 
+### 2026.12.23-i: menu utama jadi satu peta besar
+- Laut (Hitung Ceria), daratan (Balapan, Susun Kata, Gambar Hidup), kota buku (Tulis), awan (Tangkap Benda), angkasa (Kartu Ajaib), semua terhubung jalan. Gambar tiap tempat mengikuti pulau/kandang/planet yang sedang dimainkan. Panda berdiri di game terakhir (`terakhir` di simpanan) dan berlari ke game yang dipilih.
+- Letak tempat ada di `PETA_MENU` (inti.js). Game pengganti yang belum punya tempat memakai `CADANGAN`.
+- Stiker emas 45 -> 120, karena sekarang 6 game memberi stiker emas tiap satu tempat tamat. Urutan stiker lama tidak diubah.
+- Diuji: pembaruan dari 23-c (bintang, stiker, dan Pulau 5 tetap ada), alur lengkap, galeri, toko, klakson, ketukan acak, simpanan rusak, layar kecil.
+
 ## Sudah dites di HP anak
 - Balapan Panda, Hitung Ceria, Susun Kata, Tangkap Benda, Kartu Ajaib: dinyatakan aman oleh pemilik (2026-12-16).
 - Gambar Hidup: pemilik sudah mencoba di HP anak (2026-12-17). Zoom dan layar penuh dinilai lebih baik (`-j`).

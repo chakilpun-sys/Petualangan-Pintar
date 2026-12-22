@@ -166,7 +166,19 @@ PP.dunia = (() => {
     });
   };
   const roda = (x, y, q = 8) => `<circle cx="${x}" cy="${y}" r="${q}" fill="#1f2937"/><circle cx="${x}" cy="${y}" r="${q * 0.42}" fill="#e5e7eb"/>`;
+  // sanggar lukis untuk Gambar Hidup di menu utama (game itu punya dunianya sendiri)
+  const sanggar = `<svg viewBox="0 0 200 142" aria-hidden="true">${alas("#f9a8d4", "#db2777")}<path d="M52 98 V54 L100 26 L148 54 V98Z" fill="#fff7ed"/><path d="M42 58 L100 20 L158 58 L152 65 L100 32 L48 65Z" fill="#a855f7"/><rect x="66" y="60" width="68" height="38" rx="4" fill="#fff" stroke="#b45309" stroke-width="5"/><path d="M69 95 L86 76 L100 88 L114 72 L131 95Z" fill="#4ade80"/><circle cx="119" cy="70" r="5" fill="#fde047"/>${b("krayon", 164, 104, 0.8)}<g transform="translate(34 92)"><ellipse rx="22" ry="15" fill="#fde68a" stroke="#b45309" stroke-width="2"/><circle cx="-10" cy="-3" r="4" fill="#ef4444"/><circle cx="0" cy="-8" r="4" fill="#3b82f6"/><circle cx="10" cy="-3" r="4" fill="#22c55e"/><circle cx="-4" cy="6" r="4" fill="#a855f7"/></g></svg>`;
+  // peta besar menu utama (400 x 600): angkasa di atas, laut di bawah
+  const petaBesar = (() => {
+    const bin = Array.from({ length: 34 }, (_, i) => `<circle cx="${(i * 97 + 23) % 400}" cy="${(i * 53) % 128 + 4}" r="${[1.200, 1.800, 1, 2.400][i % 4]}" fill="#fff" opacity=".9"/>`).join("");
+    const aw = (x, y, s, o) => di(x, y, s, `<g fill="#fff" opacity="${o}"><ellipse cx="0" cy="0" rx="62" ry="17"/><circle cx="-24" cy="-12" r="20"/><circle cx="12" cy="-18" r="26"/><circle cx="38" cy="-7" r="16"/></g>`);
+    return `<svg class="mu-latar" viewBox="0 0 400 600" preserveAspectRatio="none" aria-hidden="true"><defs><linearGradient id="muL" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#312e81"/><stop offset=".17" stop-color="#6366f1"/><stop offset=".3" stop-color="#7dd3fc"/><stop offset=".5" stop-color="#dbf4ff"/></linearGradient><linearGradient id="muA" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#38bdf8"/><stop offset="1" stop-color="#0284c7"/></linearGradient></defs>
+      <rect width="400" height="600" fill="url(#muL)"/>${bin}${aw(60, 186, 1.1, 0.55)}${aw(350, 206, 1.2, 0.7)}${aw(210, 236, 1.3, 0.8)}
+      <path d="M0 300 Q90 232 190 286 Q290 226 400 290 V600 H0Z" fill="#a7f3d0"/><path d="M0 338 Q120 280 230 326 Q320 292 400 328 V600 H0Z" fill="#6ee7a0"/><path d="M0 420 Q110 382 220 414 Q310 388 400 416 V600 H0Z" fill="#4ade80"/>
+      <path d="M0 500 Q100 474 200 496 Q300 514 400 486 V600 H0Z" fill="#fde68a"/><path d="M0 516 Q100 490 200 512 Q300 530 400 502 V600 H0Z" fill="url(#muA)"/><path d="M20 556 q12 -8 24 0 t24 0 M320 548 q12 -8 24 0 t24 0 M36 586 q12 -8 24 0 t24 0 M300 584 q12 -8 24 0 t24 0" stroke="#e0f2fe" stroke-width="3" fill="none" opacity=".7"/></svg>`;
+  })();
   return {
+    sanggar: { tempat: () => sanggar }, petaBesar,
     laut: buatDunia({
       id: "laut", sebut: "Pulau", TEMA, gambar: pulau, pergi: "Berlayar ke", ikonPergi: "⛵", penghuni: ["🐠", "🐋", "🐡", "🐬", "🦈", "🐙", "🐟", "🦑"],
       kendaraan: `<path d="M44 4 V50" stroke="#92400e" stroke-width="4"/><path d="M48 6 Q76 22 72 46 H48Z" fill="#fff"/><path d="M48 24 Q62 22 74 34 L73 41 H48Z" fill="#fb7185"/><path d="M6 50 H76 Q70 70 56 70 H26 Q12 70 6 50Z" fill="#f97316"/><path d="M6 50 H76 L74 56 H8Z" fill="#fdba74"/>`

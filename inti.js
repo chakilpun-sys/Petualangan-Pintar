@@ -4,7 +4,7 @@
 // bintang/telur/stiker, naik-turun level, menu, pengaturan.
 // Setiap game mendaftar lewat PP.daftar({...}) di file game-*.js.
 // =====================================================================
-const APP_VERSION = "2026.12.23-h";
+const APP_VERSION = "2026.12.23-i";
 const MAX_LEVEL = 10;
 const BENAR_NAIK = 5;   // jawaban benar berturut-turut untuk naik level
 const SALAH_TURUN = 3;  // salah berturut-turut untuk turun level
@@ -112,7 +112,8 @@ const S = (PP.state = {
   fails: {},
   recent: {},
   played: {},
-  pulau: {}
+  pulau: {},
+  terakhir: ""                     // game terakhir dimainkan: tempat Panda berdiri di peta menu
 });
 GAME_IDS.forEach(g => {
   S.levels[g] = 1;
@@ -830,28 +831,56 @@ PP.greet = () => {
 };
 PP.tap($("hero"), () => { PP.sfx.pop(); PP.greet(); });
 
+// Peta besar: satu tempat untuk tiap game. x = kiri/kanan/tengah (%), y = tinggi (% dari peta), dunia = gambar di pulau-gambar.js.
+// Game baru yang belum punya tempat di sini memakai urutan CADANGAN.
+const PETA_MENU = {
+  kartu: { x: 27, y: 13.5, dunia: "angkasa" }, tangkap: { x: 73, y: 21, dunia: "awan" },
+  tulis: { x: 27, y: 36.5, dunia: "buku" }, warna: { x: 73, y: 44.5, dunia: "sanggar" },
+  kata: { x: 27, y: 60, dunia: "kebun" }, balap: { x: 73, y: 68, dunia: "arena" }, angka: { x: 30, y: 84, dunia: "laut" }
+};
+const CADANGAN = [{ x: 76, y: 91, dunia: "sanggar" }];
+function petaMenu() {
+  const luar = $("game-grid"), peta = PP.el("div", "mu-peta", PP.dunia.petaBesar), tempat = {};
+  luar.innerHTML = "";
+  let c = 0;
+  GAMES.forEach(g => (tempat[g.id] = PETA_MENU[g.id] || CADANGAN[c++ % CADANGAN.length]));
+  // jalan penghubung, dari laut ke angkasa
+  const t = Object.values(tempat).sort((a, b) => b.y - a.y);
+  let d = `M${t[0].x * 4} ${t[0].y * 6 - 12}`;
+  for (let i = 1; i < t.length; i++) { const p = t[i - 1], q = t[i], m = (p.y + q.y) * 3 - 12; d += ` C${p.x * 4} ${m} ${q.x * 4} ${m} ${q.x * 4} ${q.y * 6 - 12}`; }
+  peta.append(PP.el("div", "mu-jalur", `<svg viewBox="0 0 400 600" preserveAspectRatio="none"><path d="${d}"/><path d="${d}"/></svg>`));
+  const panda = PP.el("div", "mu-panda", "🐼"), taruh = id => { const p = tempat[id]; panda.style.left = p.x + (p.x > 50 ? -22 : 22) + "%"; panda.style.top = p.y + "%"; };
+  GAMES.forEach((g, i) => {
+    const p = tempat[g.id], b = PP.el("button", "game-card"), pl = g.pulau && g.pulau.kini();
+    b.dataset.id = g.id;
+    b.style.left = p.x + "%"; b.style.top = p.y + "%"; b.style.animationDelay = i * 0.05 + "s";
+    b.style.setProperty("--c1", g.c1); b.style.setProperty("--c2", g.c2);
+    let titik = "";
+    if (pl) for (let k = 1; k <= PP.LEVEL_PER_PULAU; k++) titik += `<i class="${k < pl.l ? "on" : ""}"></i>`;
+    b.innerHTML = `<span class="mu-gbr">${PP.dunia[p.dunia].tempat(pl ? pl.p : 1)}<em class="gc-icon">${g.icon}</em></span><span class="mu-papan"><b class="gc-name">${g.name}</b><small class="gc-level">${pl ? `${g.pulau.sebut} ${pl.p} · Level ${pl.l}` : g.noLevel ? "Bebas" : "Level " + PP.level(g.id)}</small>${titik ? `<span class="gc-dots">${titik}</span>` : ""}</span>`;
+    PP.tap(b, () => {
+      if (peta.dataset.pergi) return;
+      peta.dataset.pergi = 1;
+      PP.sfx.pop();
+      const jauh = S.terakhir !== g.id;
+      S.terakhir = g.id; PP.save();
+      taruh(g.id);
+      b.classList.add("pilih");
+      setTimeout(() => { if (!active) PP.openGame(g.id); }, jauh ? 420 : 160);      // Panda berlari dulu ke sana
+    });
+    peta.append(b);
+  });
+  taruh(tempat[S.terakhir] ? S.terakhir : "angka");
+  peta.append(panda);
+  luar.append(peta);
+  // layar pendek: petanya bisa digulir, mulai dari tempat Panda
+  requestAnimationFrame(() => { const p = tempat[S.terakhir] || tempat.angka; luar.scrollTop = peta.offsetHeight * p.y / 100 - luar.clientHeight / 2; });
+}
 function renderMenu() {
   $("menu-stars").textContent = S.stars;
   $("menu-trophies").textContent = S.trophies;
   $("book-count").textContent = S.stickers.length + "/" + ALL_STICKERS.length;
-  const grid = $("game-grid");
-  grid.innerHTML = "";
-  GAMES.forEach((g, i) => {
-    const b = PP.el("button", "game-card", "");
-    b.style.setProperty("--c1", g.c1);
-    b.style.setProperty("--c2", g.c2);
-    b.style.animationDelay = i * 0.06 + "s";
-    const pl = g.pulau && g.pulau.kini();
-    const lv = pl ? pl.l : PP.level(g.id);
-    let dots = "";
-    for (let k = 1; k <= (pl ? PP.LEVEL_PER_PULAU : MAX_LEVEL); k++) dots += `<i class="${k <= lv ? "on" : ""}"></i>`;
-    b.innerHTML = `<span class="gc-icon">${g.icon}</span><b class="gc-name">${g.name}</b><small class="gc-desc">${g.desc}</small><span class="gc-level">${g.noLevel ? "Bebas" : (pl ? g.pulau.sebut + " " + pl.p + " · " : "") + "Level " + lv}</span><span class="gc-dots">${g.noLevel ? "" : dots}</span>`;
-    PP.tap(b, () => {
-      PP.sfx.pop();
-      PP.openGame(g.id);
-    });
-    grid.appendChild(b);
-  });
+  petaMenu();
   // Telur
   const ready = S.eggsReady;
   const cost = HARGA_TELUR(S.openedEggs + ready);
@@ -972,7 +1001,7 @@ function renderBook() {
         c.classList.add("jig");
         PP.speak(s.nama, {});
       } else {
-        PP.speak(s.emas ? "Stiker emas didapat saat naik level!" : "Buka telur kejutan untuk dapat stiker ini!");
+        PP.speak(s.emas ? "Stiker emas didapat kalau kamu menamatkan satu pulau, kandang, atau planet!" : "Buka telur kejutan untuk dapat stiker ini!");
       }
     });
     grid.appendChild(c);

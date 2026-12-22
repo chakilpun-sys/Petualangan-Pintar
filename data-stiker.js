@@ -2,7 +2,7 @@
 // DATA STIKER
 // STIKER_TEMA : stiker biasa dari telur kejutan, dikelompokkan per tema.
 //               Format tiap stiker: "emoji nama"  (emoji, spasi, nama)
-// STIKER_EMAS : stiker istimewa, hanya didapat saat NAIK LEVEL.
+// STIKER_EMAS : stiker istimewa, hanya didapat saat menamatkan satu pulau, kandang, planet, dst.
 // Harga telur naik bertahap (lihat HARGA_TELUR).
 // Menambah stiker: cukup tambahkan teks "emoji nama" di tema yang cocok.
 // =====================================================================
@@ -41,7 +41,21 @@ const STIKER_EMAS = [
   "🎻 Biola Emas", "🎺 Terompet Emas", "🏰 Istana Emas", "🌻 Bunga Emas", "🐝 Lebah Emas", "🧠 Otak Cerdas",
   "📚 Kutu Buku", "🔢 Jago Angka", "🔤 Jago Huruf", "🧩 Jago Teka-teki", "🏁 Jago Balap", "🃏 Jago Kartu",
   "🌞 Matahari Emas", "🌙 Bulan Emas", "🐢 Penyu Emas", "🦋 Kupu Emas", "🍎 Apel Emas", "🎂 Kue Juara",
-  "🚂 Kereta Emas", "🛸 Piring Terbang", "🦕 Bronto Emas"
+  "🚂 Kereta Emas", "🛸 Piring Terbang", "🦕 Bronto Emas",
+  // tambahan: urutan di atas jangan diubah, stiker yang sudah dimiliki disimpan berdasarkan urutan
+  "🐔 Ayam Emas", "🐇 Kelinci Emas", "🐐 Kambing Emas", "🦆 Bebek Emas", "🐄 Sapi Emas", "🐑 Domba Emas",
+  "🐴 Kuda Emas", "🐿️ Tupai Emas", "🦌 Rusa Emas", "🐒 Monyet Emas", "🦜 Beo Emas", "🐸 Katak Emas",
+  "🦊 Rubah Emas", "🐘 Gajah Emas", "🦒 Jerapah Emas", "🦓 Zebra Emas", "🐧 Penguin Emas", "🐨 Koala Emas",
+  "🦔 Landak Emas", "🐻 Beruang Emas", "🐯 Harimau Emas", "🐳 Paus Emas", "🐙 Gurita Emas", "🦈 Hiu Emas",
+  "🦉 Hantu Bijak", "🦅 Elang Juara", "🦚 Merak Emas", "🦩 Flamingo Emas", "🐱 Kucing Emas", "🐶 Anjing Emas",
+  "🤖 Robot Emas", "👽 Teman Alien", "👾 Monster Baik", "🧑‍🚀 Astronot Hebat", "🧙 Penyihir Baik", "🧚 Peri Emas",
+  "🦸 Pahlawan Super", "🥷 Ninja Cilik", "🏎️ Mobil Balap Emas", "🚁 Helikopter Emas", "⛵ Perahu Emas", "🚢 Kapal Emas",
+  "✈️ Pesawat Emas", "🛰️ Satelit Emas", "🪐 Planet Cincin", "🌍 Bola Dunia", "☄️ Komet Emas", "🌋 Gunung Api",
+  "🏝️ Pulau Harta", "🗺️ Peta Harta", "🧭 Kompas Emas", "🔭 Teleskop Emas", "🔬 Mikroskop Emas", "🧪 Ilmuwan Cilik",
+  "✍️ Penulis Cilik", "✏️ Pensil Emas", "📖 Buku Ajaib", "🔍 Detektif Cilik", "🕵️ Detektif Hebat", "💡 Ide Cemerlang",
+  "🎹 Piano Emas", "🥁 Drum Emas", "🎤 Penyanyi Cilik", "🎸 Gitar Emas", "🎭 Aktor Cilik", "🎈 Balon Emas",
+  "🎠 Komidi Putar", "🍦 Es Krim Emas", "🍓 Stroberi Emas", "🍉 Semangka Emas", "🌹 Mawar Emas", "🌳 Pohon Ajaib",
+  "🔔 Lonceng Emas", "🔑 Kunci Emas", "🛡️ Perisai Emas"
 ];
 
 // Harga telur ke-n (dimulai 0): mulai 10 bintang, naik pelan sampai 40.
