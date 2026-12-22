@@ -144,7 +144,7 @@
     const jadi = o => Object.assign({ j: type, type, ref: c.ref, kunci: type + o.words.join(" ") }, o);
     if (type === "huruf" || type === "kapitalHuruf") {
       const ch = PP.pick(c.set.split("")), K = type === "kapitalHuruf";
-      return jadi({ words: [ch], ketat: K, tunjuk: K ? `Tulis huruf BESAR ${ch.toUpperCase()}` : `Tulis huruf ${ch}`, say: K ? `Tulis huruf ${ch} besar` : `Tulis huruf ${ch}`, praise: K ? `Huruf ${ch} besar` : `Huruf ${ch}` });
+      return jadi({ words: [ch], ketat: K, tunjuk: K ? "Tulis huruf besarnya!" : "Tulis hurufnya!", say: K ? `Tulis huruf ${ch} besar` : `Tulis huruf ${ch}`, praise: K ? `Huruf ${ch} besar` : `Huruf ${ch}` });
     }
     if (type === "angka") {
       const n = String(PP.rand(c.min || 0, c.maks));

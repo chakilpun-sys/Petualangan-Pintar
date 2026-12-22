@@ -229,7 +229,7 @@ PP.dunia = (() => {
       id: "arena", sebut: "Arena", gambar: gbArena, pergi: "Melaju ke", ikonPergi: "🏎️", warnaKabut: ["#cbd5e1", "#94a3b8"], petaLangit: ["#f59e0b", "#fde68a"], jalan: true, penghuni: ["🌳", "🏠", "🌲", "⛽", "🌻", "🏢", "🌴", "🚏"],
       teman: HEWAN.slice(5).concat(HEWAN.slice(0, 5)), ikon: ["🏁", "🏆"],
       kendaraan: `<path d="M4 44 Q6 34 20 34 L32 22 H52 L62 34 Q76 36 76 50 V56 H4Z" fill="#ef4444"/><path d="M34 26 H50 L57 34 H27Z" fill="#bae6fd"/><path d="M4 48 H76" stroke="#fff" stroke-width="4"/>${roda(20, 57, 9)}${roda(60, 57, 9)}`,
-      kata: { misi: nm => `Balapan final!`, buka: nm => `${nm} menunggu di garis akhir.`, minta: nm => `Aku ${nm}! Ayo menangkan semua balapan!`.replace("Ayo", "Yuk"), makasih: nm => `${nm} bangga padamu!`, hore: nm => `${nm} bersorak untukmu!`, ikut: nm => `${nm} jadi pendukungmu!` },
+      kata: { misi: nm => `Balapan final!`, buka: nm => `${nm} menunggu di garis akhir.`, minta: nm => `Aku ${nm}! Yuk selesaikan semua balapan!`, makasih: nm => `${nm} bangga padamu!`, hore: nm => `${nm} bersorak untukmu!`, ikut: nm => `${nm} jadi pendukungmu!` },
       TEMA: [
         { id: "kota", latar: "kotak", naik: "🏎️", hias: ["🏢", "🌳", "🏠"], laut: "#a7d98a", tanah: "#a3e635", tua: "#65a30d", pasir: "#ecfccb", jalan: "#94a3b8", langit: ["#93c5fd", "#f1f5f9"], dekor: ["kerucut", "ban", "bendera"] },
         { id: "hutan", latar: "hutan", naik: "🏎️", hias: ["🌳", "🍄", "🌲"], laut: "#6fcf80", tanah: "#4ade80", tua: "#15803d", pasir: "#d9f99d", jalan: "#94a3b8", langit: ["#86efac", "#ecfccb"], dekor: ["cemara", "ban", "kerucut"] },

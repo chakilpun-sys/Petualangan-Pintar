@@ -176,7 +176,7 @@ PP.pulau = def => {
     if (def.main) {                                          // game yang satu levelnya satu permainan utuh (balapan)
       layar("", () => dalamPulau(p), D.tema(p));
       PP.renderTop();
-      def.main(p, l, stage, { ulangan: main.ulangan, lulus: selesai, ulang: () => mulai(p, l), keluar: () => dalamPulau(p) });
+      def.main(p, l, stage, { ulangan: main.ulangan, lulus(salah) { main.pernahSalah = salah; selesai(); }, ulang: () => mulai(p, l), keluar: () => dalamPulau(p) });
       return;
     }
     if (l === 1 && def.info(p).baru) return kenalan(p);
@@ -274,7 +274,7 @@ PP.pulau = def => {
     kotak.innerHTML =
       `<div class="pl-besar">${pulauTamat ? teman(p)[0] : "🏅"}</div>` +
       `<h2>${pulauTamat ? `${SEBUT} ${p} Selesai!` : `Level ${l} Berhasil!`}</h2>` +
-      `<p>${pernahSalah ? "Kamu pantang menyerah, semua soal terjawab!" : "Hebat, semua soal langsung benar!"}</p>` +
+      `<p>${pernahSalah ? (def.main ? "Balapan yang seru! Terus semangat!" : "Kamu pantang menyerah, semua soal terjawab!") : "Hebat, semua soal langsung benar!"}</p>` +
       `<div class="pl-cek">✅ Checkpoint tersimpan</div>` +
       (pulauTamat ? `<div class="pl-buka">${K.ikut(teman(p)[1])}</div>` : "") +
       (baru && pulauTamat ? `<div class="pl-buka">🔓 ${SEBUT} ${np} terbuka!</div>` : "");

@@ -76,6 +76,12 @@ Aplikasi edukasi untuk Karin (4 tahun), dibuat pemilik sendiri. PWA (HTML/CSS/JS
 - Pengecoh "sahabat benda" tidak lagi diambil dari tema yang sama (dulu bisa ada dua jawaban yang masuk akal).
 - Diuji: 25.000 soal tanpa salah, robot memainkan 32 level, layar kecil. Uji: `uji/kartu.py`.
 
+### 2026.12.23-h: Balapan Panda jadi dunia arena, dan revisi soal huruf di Tulis
+- User: "soal tulis yang huruf ga usah di tulis, jadi narator bilang tulis huruf e, tulisan soalnya: tulis hurufnya". Tulisan soal sekarang "Tulis hurufnya!" (huruf besar: "Tulis huruf besarnya!"), hurufnya hanya disebut narator. Contoh kecil di atas kotak tetap ada di awal materi, lalu hilang bertahap.
+- Balapan: satu level = satu balapan, level 5 = final (72 detik, 6 soal). Lulus kalau jawaban benar minimal 60%; juara hanya menentukan piala dan bintang. Main ulang arena lama tidak menambah piala.
+- 14 materi dari warna sampai pembagian, lalu campuran tanpa habis. Pemandangan mengikuti arena, langit siang/senja/malam berganti tiap 5 arena, lawan bergantian (6 hewan), kecepatan naik pelan sampai batas aman.
+- Diuji: 13.500 soal tanpa salah, 6 balapan penuh dengan pengemudi otomatis (pintar dan sengaja salah). Uji: `uji/balap.py`.
+
 ## Sudah dites di HP anak
 - Balapan Panda, Hitung Ceria, Susun Kata, Tangkap Benda, Kartu Ajaib: dinyatakan aman oleh pemilik (2026-12-16).
 - Gambar Hidup: pemilik sudah mencoba di HP anak (2026-12-17). Zoom dan layar penuh dinilai lebih baik (`-j`).

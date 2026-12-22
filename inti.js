@@ -4,7 +4,7 @@
 // bintang/telur/stiker, naik-turun level, menu, pengaturan.
 // Setiap game mendaftar lewat PP.daftar({...}) di file game-*.js.
 // =====================================================================
-const APP_VERSION = "2026.12.23-g";
+const APP_VERSION = "2026.12.23-h";
 const MAX_LEVEL = 10;
 const BENAR_NAIK = 5;   // jawaban benar berturut-turut untuk naik level
 const SALAH_TURUN = 3;  // salah berturut-turut untuk turun level
@@ -618,7 +618,7 @@ function renderTopPulau(g) {
   const m = g.pulau.posisi(), lv = $("g-level"), st = $("g-streak");
   lv.classList.remove("hidden");
   lv.innerHTML = !m ? g.name : m.l ? `<small>${g.pulau.sebut} ${m.p}</small>Level ${m.l}` : g.pulau.sebut + " " + m.p;
-  const main = !!m && m.layar === "main";
+  const main = !!m && m.layar === "main" && m.total > 1;
   st.classList.toggle("hidden", !main);
   st.innerHTML = "";
   if (main) for (let i = 0; i < m.total; i++) st.appendChild(PP.el("i", i < m.benar ? "on" : ""));
