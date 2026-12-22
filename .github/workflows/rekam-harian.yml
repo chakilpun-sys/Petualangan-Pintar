@@ -1,0 +1,40 @@
+# Mencicil rekaman narator tiap hari (kuota gratis Gemini pulih jam 15.00 WIB). Berhenti sendiri kalau semua kalimat sudah direkam.
+name: Cicil rekaman narator
+on:
+  schedule:
+    - cron: "37 8 * * *"
+  workflow_dispatch:
+permissions:
+  contents: write
+  pages: write
+concurrency: rekam-suara
+jobs:
+  cicil:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - run: pip install -q numpy soundfile regex sherpa-onnx && (which ffmpeg || (sudo apt-get update -q && sudo apt-get install -yq ffmpeg))
+      - uses: actions/cache@v4
+        id: model
+        with: { path: whisper, key: whisper-small-1 }
+      - if: steps.model.outputs.cache-hit != 'true'
+        run: |
+          curl -sSL https://github.com/k2-fsa/sherpa-onnx/releases/download/asr-models/sherpa-onnx-whisper-small.tar.bz2 | tar xj
+          mkdir -p whisper && mv sherpa-onnx-whisper-small/small-encoder.int8.onnx sherpa-onnx-whisper-small/small-decoder.int8.onnx sherpa-onnx-whisper-small/small-tokens.txt whisper/ && rm -rf sherpa-onnx-whisper-small
+      - run: python rekam/harian.py
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+      - name: Simpan hasil
+        if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          git add suara rekam/gagal.json 2>/dev/null || git add suara || true
+          git diff --cached --quiet && { echo "tidak ada rekaman baru"; exit 0; }
+          git config user.name "perekam-narator"; git config user.email "actions@users.noreply.github.com"
+          git commit -qm "Rekaman narator: $(python -c 'import json;print(len(json.load(open("suara/indeks.json"))))') kalimat"
+          git pull -q --rebase origin main && git push -q origin HEAD:main
+          gh api -X POST repos/${{ github.repository }}/pages/builds || true

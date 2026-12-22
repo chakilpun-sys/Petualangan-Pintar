@@ -4,7 +4,7 @@
 // bintang/telur/stiker, naik-turun level, menu, pengaturan.
 // Setiap game mendaftar lewat PP.daftar({...}) di file game-*.js.
 // =====================================================================
-const APP_VERSION = "2026.12.23-i";
+const APP_VERSION = "2026.12.23-j";
 const MAX_LEVEL = 10;
 const BENAR_NAIK = 5;   // jawaban benar berturut-turut untuk naik level
 const SALAH_TURUN = 3;  // salah berturut-turut untuk turun level
@@ -489,12 +489,20 @@ function speakTTS(spoken, opts, my, standalone) {
 }
 PP.speak = (text, opts = {}) => {
   if (!S.soundOn || document.hidden || !text) return Promise.resolve();
-  if (!("speechSynthesis" in window)) return Promise.resolve();
-  const my = ++speechSeq;
-  return speakTTS(String(text).toLowerCase(), opts, my, true);
+  const my = ++speechSeq, R = PP.rekaman, hp = () => speakTTS(String(text).toLowerCase(), opts, my, true);
+  if (!R) return hp();
+  R.henti();
+  if (!R.cari(text)) return hp();                                   // belum ada rekamannya: suara HP seperti biasa
+  if ("speechSynthesis" in window && (speechSynthesis.speaking || speechSynthesis.pending)) speechSynthesis.cancel();
+  return R.putar(text, AC, master, () => my === speechSeq, () => { PP.speaking = true; duck(true); }).then(ok => {
+    if (my !== speechSeq) return;
+    if (!ok) return hp();
+    PP.speaking = false; duck(false);
+  });
 };
 PP.hush = () => {
   speechSeq++;
+  if (PP.rekaman) PP.rekaman.henti();
   if ("speechSynthesis" in window) speechSynthesis.cancel();
   PP.speaking = false;
   duck(false);

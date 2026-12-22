@@ -101,6 +101,14 @@ Aplikasi edukasi untuk Karin (4 tahun), dibuat pemilik sendiri. PWA (HTML/CSS/JS
 - Simulasi: lima tempat pertama di lima game memakai sedikitnya 2.000 kalimat berbeda (belum termasuk Balapan dan sebagian ucapan benar/salah).
 - Menunggu pilihan pemilik. Folder ini sementara; minta izin pemilik sebelum menghapusnya.
 
+### 2026-12-23: narator rekaman (`2026.12.23-j`)
+- Pemilik mendengar 5 contoh suara Gemini: Aoede salah di huruf "e", pilihannya Leda atau Laomedeia dan minta dipilihkan (enak didengar dan rapi saat dipotong). Dipilih **Laomedeia**: nadanya lebih stabil antar kalimat, 39 dari 40 kalimat uji terpotong bersih.
+- Kuota gratis ternyata 10 permintaan per hari per model. Satu permintaan diisi 60 kalimat, jadi sekitar 600 kalimat per hari.
+- `suara.js`: pemutar rekaman. Rekaman diputar hanya kalau semua kalimat dalam satu ucapan sudah ada; kalau belum, dibaca Damayanti seperti biasa. Kalimat yang variasinya terlalu banyak dipecah jadi kalimat pendek ("wortel bukan buah" -> "Itu wortel. Bukan buah.").
+- `rekam/daftar.py` -> `rekam/daftar.json`: sekitar 6.300 kalimat, urut dari yang paling sering. `rekam/harian.py` + `.github/workflows/rekam-harian.yml`: tiap hari 15.37 WIB merekam, memotong, memeriksa tiap kalimat dengan pengenal suara, menyimpan ke `suara/`. Yang tidak cocok diulang hari berikutnya (paling banyak 4 kali).
+- `sw.js`: rekaman disimpan di simpanan sendiri (`pp-suara`), tidak terhapus saat versi game berganti, jalan tanpa internet.
+- Materi atau kalimat baru di game: jalankan `python3 rekam/daftar.py` lalu commit `rekam/daftar.json`; sisanya otomatis.
+
 ## Sudah dites di HP anak
 - Balapan Panda, Hitung Ceria, Susun Kata, Tangkap Benda, Kartu Ajaib: dinyatakan aman oleh pemilik (2026-12-16).
 - Gambar Hidup: pemilik sudah mencoba di HP anak (2026-12-17). Zoom dan layar penuh dinilai lebih baik (`-j`).

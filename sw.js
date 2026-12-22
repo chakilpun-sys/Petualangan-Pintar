@@ -18,6 +18,7 @@ const CORE = [
   "./data-tulis.js",
   "./inti.js",
   "./pulau-gambar.js",
+  "./suara.js",
   "./pulau.js",
   "./game-kata.js",
   "./game-angka.js",
@@ -39,6 +40,7 @@ const CORE = [
 ];
 
 const META = "pp-meta";
+const SUARA = "pp-suara";                 // rekaman narator: simpanan sendiri, tidak ikut terhapus saat versi game berganti
 const RX_VERSI = /APP_VERSION\s*=\s*"([^"]+)"/;
 let metaMem = null;
 
@@ -216,7 +218,7 @@ self.addEventListener("activate", event => {
   event.waitUntil(
     (async () => {
       const m = await readMeta();
-      const simpan = [META, m.active, m.pending];
+      const simpan = [META, m.active, m.pending, SUARA];
       const keys = await caches.keys();
       await Promise.all(keys.filter(k => !simpan.includes(k)).map(k => caches.delete(k)));
       await self.clients.claim();
@@ -284,11 +286,25 @@ async function layani(req) {
   }
 }
 
+// Rekaman tidak pernah berubah isinya (cukup diunduh sekali). Daftarnya dicek ke internet dulu, karena bertambah tiap hari.
+async function layaniSuara(req, url) {
+  const c = await caches.open(SUARA), alamat = url.origin + url.pathname, daftar = url.pathname.endsWith(".json");
+  if (!daftar) { const ada = await c.match(alamat); if (ada) return ada; }
+  try {
+    const ctl = new AbortController(), t = setTimeout(() => ctl.abort(), daftar ? 4000 : 60000);
+    const net = await fetch(alamat, { cache: daftar ? "no-store" : "default", signal: ctl.signal });
+    if (net.ok) { const b = await net.blob(); clearTimeout(t); const h = { headers: { "Content-Type": net.headers.get("Content-Type") || "application/octet-stream" } }; await c.put(alamat, new Response(b, h)); return new Response(b, h); }
+    clearTimeout(t);
+    return (daftar && (await c.match(alamat))) || net;
+  } catch (e) { return (await c.match(alamat)) || Response.error(); }
+}
+
 self.addEventListener("fetch", event => {
   const req = event.request;
   if (req.method !== "GET") return;
   const url = new URL(req.url);
   if (url.origin !== self.location.origin) return;
   if (url.pathname.includes("/uji-suara/")) return;             // halaman uji bukan bagian game: langsung dari internet
+  if (url.pathname.includes("/suara/")) return event.respondWith(layaniSuara(req, url));
   event.respondWith(layani(req));
 });

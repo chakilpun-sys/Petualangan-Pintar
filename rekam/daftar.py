@@ -1,0 +1,50 @@
+# Menyusun rekam/daftar.json: semua kalimat narator, diurutkan dari yang paling sering terdengar.
+# Jalankan: python3 rekam/daftar.py (butuh Playwright + Chrome)
+# Dijalankan ulang kalau ada materi baru. Kalimat yang sudah direkam tidak diulang (dicocokkan lewat kunci).
+import subprocess,time,json,sys,collections,os
+from playwright.sync_api import sync_playwright
+AKAR=os.path.dirname(os.path.dirname(os.path.abspath(__file__))); port="8955"
+s=subprocess.Popen(["python3","-m","http.server",port],cwd=AKAR,stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL); time.sleep(1)
+JS="""async([G,p0,p1,ulang])=>{const U=PP[G+'Uji'],st=document.getElementById('stage'),C={};PP.wait=()=>Promise.resolve();
+ const catat=t=>{if(t)PP.rekaman.rencana(t).forEach(k=>{const q=PP.rekaman.kunci(k);(C[q]=C[q]||[0,k])[0]++})};PP.speak=t=>{catat(t);return Promise.resolve()};
+ let maju=0;const now=Date.now;Date.now=()=>now()+maju;const N={kata:10,angka:10,tangkap:10,kartu:5,tulis:5}[G];
+ if(G==='balap'){for(let p=p0;p<=p1;p++)for(let r=0;r<ulang*20;r++)catat(U.genQuestion(p).say);return C}
+ for(let r=0;r<ulang;r++)for(let p=p0;p<=p1;p++)for(let l=1;l<=5;l++)for(const q of U.buat(p,l,N)){PP.newRound();st.innerHTML='';let hid=true;
+   try{U.tampil(q,st,{hidup:()=>hid,benar(o){catat(o&&o.say)},salah(b,s){catat(s)}});if(G==='tulis')catat('Tulisanmu bagus! '+q.praise);
+   if(G!=='tulis')for(let k=0;k<2;k++)for(const b of [...st.querySelectorAll('button:not(:disabled)')]){if(b.classList.contains('mini-pill'))continue;maju+=1000;b.dispatchEvent(new PointerEvent('pointerdown',{bubbles:true}));b.click()}}catch(e){}hid=false}
+ return C}"""
+UMUM="""()=>{const C={},K=[];const catat=(t,n)=>PP.rekaman.rencana(t).forEach(k=>{const q=PP.rekaman.kunci(k);(C[q]=C[q]||[0,k])[0]+=n});const nm='Karin';
+ const PUJ=["Pintar!","Hebat sekali!","Keren!","Betul!","Wah, hebat!","Mantap!","Luar biasa!","Kamu jago!","Benar sekali!"];PUJ.forEach(x=>{catat(x,900);catat(x.replace(/[!.]$/,'')+' '+nm+'!',900)});
+ ["Bagus, sudah benar!","Nah, betul begitu!","Pintar, terus berlatih!","Hampir! Coba lagi!","Belum tepat, yuk coba lagi!","Tidak apa-apa, coba lagi!","Yuk, pasti bisa!"].forEach(x=>catat(x,600));
+ for(const w of ['pagi','siang','sore','malam']){catat(`Selamat ${w} ${nm}! Mau main apa hari ini?`,300);catat('Panda sudah siap bermain!',100)}
+ catat(`Halo ${nm}! Yuk kumpulkan bintang dan buka telur kejutan!`,300);catat(`Hai ${nm}! Pilih permainan yang kamu suka!`,300);
+ ["Ketuk telurnya tiga kali!","Hore!","Kamu dapat stiker!","Kamu dapat stiker emas!","Wah!","Buka telur kejutan untuk dapat stiker ini!","Halo! Suara pemandu sudah berfungsi.","Siap-siap!","Yuk!","Betul! Turbo!","Hebat! Ngebut!","Pintar! Wuuush!","Belum tepat! Yuk kejar!","Pilih kendaraanmu!","Yuk balapan!","Balapan final!","Bagus Karin!","Keren sekali!","Hebat!","Bagus sekali Karin! Gambarmu jadi hidup!","Nyam nyam!","Ketuk hadiahnya!","Hore! Level selesai!","Level terakhir!"].forEach(x=>catat(x,200));
+ for(let l=1;l<=5;l++){catat(`Yuk main level ${l}!`,250);if(l>1)catat(`Level ${l} masih terkunci. Selesaikan level ${l-1} dulu yuk!`,40)}catat('Yuk main level satu!',250);
+ for(const g of PP.games)if(g.pulau){const D=PP.dunia[{kata:'kebun',tulis:'buku',tangkap:'awan',kartu:'angkasa',balap:'arena',angka:'laut'}[g.id]],s=D.sebut;catat(`Yuk mulai petualangan dari ${s} satu!`,120);catat(`Lanjutkan petualanganmu, atau pilih ${s}!`,200);
+  for(let p=1;p<=32;p++){const n=D.teman(p)[1],b=Math.max(1,Math.round(80/p));catat(`${s} ${p} masih terkunci. Selesaikan ${s} ${p} dulu yuk! Yuk ${D.pergi} ${s} ${p}!`,b);catat(`${s} ${p} sudah selesai. Mau main lagi?`,b);catat(D.kata.misi(n),b);catat(D.kata.buka(n),b);catat(D.kata.minta(n),b);catat(D.kata.makasih(n),b);catat('Hore! '+D.kata.hore(n)+` ${s} ${p} selesai!`,b)}}
+ // nama semua benda, supaya ucapan yang dipecah selalu punya pasangannya
+ KATA_FOTO.concat(KATEGORI_ITEMS.map(x=>({kata:x.nama}))).forEach(w=>{const n=w.kata.toLowerCase();catat(n.charAt(0).toUpperCase()+n.slice(1)+'.',3);catat('Itu '+n+'.',2)});
+ ALL_STICKERS.forEach(s=>catat(s.nama+'.',1));for(let i=0;i<=100;i++){catat(i+'.',4);['Ditambah','Dikurang','Sama dengan'].forEach(o=>catat(`${o} ${i}.`,i<=20?4:1));if(i<=10)['Dikali','Dibagi'].forEach(o=>catat(`${o} ${i}.`,1))}
+ return C}"""
+T={}
+def tambah(c,b):
+    for k,(n,t) in c.items():
+        a=T.setdefault(k,[0,t]); a[0]+=n*b
+        if t[-1:] in ".!?" and a[1][-1:] not in ".!?": a[1]=t
+try:
+  with sync_playwright() as p:
+    b=p.chromium.launch(executable_path="/usr/bin/google-chrome",args=["--no-sandbox"])
+    def buka():
+      pg=b.new_context(service_workers="block").new_page(); pg.goto(f"http://localhost:{port}/index.html"); pg.wait_for_timeout(700); pg.evaluate("()=>{PP.state.childName='karin';document.getElementById('btn-start').classList.remove('hidden');document.getElementById('btn-start').click()}"); pg.wait_for_timeout(600); return pg
+    pg=buka(); tambah(pg.evaluate(UMUM),1)
+    for (p0,p1,ul,bb) in ((1,4,4,3),(5,10,2,1.2),(11,20,1,.5)):
+      for g in ["kata","angka","tangkap","kartu","tulis","balap"]:
+        pg=buka(); c=pg.evaluate(JS,[g,p0,p1,ul]); tambah(c,bb); print(p0,p1,g,len(c),"total",len(T),flush=True); pg.close()
+    b.close()
+finally: s.kill()
+L=sorted(T.items(),key=lambda x:-x[1][0]); json.dump([[k,t if t[-1:] in ".!?" else t+".",round(n)] for k,(n,t) in L],open(AKAR+"/rekam/daftar.json","w"),ensure_ascii=False,indent=0)
+tot=sum(v[0] for v in T.values()); s=0
+for i,(k,(n,t)) in enumerate(L):
+    s+=n
+    if i+1 in (100,300,600,1000,1500,2000,3000,4000): print(i+1,"kalimat =",round(s/tot*100),"% ucapan")
+print("jumlah",len(L))
