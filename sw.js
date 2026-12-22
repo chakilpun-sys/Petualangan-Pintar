@@ -17,6 +17,7 @@ const CORE = [
   "./data-stiker.js",
   "./data-tulis.js",
   "./inti.js",
+  "./pulau-gambar.js",
   "./pulau.js",
   "./game-kata.js",
   "./game-angka.js",

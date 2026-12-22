@@ -16,20 +16,20 @@
 //     Soal yang diulang membawa tanda ulang: true (game boleh memberi bantuan lebih).
 // Sisi permainan: tiap pulau menyimpan satu teman hewan. Level 1-4 = Panda berjalan menuju teman,
 // level 5 = membuka gembok kandangnya. Pulau tamat = teman ikut berpetualang + peti hadiah.
-// Yang disimpan hanya jumlah level selesai: S.pulau[id] = { selesai }.
+// Layar: peta laut yang digulir (pulau 1 paling bawah) -> masuk pulau (jalan setapak 5 level) -> soal.
+// Yang disimpan: S.pulau[id] = { selesai, lihat }  selesai = jumlah level selesai,
+//                lihat = pulau terakhir tempat perahu Panda berhenti di peta (untuk animasi berlayar).
 // =====================================================================
 PP.LEVEL_PER_PULAU = 5;
 PP.SOAL_PER_LEVEL = 5;
 
 PP.pulau = def => {
   const LPP = PP.LEVEL_PER_PULAU, SPL = PP.SOAL_PER_LEVEL, S = PP.state;
-  const GAMBAR = ["🏝️", "🌴", "🏖️", "🌋", "🏔️", "🌵", "🏕️", "🏰", "🎡", "⛲", "🌈", "🗼"];
   const TEMAN = [["🐰", "Kelinci"], ["🐢", "Kura-kura"], ["🦊", "Rubah"], ["🐨", "Koala"], ["🐧", "Penguin"], ["🦁", "Singa"], ["🐘", "Gajah"], ["🦒", "Jerapah"],
     ["🐵", "Monyet"], ["🐬", "Lumba-lumba"], ["🦉", "Burung Hantu"], ["🐯", "Harimau"], ["🐿️", "Tupai"], ["🦔", "Landak"], ["🐸", "Katak"], ["🦄", "Unicorn"],
     ["🐲", "Naga"], ["🦜", "Beo"], ["🐙", "Gurita"], ["🦭", "Anjing Laut"], ["🦘", "Kanguru"], ["🐹", "Hamster"], ["🦩", "Flamingo"], ["🐳", "Paus"],
     ["🦓", "Zebra"], ["🐻", "Beruang"], ["🦥", "Kungkang"], ["🦚", "Merak"], ["🐮", "Sapi"], ["🦖", "Dinosaurus"]];
-  // panggung perjalanan: kelas warna, kendaraan Panda, hiasan
-  const TEMA = [["laut", "⛵", ["🐠", "🐚", "🌊"]], ["hutan", "🛴", ["🌳", "🍄", "🌲"]], ["pantai", "🚲", ["🌴", "🦀", "⛱️"]], ["gunung", "🚙", ["🌋", "🔥", "⛰️"]], ["salju", "🛷", ["⛄", "❄️", "🌲"]], ["gurun", "🐪", ["🌵", "☀️", "🌵"]], ["langit", "🚁", ["☁️", "🌈", "☁️"]], ["malam", "🚀", ["🌙", "⭐", "🪐"]]];
+  const D = PP.duniaPulau;                                    // gambar dan warna dunia (pulau-gambar.js)
   const KULIT = ["", "", "kulit-balon", "kulit-gelembung", "kulit-permen", "kulit-gembok"];   // tampilan tombol jawaban per level
   let stage, tok, kembali = null, main = null;
 
@@ -44,9 +44,9 @@ PP.pulau = def => {
   const terbuka = (p, l = 1) => urutan(p, l) <= data().selesai + 1;
   const beres = (p, l) => urutan(p, l) <= data().selesai;
   const beresDi = p => Math.max(0, Math.min(LPP, data().selesai - (p - 1) * LPP));
-  const gambar = p => GAMBAR[(p - 1) % GAMBAR.length];
 
-  function layar(kelas, balik) {
+  function layar(kelas, balik, dunia) {
+    document.body.dataset.dunia = dunia;                      // mengganti warna langit dan bukit seluruh layar
     tok = PP.newRound();
     PP.hush();
     kembali = balik;
@@ -60,65 +60,114 @@ PP.pulau = def => {
     b.classList.add("shake");
   }
 
-  // ---------------- LAYAR 1: PETA PULAU ----------------
+  // ---------------- LAYAR 1: PETA LAUT ----------------
+  const JARAK = 196, KAKI = 205, PUNCAK = 150;                // jarak antar pulau, ruang di bawah dan di atas peta
+  const PERAHU = `<svg viewBox="0 0 80 74" aria-hidden="true"><path d="M44 4 V50" stroke="#92400e" stroke-width="4"/><path d="M48 6 Q76 22 72 46 H48Z" fill="#fff"/><path d="M48 24 Q62 22 74 34 L73 41 H48Z" fill="#fb7185"/><path d="M6 50 H76 Q70 70 56 70 H26 Q12 70 6 50Z" fill="#f97316"/><path d="M6 50 H76 L74 56 H8Z" fill="#fdba74"/></svg>`;
   function peta() {
-    layar("pl-layar", null);
+    layar("pm", null, "peta");
     main = null;
-    const k = kini(), awal = data().selesai === 0;
+    const k = kini(), d = data(), awal = d.selesai === 0;
+    const berlayar = d.lihat && d.lihat === k.p - 1;          // baru saja menamatkan satu pulau
+    const dari = berlayar ? k.p - 1 : k.p;
+    d.lihat = k.p;
+    PP.save();
+
+    const gulir = PP.el("div", "pm-gulir"), laut = PP.el("div", "pm-laut");
+    gulir.appendChild(laut);
     const go = PP.el("button", "pl-main", `<span>▶</span><div><b>${awal ? "Mulai Main" : "Lanjutkan"}</b><small>Pulau ${k.p} · Level ${k.l}</small></div>`);
     PP.tap(go, () => { PP.sfx.pop(); mulai(k.p, k.l); });
-    const list = PP.el("div", "pl-peta");
-    const akhir = Math.max(10, k.p + 5);
-    let fokus = null;
+    stage.append(gulir, go);
+
+    const W = gulir.clientWidth || 390, akhir = Math.max(10, k.p + 5), H = KAKI + PUNCAK + (akhir - 1) * JARAK, L = Math.min(214, W * 0.54);
+    const posX = p => W * [0.3, 0.69, 0.36, 0.71, 0.29, 0.64][(p - 1) % 6], posY = p => H - KAKI - (p - 1) * JARAK;
+    laut.style.height = H + "px";
+    // warna air berganti pelan mengikuti dunia tiap pulau
+    laut.style.background = `linear-gradient(to top, ${Array.from({ length: akhir }, (_, i) => `${D.tema(i + 1).laut} ${Math.round(((H - posY(i + 1)) / H) * 1000) / 10}%`).join(", ")})`;
+    const semua = Array.from({ length: akhir }, (_, i) => [posX(i + 1), posY(i + 1)]);
+    let isi = `<svg class="pm-jalur" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" aria-hidden="true"><path d="${D.lengkung(semua)}" stroke="#fff" opacity=".55"/>` +
+      (k.p > 1 ? `<path d="${D.lengkung(semua.slice(0, k.p))}" stroke="#fde047"/>` : "") + `</svg>`;
+    // penghuni laut di sisi yang kosong
+    const IKAN = ["🐠", "🐋", "🐡", "🐬", "🦈", "🐙", "🐟", "🦑"];
+    for (let p = 1; p <= akhir; p++) isi += `<i class="pm-ikan" style="left:${posX(p) > W / 2 ? 9 : 80}%;top:${posY(p) - 26}px;animation-delay:-${p % 5}s">${IKAN[p % IKAN.length]}</i>`;
+    laut.innerHTML = isi;
+
     for (let p = 1; p <= akhir; p++) {
-      const inf = def.info(p), n = beresDi(p), buka = terbuka(p);
-      const b = PP.el("button", "pl-pulau" + (buka ? "" : " kunci") + (n >= LPP ? " beres" : "") + (p === k.p ? " kini" : ""));
+      const inf = def.info(p), n = beresDi(p), buka = terbuka(p), tamat = n >= LPP;
+      const el = PP.el("button", "pm-pulau" + (buka ? "" : " kunci") + (tamat ? " tamat" : "") + (p === k.p ? " kini" : ""));
+      el.style.cssText = `width:${L}px;left:${posX(p) - L / 2}px;top:${posY(p) - L * 0.42}px`;
       let titik = "";
       for (let i = 0; i < LPP; i++) titik += `<i class="${i < n ? "on" : ""}"></i>`;
-      b.innerHTML = `<span class="pl-gbr">${gambar(p)}</span><b>Pulau ${p}</b><small>${inf.icon} ${inf.nama}</small><span class="pl-titik">${titik}</span>` +
-        `<em class="pl-teman${n >= LPP ? " bebas" : ""}">${n >= LPP ? teman(p)[0] : "❔"}</em>` +
-        (n >= LPP ? `<em class="pl-cap ok">✔</em>` : buka ? "" : `<em class="pl-cap">🔒</em>`);
-      PP.tap(b, () => {
-        if (buka) { PP.sfx.pop(); daftarLevel(p); return; }
-        PP.sfx.tap(); goyang(b);
+      el.innerHTML = `<span class="pm-gbr">${D.pulau(p)}${tamat ? `<em>${teman(p)[0]}</em>` : ""}${!buka || (berlayar && p === k.p) ? `<span class="pm-kabut${buka ? " pergi" : ""}">${D.kabut}</span>` : ""}${buka ? "" : `<em class="pm-gembok">🔒</em>`}</span>` +
+        `<span class="pm-papan"><b>Pulau ${p}${tamat ? " ✅" : ""}</b><small>${inf.icon} ${inf.nama}</small>${buka ? `<span class="pl-titik">${titik}</span>` : ""}</span>`;
+      PP.tap(el, () => {
+        if (buka) { PP.sfx.pop(); dalamPulau(p); return; }
+        PP.sfx.tap(); goyang(el);
         PP.setGuide("normal", `Selesaikan Pulau ${p - 1} dulu`);
         PP.speak(`Pulau ${p} masih terkunci. Selesaikan pulau ${p - 1} dulu yuk!`);
       });
-      if (p === k.p) fokus = b;
-      list.appendChild(b);
+      laut.appendChild(el);
     }
-    stage.append(go, list);
-    if (fokus && k.p > 2) list.scrollTop = fokus.offsetTop - list.offsetTop - 60;
+    laut.appendChild(PP.el("div", "pm-ujung", D.kabut));
+
+    // perahu Panda (dan teman terakhir) di samping pulau tujuan
+    const perahu = PP.el("div", "pm-perahu", `<u>🐼</u>${k.p > 1 ? `<em>${teman(k.p - 1)[0]}</em>` : ""}${PERAHU}`);
+    const labuh = p => { perahu.style.left = (posX(p) > W / 2 ? posX(p) - L * 0.72 : posX(p) + L * 0.36) + "px"; perahu.style.top = posY(p) + 6 + "px"; };
+    const lihat = (p, halus) => gulir.scrollTo({ top: posY(p) - gulir.clientHeight * 0.5, behavior: halus ? "smooth" : "auto" });
+    labuh(dari);
+    laut.appendChild(perahu);
+    lihat(dari);
     PP.renderTop();
-    PP.prompt(awal ? "Yuk mulai dari Pulau 1!" : "Lanjutkan, atau pilih pulau!", awal ? "Yuk mulai dari pulau satu!" : "Lanjutkan petualanganmu, atau pilih pulau!");
+    if (berlayar) {
+      const t = tok;
+      setTimeout(() => {
+        if (!PP.alive(t)) return;
+        perahu.classList.add("jalan");
+        labuh(k.p); lihat(k.p, true);
+        PP.sfx.zing && PP.sfx.zing();
+      }, 900);
+      PP.prompt(`Berlayar ke Pulau ${k.p}!`, `Yuk berlayar ke pulau ${k.p}!`);
+    } else PP.prompt(awal ? "Yuk berlayar ke Pulau 1!" : "Lanjutkan, atau pilih pulau!", awal ? "Yuk mulai petualangan dari pulau satu!" : "Lanjutkan petualanganmu, atau pilih pulau!");
   }
 
-  // ---------------- LAYAR 2: LEVEL DI SEBUAH PULAU ----------------
-  function daftarLevel(p) {
-    layar("pl-layar", peta);
+  // ---------------- LAYAR 2: DI DALAM PULAU ----------------
+  function dalamPulau(p) {
+    layar("pd", peta, D.tema(p).id);
     main = { p, l: 0, layar: "level" };
-    const inf = def.info(p);
-    const [emo, nm] = teman(p), bebas = beresDi(p) >= LPP;
-    stage.append(PP.el("div", "pl-judul", `<span>${gambar(p)}</span><div><b>Pulau ${p}</b><small>${inf.icon} ${inf.nama}</small></div><span class="${bebas ? "" : "pl-samar"}">${emo}</span>`));
-    const jalan = PP.el("div", "pl-jalan");
+    const inf = def.info(p), [emo, nm] = teman(p), bebas = beresDi(p) >= LPP;
+    const dunia = PP.el("div", "pd-dunia");
+    stage.append(dunia);
+    PP.renderTop();
+    const w = dunia.clientWidth || 390, h = dunia.clientHeight || 560;
+    const titik = [[0.34, 0.88], [0.68, 0.735], [0.33, 0.59], [0.67, 0.445], [0.42, 0.3]].map(([x, y]) => [Math.round(x * w), Math.round(y * h)]);
+    dunia.innerHTML = D.dalam(p, w, h, titik);
+    dunia.append(PP.el("div", "pd-papan", `${inf.icon} ${inf.nama}`));
     let siap = 0;
     for (let l = 1; l <= LPP; l++) {
-      const ok = beres(p, l), buka = terbuka(p, l), sekarang = buka && !ok;
+      const ok = beres(p, l), buka = terbuka(p, l), sekarang = buka && !ok, [x, y] = titik[l - 1];
       if (sekarang) siap = l;
-      const b = PP.el("button", "pl-level" + (ok ? " beres" : sekarang ? " kini" : " kunci"),
-        `<span>${ok ? "⭐" : sekarang ? "▶" : "🔒"}</span><b>Level ${l}</b><small>${ok ? "Selesai · main lagi" : l === LPP ? "Selamatkan " + nm + "!" : sekarang ? "Main sekarang" : "Terkunci"}</small>`);
-      PP.tap(b, () => {
+      const el = PP.el("button", "pd-level" + (ok ? " beres" : sekarang ? " kini" : " kunci"), `<b>${l}</b><span>${ok ? "⭐" : sekarang ? "▶" : "🔒"}</span>`);
+      el.setAttribute("aria-label", `Level ${l}`);
+      el.style.left = x + "px"; el.style.top = y + "px";
+      PP.tap(el, () => {
         if (buka) { PP.sfx.pop(); mulai(p, l); return; }
-        PP.sfx.tap(); goyang(b);
+        PP.sfx.tap(); goyang(el);
         PP.setGuide("normal", `Selesaikan Level ${l - 1} dulu`);
         PP.speak(`Level ${l} masih terkunci. Selesaikan level ${l - 1} dulu yuk!`);
       });
-      jalan.appendChild(b);
+      dunia.appendChild(el);
     }
-    stage.append(jalan);
-    PP.renderTop();
-    if (siap) PP.prompt(`Yuk main Level ${siap}!`, siap === LPP ? `Level terakhir! Yuk selamatkan ${nm}!` : siap === 1 ? `Pulau ${p}. Ada ${nm} yang perlu ditolong. Yuk main level satu!` : `Yuk main level ${siap}!`);
-    else PP.prompt("Pulau ini sudah selesai! Mau main lagi?", `Pulau ${p} sudah selesai. Mau main lagi?`);
+    // teman di kandang (atau sudah bebas) di ujung jalan, Panda di level sekarang
+    const [tx, ty] = titik[LPP - 1], kandang = PP.el("button", "pd-kandang" + (bebas ? " bebas" : ""), `<span>${emo}</span>${bebas ? "" : "<i></i>"}`);
+    kandang.setAttribute("aria-label", nm);
+    kandang.style.left = tx + w * 0.27 + "px"; kandang.style.top = ty + "px";
+    PP.tap(kandang, () => { PP.sfx.pop(); goyang(kandang); PP.speak(bebas ? `${nm} senang sekali! Terima kasih sudah menolong!` : `Tolong aku! Aku ${nm}. Selesaikan semua level dulu!`); });
+    dunia.appendChild(kandang);
+    if (siap) {
+      const [x, y] = titik[siap - 1], pd = PP.el("div", "pd-panda", `🐼`);
+      pd.style.left = x + (x > w / 2 || siap === LPP ? -72 : 72) + "px"; pd.style.top = y + "px";
+      dunia.appendChild(pd);
+      PP.prompt(siap === LPP ? `Selamatkan ${nm}!` : `Yuk main Level ${siap}!`, siap === LPP ? `Level terakhir! Yuk selamatkan ${nm}!` : siap === 1 ? `Pulau ${p}. Ada ${nm} yang perlu ditolong. Yuk main level satu!` : `Yuk main level ${siap}!`);
+    } else PP.prompt("Sudah selesai! Main lagi?", `Pulau ${p} sudah selesai. Mau main lagi?`);
   }
 
   // ---------------- LAYAR 3: BERMAIN ----------------
@@ -128,7 +177,7 @@ PP.pulau = def => {
     soal();
   }
   function kenalan(p) {
-    layar("pl-layar pl-kenalan", () => daftarLevel(p));
+    layar("pl-layar pl-kenalan", () => dalamPulau(p), D.tema(p).id);
     const inf = def.info(p), kotak = PP.el("div", "pl-contoh");
     kotak.append(PP.el("b", "pl-contoh-judul", `${inf.icon} ${inf.nama}`));
     const kata = def.kenalan(p, kotak);
@@ -140,7 +189,7 @@ PP.pulau = def => {
   }
   function soal() {
     const m = main, q = m.antre[0];
-    layar(KULIT[m.l] || "", () => daftarLevel(m.p));
+    layar(KULIT[m.l] || "", () => dalamPulau(m.p), D.tema(m.p).id);
     PP.renderTop();
     const jalur = lintasan(m), t = tok;
     stage.append(jalur);
@@ -173,13 +222,13 @@ PP.pulau = def => {
   // Jalur perjalanan di atas soal: posisi Panda = jumlah soal yang sudah benar
   function lintasan(m) {
     const [emo] = teman(m.p), ikut = m.p > 1 ? teman(m.p - 1)[0] : "";
-    const e = PP.el("div", "pl-lintas " + TEMA[(m.p - 1) % TEMA.length][0] + (m.l === LPP ? " kandang" : ""));
+    const e = PP.el("div", "pl-lintas " + D.tema(m.p).id + (m.l === LPP ? " kandang" : ""));
     if (m.l === LPP) {
       let g = "";
       for (let i = 0; i < m.total; i++) g += `<i class="${i < m.benar ? "buka" : ""}">${i < m.benar ? "🔓" : "🔒"}</i>`;
       e.innerHTML = `<span class="pl-tawan">${emo}</span><div>${g}</div><span class="pl-tawan">🐼</span>`;
     } else {
-      const [, naik, hias] = TEMA[(m.p - 1) % TEMA.length];
+      const { naik, hias } = D.tema(m.p);
       e.innerHTML = `<em>${hias.map(x => `<i>${x}</i>`).join("")}</em><b class="pl-jalur"></b><span class="pl-tuju">${m.l === LPP - 1 ? emo : "🚩"}</span><span class="pl-jln"><span class="pl-naik">${naik}</span><u>🐼</u>${ikut}</span>`;
       e.style.setProperty("--maju", m.benar / m.total);
     }
@@ -208,7 +257,7 @@ PP.pulau = def => {
     if (baru) d.selesai++;
     const hadiah = baru && pulauTamat ? PP.stikerEmas() : null;
     PP.save();
-    layar("pl-layar pl-hasil", () => daftarLevel(p));
+    layar("pl-layar pl-hasil", () => dalamPulau(p), D.tema(p).id);
     main = { p, l, layar: "hasil" };
     const np = pulauTamat ? p + 1 : p, nl = pulauTamat ? 1 : l + 1;
     const kotak = PP.el("div", "pl-kartu");
@@ -230,8 +279,8 @@ PP.pulau = def => {
       });
       kotak.append(peti);
     }
-    const maju = PP.el("button", "pl-tombol utama", `Lanjut ke ${pulauTamat ? "Pulau " + np : "Level " + nl} ▶`);
-    PP.tap(maju, () => { PP.sfx.pop(); mulai(np, nl); });
+    const maju = PP.el("button", "pl-tombol utama", baru && pulauTamat ? `Berlayar ke Pulau ${np} ⛵` : `Lanjut ke ${pulauTamat ? "Pulau " + np : "Level " + nl} ▶`);
+    PP.tap(maju, () => { PP.sfx.pop(); if (baru && pulauTamat) peta(); else mulai(np, nl); });
     const baris = PP.el("div", "pl-baris");
     const ulang = PP.el("button", "pl-tombol", "🔁 Main lagi");
     PP.tap(ulang, () => { PP.sfx.tap(); mulai(p, l); });
@@ -249,13 +298,13 @@ PP.pulau = def => {
 
   return {
     start(el) { stage = el; peta(); },
-    stop() { kembali = null; main = null; },
+    stop() { kembali = null; main = null; delete document.body.dataset.dunia; },
     // tombol kiri atas: mengembalikan true bila sudah ditangani (mundur satu layar)
     mundur() { if (!kembali) return false; kembali(); return true; },
     bisaMundur: () => !!kembali,
     posisi: () => main,
     kini, teman,
     jumlah: def.jumlah || 0,                                  // banyak pulau yang bermateri tetap
-    lompat(p) { data().selesai = (p - 1) * LPP; }            // dipakai pengaturan orang tua
+    lompat(p) { const d = data(); d.selesai = (p - 1) * LPP; d.lihat = p; }            // dipakai pengaturan orang tua
   };
 };

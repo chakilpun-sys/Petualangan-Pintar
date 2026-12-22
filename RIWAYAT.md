@@ -46,12 +46,14 @@ Aplikasi edukasi untuk Karin (4 tahun), dibuat pemilik sendiri. PWA (HTML/CSS/JS
   - Permainan: tiap pulau punya teman hewan yang diselamatkan (30 hewan), panggung perjalanan Panda (8 tema), level 5 membuka 5 gembok, bentuk tombol jawaban berganti tiap level, peti hadiah diketuk sendiri.
   - Ketahanan: simpanan rusak tidak mengunci game. Uji ketuk acak lebih dari 9.000 ketukan: tidak macet, tidak error, sekitar 800 ketukan per level kalau asal menebak.
   - Belum diputuskan: mengulang level lama masih memberi bintang penuh.
+- 2026-12-22: Peta laut bergulir (versi `2026.12.22-c`), sesuai bayangan pemilik. Pulau 1 paling bawah, makin maju makin ke atas, pulau terkunci tertutup awan, Panda berlayar saat pulau tamat. Ketuk pulau = masuk pulau: jalan setapak 5 level menuju kandang teman. Seluruh layar Hitung Ceria mengikuti 8 dunia (laut, hutan, pantai, gunung, salju, gurun, langit, malam). Gambar SVG di `pulau-gambar.js`, tanpa file gambar. Progres tidak berubah. Menu utama disesuaikan terakhir (keputusan pemilik).
 
 ## Sudah dites di HP anak
 - Balapan Panda, Hitung Ceria, Susun Kata, Tangkap Benda, Kartu Ajaib: dinyatakan aman oleh pemilik (2026-12-16).
 - Gambar Hidup: pemilik sudah mencoba di HP anak (2026-12-17). Zoom dan layar penuh dinilai lebih baik (`-j`).
 
 ## Belum dikerjakan
+- Tema menu utama mengikuti dunia pulau: dikerjakan terakhir, setelah semua game.
 - Sistem pulau untuk game selain Hitung Ceria: menunggu hasil percobaan.
 - Game 7 "Tulis": sudah dibangun (`-s`), menunggu tes di HP Karin.
 - Game 8 sampai 10 (atap).
