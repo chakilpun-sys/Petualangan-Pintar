@@ -93,6 +93,8 @@ Aplikasi edukasi untuk Karin (4 tahun), dibuat pemilik sendiri. PWA (HTML/CSS/JS
 - Halaman uji: A suara yang dipakai game, B tanpa menunjuk suara, C tiap suara Indonesia yang terlihat Safari beserta ID-nya, contoh Piper (`id_ID-news_tts-medium`, 63 MB) dan 10 suara Supertonic 3 (int8 sekitar 145 MB), dan uji kelancaran Piper langsung di HP.
 - Cek pengenal suara: Piper menyebut huruf "e" dengan benar tapi "Hore" terdengar "Hari"; Supertonic bagus untuk kalimat, tapi huruf tunggal "e" sering tidak jelas.
 - 2026-12-23: di iPhone pemilik, link ini membuka game lama tanpa gaya. Penyebab: service worker membalas semua navigasi dengan `index.html`. `sw.js` sekarang membiarkan `/uji-suara/` lewat langsung dari internet. Diuji dari dua versi lama: muncul paling lambat di pembukaan kedua.
+- Terbukti di iPhone pemilik: Safari hanya memberi `com.apple.voice.compact.id-ID.Damayanti`. Tanpa menunjuk suara (B) malah hancur. Gelombang tidak bisa diperbaiki selama memakai suara iPhone.
+- Pemilik: sebagian suara baru enak, tapi huruf "e" tidak disebut dan "hebat" dibaca seperti "e" di "selalu". Supertonic membaca benar kalau ditulis dengan tanda kamus (é, bé, èm, hébat, horé). Versi 2 lima suara perempuan dipasang di halaman uji. Kalau dipakai, game butuh daftar kata ber-é dan nama huruf.
 - Menunggu pilihan pemilik. Folder ini sementara; minta izin pemilik sebelum menghapusnya.
 
 ## Sudah dites di HP anak

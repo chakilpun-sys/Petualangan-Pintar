@@ -10,7 +10,8 @@ button.main{background:#bbf7d0;box-shadow:0 3px 0 #4ade80}button.utama{backgroun
 <h1>🎙️ Uji Suara Narator</h1>
 <p>Semua tombol membaca kalimat yang sama. Ketuk, dengarkan, lalu catat nama yang paling enak. Pastikan HP tidak mode senyap.</p>
 <h2>1. Suara dari iPhone</h2><div id="hp"></div>
-<h2>2. Contoh suara baru</h2><p>Ini rekaman contoh, jadi pasti lancar. Yang dinilai hanya enak atau tidaknya.</p><div id="contoh"></div>
+<h2>⭐ Baru: Super versi 2</h2><p>Huruf dan kata yang tadi salah sudah diperbaiki. Dengarkan yang ini dulu.</p><div id="v2"></div>
+<h2>2. Contoh yang lama</h2><p>Ini rekaman contoh, jadi pasti lancar. Yang dinilai hanya enak atau tidaknya.</p><div id="contoh"></div>
 <h2>3. Kelancaran Piper di HP ini</h2><p>Suaranya dibuat langsung oleh HP. Unduhan sekitar 63 MB dan ditambah file mesinnya, jadi lebih baik pakai WiFi.</p>
 <button class="utama" id="unduh">⬇️ Unduh Piper<small>Sekali saja</small></button><button id="coba" disabled>▶ Buat suara di HP ini<small>Setelah selesai diunduh</small></button><div id="log"></div>
 <script>
@@ -46,6 +47,9 @@ daftar(); if ("speechSynthesis" in window) speechSynthesis.onvoiceschanged = daf
 // ---------- 2. contoh rekaman ----------
 [["Piper", "piper", "Perempuan"], ["Super 1", "super0", "Perempuan"], ["Super 2", "super1", "Perempuan"], ["Super 3", "super2", "Perempuan"], ["Super 4", "super3", "Perempuan"], ["Super 5", "super4", "Perempuan, lebih rendah"], ["Super 6", "super5", "Laki-laki"], ["Super 7", "super6", "Laki-laki, rendah"], ["Super 8", "super7", "Laki-laki"], ["Super 9", "super8", "Laki-laki"], ["Super 10", "super9", "Laki-laki, rendah"]]
   .forEach(([n, f, k]) => tombol(el("contoh"), n, k, s => { audio = new Audio(f + ".mp3"); audio.onended = s; audio.play().catch(e => { el("log").textContent = "Gagal memutar: " + e.message; s(); }); }));
+// ---------- Super versi 2 ----------
+const putar = f => s => { audio = new Audio(f); audio.onended = s; audio.play().catch(e => { el("log").textContent = "Gagal memutar: " + e.message; s(); }); };
+for (let i = 1; i <= 5; i++) { tombol(el("v2"), "Super " + i + ": kalimat", "Kalimat yang sama seperti tadi", putar("super" + (i - 1) + "-k.mp3")); tombol(el("v2"), "Super " + i + ": huruf", "Huruf a, b, k, m, r, t", putar("super" + (i - 1) + "-h.mp3")); }
 // ---------- 3. Piper langsung di HP ----------
 const HF = "https://huggingface.co/rhasspy/piper-voices/resolve/main/id/id_ID/news_tts/medium/id_ID-news_tts-medium.onnx", ORT = "https://cdn.jsdelivr.net/npm/onnxruntime-web@1.20.1/dist/", PH = "https://cdn.jsdelivr.net/npm/@diffusionstudio/piper-wasm@1.0.0/build/piper_phonemize", VITS = "https://cdn.jsdelivr.net/npm/@diffusionstudio/vits-web@1.0.3/dist/piper-DeOu3H9E.js";
 let cfg, mesin, fon, ac;
