@@ -678,3 +678,20 @@ body[data-dunia="gl-angkasa"] .sky { background: linear-gradient(#312e81, #a78bf
 .wr-dock { overflow: visible; justify-content: center; gap: 12px; }
 .wr-tools { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; } .wr-tools button { width: 52px; height: 42px; }
 .wr-pal { display: grid; grid-template-columns: repeat(6, 36px); gap: 9px 7px; } .wr-sw { width: 36px; height: 36px; }
+
+/* ---------- Toko Lukisan Panda ---------- */
+body[data-dunia="toko"] .sky { background: linear-gradient(#fef3c7, #fde68a); } body[data-dunia="toko"] .cloud, body[data-dunia="toko"] .hills { display: none; }
+.tk-atap { flex: none; width: 100%; display: flex; align-items: center; justify-content: center; gap: 10px; padding: 10px 0 18px; font-size: 22px; font-weight: 900; border-radius: 20px 20px 0 0;
+  background: radial-gradient(circle at 50% 0, transparent 0) , repeating-linear-gradient(90deg, #ef4444 0 36px, #fff 36px 72px); -webkit-mask: radial-gradient(circle at 18px calc(100% - 18px), #000 17.5px, transparent 18px) 0 0 / 36px 100%, linear-gradient(#000 0 0) 0 0 / 100% calc(100% - 18px) no-repeat; mask: radial-gradient(circle at 18px calc(100% - 18px), #000 17.5px, transparent 18px) 0 0 / 36px 100%, linear-gradient(#000 0 0) 0 0 / 100% calc(100% - 18px) no-repeat; }
+.tk-atap b { background: #fffbeb; border: 3px solid #d6a35c; border-radius: 14px; padding: 2px 14px; font-size: 19px; } .tk-atap span { font-size: 34px; line-height: 1; }
+.tk-rak { flex: 1; min-height: 0; width: 100%; overflow-y: auto; -webkit-overflow-scrolling: touch; padding: 2px 4px 14px; }
+.tk-papan { font-weight: 900; font-size: 18px; margin: 10px 0 8px; } .tk-papan small { background: #fffbeb; border-radius: 10px; padding: 1px 9px; font-size: 14px; margin-left: 4px; } .tk-papan.penuh small { background: #ef4444; color: #fff; }
+.tk-grid { overflow: visible; flex: none; } .tk-grid .wr-card { position: relative; border-bottom: 7px solid #b45309; padding-bottom: 16px; }
+.tk-harga { position: absolute; bottom: -4px; left: 50%; transform: translateX(-50%); background: #fffbeb; border: 2px solid #d6a35c; border-radius: 12px; padding: 0 10px; font-size: 15px; font-weight: 900; white-space: nowrap; }
+.tk-meja { position: relative; width: 100%; max-width: 330px; flex: 0 1 auto; min-height: 0; }
+.tk-lukisan canvas { max-height: 42vh; object-fit: contain; background: #fdf2f8; } .tk-lukisan:active { transform: none; }
+.tk-lukisan.terjual { animation: tkJual 1.3s .5s ease-in forwards; } @keyframes tkJual { 40% { transform: scale(.7) rotate(-6deg); } to { transform: translate(38%, 42%) scale(.05) rotate(25deg); opacity: 0; } }
+.tk-panda { position: absolute; right: -14px; bottom: -20px; font-size: 74px; line-height: 1; } .tk-panda.senang { animation: jump .5s 1.7s 3; }
+.tk-suka { background: #fff; border-radius: 20px; padding: 9px 20px; margin-top: 12px; font-size: 17px; font-weight: 900; box-shadow: 0 4px 0 rgba(0,0,0,.12); } .tk-suka.on { background: #ffe4e6; color: #be123c; }
+.tk-jual.yakin { background: linear-gradient(160deg, #fbbf24, #f59e0b); box-shadow: 0 6px 0 #b45309; animation: pulse .9s infinite; } .tk-jual.mati { background: #e5e7eb; color: #6b7280; box-shadow: 0 5px 0 #cbd5e1; }
+.stage-warna .pl-tombol { white-space: nowrap; }

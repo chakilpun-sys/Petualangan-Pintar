@@ -3,11 +3,12 @@
 // Galeri (6 dunia) -> dunia (5 gambar, makin rumit) -> mewarnai -> dunia hidup.
 // Satu dunia diisi semua koleksi dari dunia itu, tiap gambar bergerak dengan caranya sendiri.
 // Data gambar, dunia, kunci, dan cara gerak ada di data-gambar.js.
-// Simpanan: pp_gambar_v1 (gambar), pp_gambar_hitung_v1 (hitungan untuk kunci).
+// Koleksi bisa dijual di Toko Lukisan Panda (dibayar bintang); kesayangan tidak bisa dijual.
+// Simpanan: pp_gambar_v1 [{id, t, png, f: kesayangan}], pp_gambar_hitung_v1 (hitungan untuk kunci).
 // =====================================================================
 (function () {
   "use strict";
-  const SZ = 512, U = SZ / 100, KEY = "pp_gambar_v1", PER_DUNIA = 8, MAKS_HURUF = 1200000, BRUSH = 9;
+  const SZ = 512, U = SZ / 100, KEY = "pp_gambar_v1", PER_DUNIA = 8, KESAYANGAN = 2, MAKS_HURUF = 2000000, BRUSH = 9;
   const COLORS = [
     ["merah", "#ef4444"], ["jingga", "#f97316"], ["kuning", "#facc15"], ["hijau", "#22c55e"], ["biru", "#3b82f6"],
     ["ungu", "#a855f7"], ["merah muda", "#f472b6"], ["cokelat", "#92400e"], ["hitam", "#1f2937"], ["biru muda", "#38bdf8"],
@@ -89,8 +90,9 @@
   function loadAll() {
     try { const a = JSON.parse(localStorage.getItem(KEY) || "[]"); return Array.isArray(a) ? a.filter(x => x && ARTS[x.t]) : []; } catch (e) { return []; }
   }
-  // Tiap dunia menyimpan beberapa gambar terbaru. Total dibatasi supaya tidak memakan
-  // tempat simpanan bintang dan level (jatah browser dipakai bersama).
+  // Tiap dunia memuat paling banyak PER_DUNIA gambar. Kalau penuh, anak diminta menjual satu
+  // sebelum mewarnai lagi (lihat TOKO), jadi tidak ada gambar yang hilang sendiri.
+  // Batas huruf hanya pengaman jatah simpanan browser: 48 gambar penuh coretan masih di bawahnya.
   function saveAll(a) {
     const n = {};
     a = a.filter(x => (n[ARTS[x.t].dunia] = (n[ARTS[x.t].dunia] || 0) + 1) <= PER_DUNIA);
@@ -98,6 +100,8 @@
     while (a.length > 1 && s.length > MAKS_HURUF) { a.pop(); s = JSON.stringify(a); }
     try { localStorage.setItem(KEY, s); } catch (e) { if (a.length > 1) { a.pop(); saveAll(a); } }
   }
+  const milik = id => loadAll().filter(x => ARTS[x.t].dunia === id);
+  const penuh = id => milik(id).length >= PER_DUNIA;
   const imgOf = src => new Promise(r => { const i = new Image(); i.onload = () => r(i); i.onerror = () => r(null); i.src = src; });
   function newCanvas(w, h) { const c = document.createElement("canvas"); c.width = w; c.height = h || w; return c; }
   // Gambar jadi (bagian gambar saja, latar transparan)
@@ -171,8 +175,8 @@
       list.appendChild(b);
     });
     if (loadAll().length) {
-      const k = PP.el("button", "wr-btn wr-coll", "📚 Koleksiku");
-      PP.tap(k, () => { PP.sfx.tap(); showGallery(); });
+      const k = PP.el("button", "wr-btn wr-coll", "🏪 Koleksi & Toko");
+      PP.tap(k, () => { PP.sfx.tap(); toko(); });
       stage.appendChild(k);
     }
     say("Mau ke dunia mana?");
@@ -192,10 +196,10 @@
     layar("gl-" + d.id, galeri);
     const myTok = tok, hit = loadHitung();
     stage.appendChild(sayBox());
-    const punya = loadAll().some(x => ARTS[x.t].dunia === d.id);
+    const punya = milik(d.id).length > 0;
     const atas = PP.el("button", "gl-bingkai gl-besar"), c = newCanvas(720, 330);
     latar(c.getContext("2d"), d.id, 720, 330);
-    atas.append(c, PP.el("span", "gl-nama", punya ? "▶ Masuk " + d.nama : `${d.icon} ${d.nama}`));
+    atas.append(c, PP.el("span", "gl-nama", (punya ? "▶ Masuk " + d.nama : `${d.icon} ${d.nama}`) + ` <small>🖼️ ${milik(d.id).length}/${PER_DUNIA}</small>`));
     isiDunia(d.id, null, 5).then(sp => { if (PP.alive(myTok)) foto(c.getContext("2d"), sp, d, 720, 330); });
     PP.tap(atas, () => { PP.sfx.pop(); if (punya) masukDunia(d); else say("Warnai satu gambar dulu yuk!"); });
     stage.appendChild(atas);
@@ -211,7 +215,11 @@
       if (open) {
         b.appendChild(PP.el("small", "wr-tk", "⭐".repeat(a.tingkat)));
         if (hit[t]) b.appendChild(PP.el("em", "wr-jml", "✔ " + hit[t]));
-        PP.tap(b, () => { PP.sfx.pop(); PP.speak(a.nama); showColoring(t); });
+        PP.tap(b, () => {
+          PP.sfx.pop();
+          if (penuh(d.id)) { toko(d, t); return; }
+          PP.speak(a.nama); showColoring(t);
+        });
       } else {
         const need = Object.entries(a.syarat);
         b.appendChild(PP.el("span", "wr-lock", "🔒"));
@@ -233,7 +241,7 @@
     return (await Promise.all(dulu.concat(sisa).slice(0, maks).map(spriteOf))).filter(Boolean);
   }
   async function masukDunia(d) {
-    const t = tok, sp = await isiDunia(d.id, null, 8);
+    const t = tok, sp = await isiDunia(d.id, null, PER_DUNIA);
     if (PP.alive(t) && sp.length) showScene(d, sp);
   }
 
@@ -418,7 +426,7 @@
       PP.speak((nm ? `Bagus sekali ${nm}! Gambarmu jadi hidup!` : "Bagus sekali! Gambarmu jadi hidup!") + kabarBaru);
       if (kabar.length) { PP.confetti(120); PP.toast("🔓 Terbuka: " + kabar.join(", ")); }
       const sprite = makeSprite(type, paint);
-      const others = await isiDunia(d0.id, id, 7);
+      const others = await isiDunia(d0.id, id, PER_DUNIA - 1);
       if (!PP.alive(myTok)) return;
       showScene(d0, [{ type, sprite }].concat(others), kabarBaru ? 5200 : 3200);
     });
@@ -448,30 +456,110 @@
     setTimeout(() => { if (PP.alive(myTok) && !ch) nextChallenge(); }, 1800);
   }
 
-  // ---------------- KOLEKSI ----------------
-  function showGallery() {
-    layar("galeri", galeri);
-    const myTok = tok;
-    stage.appendChild(sayBox());
-    const grid = PP.el("div", "wr-grid", "");
-    stage.appendChild(grid);
-    say("Koleksiku");
-    loadAll().forEach(item => {
-      const b = PP.el("button", "wr-card small", "");
-      grid.appendChild(b);
-      spriteOf(item).then(s => {
-        if (!s || !PP.alive(myTok)) return;
-        const c = newCanvas(140); const g = c.getContext("2d");
-        const a = ARTS[s.type], k = 140 / a.box[2], h = a.box[3] * k;
-        g.drawImage(s.sprite, a.box[0] / 100 * 384, a.box[1] / 100 * 384, a.box[2] / 100 * 384, a.box[3] / 100 * 384, 0, (140 - h) / 2, 140, h);
-        b.appendChild(c);
-        PP.tap(b, async () => {
-          PP.sfx.pop();
-          const others = await isiDunia(ARTS[s.type].dunia, s.id, 7);
-          if (PP.alive(myTok)) showScene(duniaDari(s.type), [s].concat(others));
-        });
-      });
+  // ---------------- KOLEKSI & TOKO LUKISAN PANDA ----------------
+  // Harga: 1 bintang kalau baru sebagian diwarnai, sesuai tingkat gambar (1-5) kalau semua bagian diwarnai.
+  // Hitungan kunci tidak berkurang saat gambar dijual.
+  async function harga(item) {
+    const a = ARTS[item.t], img = await imgOf(item.png);
+    prep(a);
+    if (!img) return 1;
+    const N = 200, c = newCanvas(N), g = c.getContext("2d", { willReadFrequently: true });
+    g.drawImage(img, 0, 0, N, N);
+    const px = g.getImageData(0, 0, N, N).data;
+    const lengkap = a.parts.every(p => p.probes.length < 4 || p.probes.filter(([x, y]) => px[(y * 2 * N + x * 2) * 4 + 3] > 150).length >= p.probes.length * 0.5);
+    return lengkap ? a.tingkat : 1;
+  }
+  const bintang = n => "⭐" + n;
+  function kartuGambar(item, sisi) {
+    const c = newCanvas(sisi), g = c.getContext("2d"), a = ARTS[item.t];
+    spriteOf(item).then(s => {
+      if (!s) return;
+      const q = Math.min(sisi / a.box[2], sisi / a.box[3]) * 0.94, w = a.box[2] * q, h = a.box[3] * q, k = 3.84;
+      g.drawImage(s.sprite, a.box[0] * k, a.box[1] * k, a.box[2] * k, a.box[3] * k, (sisi - w) / 2, (sisi - h) / 2, w, h);
     });
+    return c;
+  }
+  // d = hanya satu dunia; lanjut = gambar yang tadi mau diwarnai tetapi dunianya penuh
+  function toko(d, lanjut) {
+    layar("toko", d ? () => dunia(d) : galeri);
+    const myTok = tok;
+    stage.appendChild(PP.el("div", "tk-atap", "<span>🐼</span><b>Toko Lukisan Panda</b>"));
+    stage.appendChild(sayBox());
+    const list = PP.el("div", "tk-rak");
+    stage.appendChild(list);
+    (d ? [d] : DUNIA).forEach(q => {
+      const isi = milik(q.id);
+      if (!isi.length) return;
+      list.appendChild(PP.el("div", "tk-papan" + (isi.length >= PER_DUNIA ? " penuh" : ""), `${q.icon} ${q.nama} <small>${isi.length}/${PER_DUNIA}</small>`));
+      const grid = PP.el("div", "wr-grid tk-grid");
+      isi.forEach(item => {
+        const b = PP.el("button", "wr-card small");
+        b.append(kartuGambar(item, 140));
+        const h = PP.el("span", "tk-harga", item.f ? "❤️" : "⭐");
+        b.append(h);
+        if (!item.f) harga(item).then(n => { if (PP.alive(myTok)) h.textContent = bintang(n); });
+        PP.tap(b, () => { PP.sfx.pop(); lihatGambar(item, d, lanjut); });
+        grid.appendChild(b);
+      });
+      list.appendChild(grid);
+    });
+    if (lanjut) say(`${d.nama} penuh! Jual satu dulu yuk`, `${d.nama} sudah penuh. Pilih satu gambar untuk dijual, supaya ada tempat untuk gambar baru.`);
+    else say(list.children.length ? "Pilih gambarmu!" : "Belum ada gambar. Yuk mewarnai!");
+  }
+  async function lihatGambar(item, d, lanjut) {
+    const balik = () => toko(d, lanjut && penuh(d.id) ? lanjut : undefined);
+    layar("toko", balik);
+    const myTok = tok, a = ARTS[item.t], n = await harga(item);
+    if (!PP.alive(myTok)) return;
+    stage.appendChild(sayBox());
+    const meja = PP.el("div", "tk-meja"), lukisan = PP.el("div", "gl-bingkai tk-lukisan");
+    lukisan.append(kartuGambar(item, 420), PP.el("span", "gl-nama", a.nama));
+    meja.append(lukisan, PP.el("div", "tk-panda", "🐼"));
+    const suka = PP.el("button", "tk-suka"), jual = PP.el("button", "pl-tombol utama tk-jual"), baris = PP.el("div", "pl-baris");
+    const hidup = PP.el("button", "pl-tombol", "▶ Lihat"), simpan = PP.el("button", "pl-tombol", "📦 Simpan");
+    baris.append(simpan, hidup);
+    stage.append(meja, suka, jual, baris);
+    let yakin = false, sibuk = false;
+    const tampil = () => {
+      suka.innerHTML = item.f ? "❤️ Kesayangan" : "🤍 Jadikan kesayangan";
+      suka.classList.toggle("on", !!item.f);
+      jual.innerHTML = item.f ? "❤️ Tidak dijual" : yakin ? `✅ Ya, jual ${bintang(n)}` : `💰 Jual ${bintang(n)}`;
+      jual.classList.toggle("yakin", yakin); jual.classList.toggle("mati", !!item.f);
+    };
+    tampil();
+    PP.tap(suka, () => {
+      if (sibuk) return;
+      const all = loadAll(), x = all.find(v => v.id === item.id);
+      if (!x) return;
+      if (!x.f && milik(a.dunia).filter(v => v.f).length >= KESAYANGAN) { PP.sfx.tap(); say(`Kesayangan paling banyak ${KESAYANGAN}`, `Kesayangan di dunia ini paling banyak ${NUM[KESAYANGAN]}. Lepas satu dulu, baru pilih yang ini.`); return; }
+      if (x.f) delete x.f; else x.f = 1;
+      item.f = x.f; saveAll(all); yakin = false; tampil(); PP.sfx.pop();
+      say(item.f ? "Ini kesayanganmu!" : "Tidak jadi kesayangan");
+    });
+    PP.tap(jual, () => {
+      if (sibuk) return;
+      if (item.f) { PP.sfx.tap(); say("Ini kesayangan, tidak dijual"); return; }
+      if (!yakin) { yakin = true; tampil(); PP.sfx.tap(); say(`Jual ${a.nama}? Ketuk sekali lagi`, `Panda mau membeli ${a.noun} ini, ${NUM[n]} bintang. Kalau mau, ketuk sekali lagi.`); return; }
+      sibuk = true;
+      saveAll(loadAll().filter(v => v.id !== item.id));
+      PP.addStar(n); PP.save(); PP.renderTop();
+      lukisan.classList.add("terjual"); meja.querySelector(".tk-panda").classList.add("senang");
+      PP.sfx.win(); PP.confetti(50);
+      [suka, jual, baris].forEach(x => { x.style.visibility = "hidden"; });
+      say(`Terjual! ${bintang(n)}`, `Terjual! Kamu dapat ${NUM[n]} bintang. Terima kasih!`);
+      setTimeout(() => {
+        if (!PP.alive(myTok)) return;
+        if (lanjut && !penuh(d.id)) showColoring(lanjut); else balik();
+      }, 2800);
+    });
+    PP.tap(simpan, () => { if (sibuk) return; PP.sfx.tap(); balik(); });
+    PP.tap(hidup, async () => {
+      if (sibuk) return;
+      PP.sfx.pop();
+      const s0 = await spriteOf(item), lain = await isiDunia(a.dunia, item.id, PER_DUNIA - 1);
+      if (s0 && PP.alive(myTok)) showScene(duniaDari(item.t), [s0].concat(lain));
+    });
+    say(`${a.nama}, harganya ${bintang(n)}`, `${a.nama}. Harganya ${NUM[n]} bintang. Mau dijual, atau disimpan?`);
   }
 
   // ---------------- LATAR DUNIA (digambar sekali, lalu dipakai ulang) ----------------
@@ -549,7 +637,7 @@
     const myTok = tok, id = d.id;
     stage.innerHTML = `<div class="wr-world"><canvas class="wr-scene"></canvas>
       <button class="wr-count" id="wr-count"></button>
-      <div class="wr-bar"><button id="wr-again">🎨 Warnai Lagi</button></div></div>`;
+      <div class="wr-bar"><button id="wr-again">🎨 Warnai Lagi</button><button id="wr-toko">🏪 Toko</button></div></div>`;
     const cv = stage.querySelector(".wr-scene"), g = cv.getContext("2d");
     let W = 300, H = 500, dpr = 1, bg = null, ents = [];
     const R = (lo, hi) => lo + Math.random() * (hi - lo), jepit = (v, a, b) => Math.max(a, Math.min(b, v));
@@ -593,6 +681,7 @@
     cnt.innerHTML = Object.entries(hitung).map(([ic, v]) => `<span>${ic}${v.n}</span>`).join("");
     PP.tap(cnt, () => PP.speak("Ada " + Object.values(hitung).map(v => `${NUM[v.n] || v.n} ${v.noun}`).join(", ") + "!"));
     PP.tap(stage.querySelector("#wr-again"), () => { PP.sfx.tap(); dunia(d); });
+    PP.tap(stage.querySelector("#wr-toko"), () => { PP.sfx.tap(); toko(d); });
 
     const buih = Array.from({ length: 12 }, () => ({ x: R(0, W), y: R(0, H), r: R(2, 6), v: R(14, 36) }));
     const awan = Array.from({ length: 3 }, (_, i) => ({ x: R(0, W), y: H * (0.06 + i * 0.07), s: R(0.6, 1.1), v: R(6, 14) }));
