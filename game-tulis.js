@@ -1,5 +1,5 @@
 // =====================================================================
-// GAME 7: TULIS
+// GAME 7: TULIS (dunia buku, lihat pulau.js; 5 tulisan per level)
 // Karin menulis huruf, angka, kata, dan namanya dengan jari di kotak besar.
 // - Menulis dari ingatan: contoh hanya kecil di atas, kotak tulis kosong.
 // - Huruf kecil dan kapital sama-sama diterima (kecuali tantangan kapital).
@@ -112,57 +112,80 @@
     }
     return { ok, cov: t.cov, pre: t.pre };
   }
-  PP.tulisUji = { judge, variantsOf, parsePath, fit, LETTERS, DIGITS, paksa(t) { paksa = t; }, setT(c) { if (c.TOL) TOL = c.TOL; if (c.COV) MIN_COV = c.COV; if (c.PRE) MIN_PRE = c.PRE; if (c.MARGIN !== undefined) MARGIN = c.MARGIN; } };
+  PP.tulisUji = { judge, variantsOf, parsePath, fit, LETTERS, DIGITS, setT(c) { if (c.TOL) TOL = c.TOL; if (c.COV) MIN_COV = c.COV; if (c.PRE) MIN_PRE = c.PRE; if (c.MARGIN !== undefined) MARGIN = c.MARGIN; } };
 
-  // ---------------- DATA SOAL ----------------
-  let POOL = null;
-  function wordPool() {
-    if (!POOL) POOL = [].concat(DATA_KATA[1], DATA_KATA[2], DATA_KATA[3]).filter(x => /^[A-Z]+$/.test(x.kata));
-    return POOL;
+  // ---------------- TANGGA MATERI ---------------- (isi tiap materi ada di data-tulis.js: TULIS_MATERI)
+  const LPP = PP.LEVEL_PER_PULAU, KATA = KATA_FOTO.filter(x => /^[A-Z]+$/.test(x.kata));
+  function materiDi(p) {
+    let awal = 1;
+    for (const m of TULIS_MATERI) {
+      if (!m.tempat || p < awal + m.tempat) return { m, i: TULIS_MATERI.indexOf(m), ke: p - awal };
+      awal += m.tempat;
+    }
   }
+  const sulit = (p, l) => { const { m, ke } = materiDi(p), k = ke * LPP + l - 1; return m.tempat ? k / (m.tempat * LPP - 1) : k / (k + 40); };
+  function buat(p, l, n) {
+    const { i, m } = materiDi(p), out = [], ada = new Set(), sisip = i > 1 && n > 3 ? PP.rand(1, n - 1) : -1;   // satu soal mengulang materi lama
+    for (let k = 0; k < n; k++) {
+      let q;
+      for (let coba = 0; coba < 40; coba++) {
+        const [j, c] = PP.weighted(k === sisip ? TULIS_MATERI[PP.rand(Math.max(0, i - 3), i - 1)].campur(0.7) : m.campur(sulit(p, l)));
+        q = makeItem(j, c);
+        if (!ada.has(q.kunci) && (coba > 15 || !PP.isRecent("tulis", q.kunci, 40))) break;
+      }
+      ada.add(q.kunci); PP.remember("tulis", q.kunci);
+      q.sabar = p <= 6 ? 7000 : p <= 15 ? 10000 : 14000;          // lama menunggu sebelum bayangan bantuan muncul
+      out.push(q);
+    }
+    return out;
+  }
+  const besar = t => t.charAt(0).toUpperCase() + t.slice(1);
   function makeItem(type, c) {
-    if (type === "huruf") {
-      const ch = PP.fresh("tulis", c.set.split(""), x => "h" + x);
-      return { type, words: [ch], ref: c.ref, say: `Tulis huruf ${ch}`, praise: `Huruf ${ch}` };
+    const jadi = o => Object.assign({ j: type, type, ref: c.ref, kunci: type + o.words.join(" ") }, o);
+    if (type === "huruf" || type === "kapitalHuruf") {
+      const ch = PP.pick(c.set.split("")), K = type === "kapitalHuruf";
+      return jadi({ words: [ch], ketat: K, tunjuk: K ? `Tulis huruf BESAR ${ch.toUpperCase()}` : `Tulis huruf ${ch}`, say: K ? `Tulis huruf ${ch} besar` : `Tulis huruf ${ch}`, praise: K ? `Huruf ${ch} besar` : `Huruf ${ch}` });
     }
     if (type === "angka") {
-      const n = String(PP.rand(0, c.maks));
-      return { type, words: [n], ref: c.ref, say: `Tulis angka ${n}`, praise: `Angka ${n}` };
+      const n = String(PP.rand(c.min || 0, c.maks));
+      return jadi({ words: [n], tunjuk: c.ref === "ingatan" ? "Dengar, lalu tulis angkanya!" : `Tulis angka ${n}`, say: `Tulis angka ${n}`, praise: `Angka ${n}` });
+    }
+    if (type === "hitung") {
+      const kali = c.kali && Math.random() < 0.4, kurang = !kali && Math.random() < 0.45;
+      let a, b, h, t;
+      if (kali) { a = PP.rand(2, 9); b = PP.rand(2, 9); h = a * b; t = "×"; }
+      else if (kurang) { a = PP.rand(3, c.maks); b = PP.rand(1, a - 1); h = a - b; t = "−"; }
+      else { h = PP.rand(3, c.maks); a = PP.rand(1, h - 1); b = h - a; t = "+"; }
+      const lisan = `${a} ${t === "×" ? "kali" : t === "−" ? "dikurang" : "ditambah"} ${b}`;
+      return jadi({ kunci: "hitung" + a + t + b, words: [String(h)], ref: "ingatan", rumus: `${a} ${t} ${b} =`, tunjuk: "Tulis jawabannya!", say: `${lisan}, berapa? Tulis jawabannya!`, praise: `${lisan} sama dengan ${h}` });
     }
     if (type === "kata") {
-      const pool = wordPool().filter(x => x.kata.length >= c.min && x.kata.length <= c.maks);
-      const w = PP.fresh("tulis", pool.length ? pool : wordPool(), x => "k" + x.kata);
-      const k = w.kata.toLowerCase();
-      return { type, words: [k], emoji: w.gambar, ref: c.ref, say: `Tulis kata ${k}`, praise: k };
+      const pool = KATA.filter(x => x.kata.length >= c.min && x.kata.length <= c.maks), w = PP.pick(pool), k = w.kata.toLowerCase();
+      return jadi({ words: [k], emoji: w.gambar, tunjuk: c.ref === "ingatan" ? "Tulis nama gambar ini!" : `Tulis kata ${k}`, say: `Tulis kata ${k}`, praise: k });
     }
-    if (type === "namaKarin") {
-      return { type, words: ["karin"], emoji: "🙂", ref: c.ref, say: "Tulis namamu, karin", praise: "karin" };
+    if (type === "dikte") {
+      const k = PP.pick(KATA_DIKTE.filter(x => x.kata.length >= c.min && x.kata.length <= c.maks)).kata.toLowerCase();
+      return jadi({ words: [k], emoji: "👂", ref: "ingatan", tunjuk: "Dengar, lalu tulis!", say: `Dengar, lalu tulis. ${k}`, praise: k });
     }
-    if (type === "namaLengkap") {
-      return { type, words: ["khairina", "mizani"], emoji: "✍️", ref: c.ref, say: "Tulis nama lengkapmu. Kata pertama, khairina", praise: "khairina mizani" };
+    if (type === "namaKarin") return jadi({ words: ["karin"], emoji: "🙂", tunjuk: "Tulis namamu, Karin!", say: "Tulis namamu, karin", praise: "karin" });
+    if (type === "namaLengkap") return jadi({ words: ["khairina", "mizani"], emoji: "✍️", besarDi: c.ketat ? "semua" : "", tunjuk: "Tulis nama lengkapmu!", say: "Tulis nama lengkapmu. Kata pertama, khairina", praise: "khairina mizani" });
+    if (type === "kapital") {
+      const nm = PP.pick(TULIS_NAMA_KAPITAL);
+      return jadi({ words: [nm], emoji: "🔠", besarDi: "semua", tunjuk: c.ref === "ingatan" ? "Huruf pertama pakai huruf besar!" : `Tulis ${besar(nm)}, huruf pertama besar`, say: `Tulis ${nm}. Huruf pertama pakai huruf besar`, praise: nm });
     }
-    // kapital
-    const nm = PP.fresh("tulis", TULIS_NAMA_KAPITAL, x => "n" + x);
-    return { type: "kapital", words: [nm], emoji: "🔠", ref: c.ref, upperFirst: true, say: `Tulis nama ${nm}. Huruf pertama pakai huruf besar`, praise: nm };
+    // kalimat: ditulis kata demi kata, kata pertama berawalan huruf besar
+    for (let coba = 0; ; coba++) {
+      const kerja = PP.pick(Object.keys(KALIMAT_KERJA)), b = [PP.pick(KALIMAT_PELAKU).toLowerCase(), kerja, PP.pick(KALIMAT_KERJA[kerja].o)];
+      if (coba < 80 && (b.some(x => !/^[a-z]+$/.test(x)) || b.join("").length > c.maks)) continue;
+      const utuh = besar(b.join(" ")) + ".";
+      return jadi({ words: b, emoji: "💬", besarDi: "awal", tunjuk: c.ref === "ingatan" ? "Dengar, lalu tulis kalimatnya!" : utuh, say: `Tulis kalimat ini. ${utuh} Kata pertama, ${b[0]}`, praise: utuh });
+    }
   }
 
   // ---------------- STATE ----------------
-  let stage, tok, timers = [], cleanup = null, paksa = null;
+  let stage, api, timers = [];
   const later = (fn, ms) => { const id = setTimeout(fn, ms); timers.push(id); return id; };
-  function teardown() {
-    timers.forEach(clearTimeout); timers = [];
-    if (cleanup) { cleanup(); cleanup = null; }
-  }
-  function start(el) { stage = el; next(); }
-  function next() {
-    teardown();
-    tok = PP.newRound();
-    stage.innerHTML = "";
-    const cfg = TULIS_LEVEL[PP.level()] || TULIS_LEVEL[1];
-    let [type, c] = PP.weighted(cfg);
-    if (paksa && TULIS_LEVEL[10][paksa]) { type = paksa; c = TULIS_LEVEL[10][paksa]; }   // hanya untuk pengujian
-    round(makeItem(type, c));
-  }
+  function teardown() { timers.forEach(clearTimeout); timers = []; }
 
   // ---------------- GAMBAR GLYPH ----------------
   function drawGlyph(cv, key, color, lwFrac, margin) {
@@ -184,28 +207,19 @@
 
   // ---------------- PUTARAN ----------------
   function round(item) {
-    const myTok = tok, lv = PP.level();
-    stage.innerHTML = `<div class="tl-wrap">
-      <button class="wr-say tl-say" id="tl-say"></button>
+    const kotak = PP.el("div", "tl-wrap", `
       <div class="tl-top"><div class="tl-emoji" id="tl-emoji"></div><div class="tl-slots" id="tl-slots"></div></div>
       <div class="tl-steps" id="tl-steps"></div>
       <div class="tl-boardwrap"><div class="tl-board" id="tl-board"><canvas class="tl-guide" id="tl-guide"></canvas><canvas class="tl-ink" id="tl-ink"></canvas></div></div>
-      <div class="tl-bar"><button id="tl-clear" class="tl-btn">🗑️</button><button id="tl-peek" class="tl-btn">👁️</button><button id="tl-ok" class="tl-btn tl-go">✅</button></div>
-    </div>`;
+      <div class="tl-bar"><button id="tl-clear" class="tl-btn">🗑️</button><button id="tl-peek" class="tl-btn">👁️</button><button id="tl-ok" class="tl-btn tl-go">✅</button></div>`);
+    stage.append(kotak);
     const $ = id => stage.querySelector("#" + id);
-    const sayBtn = $("tl-say"), slotsEl = $("tl-slots"), stepsEl = $("tl-steps"), board = $("tl-board");
+    const slotsEl = $("tl-slots"), stepsEl = $("tl-steps"), board = $("tl-board");
     const guide = $("tl-guide"), ink = $("tl-ink");
-    sayBtn.textContent = "";
-    let sayText = "";
-    function say(text, spoken = text) {
-      sayText = spoken;
-      sayBtn.textContent = text;
-      sayBtn.classList.remove("faded");
-      return PP.speak(spoken);
-    }
-    PP.tap(sayBtn, () => sayText && PP.speak(sayText));
-    $("tl-emoji").textContent = item.emoji || "";
-    if (!item.emoji) $("tl-emoji").style.display = "none";
+    const say = (text, spoken = text) => PP.prompt(text, spoken);
+    $("tl-emoji").textContent = item.rumus || item.emoji || "";
+    if (item.rumus) $("tl-emoji").classList.add("rumus");
+    if (!item.emoji && !item.rumus) $("tl-emoji").style.display = "none";
 
     const BW = Math.max(120, board.clientWidth), dpr = Math.min(2, window.devicePixelRatio || 1);
     [guide, ink].forEach(c => { c.width = c.height = Math.round(BW * dpr); });
@@ -216,20 +230,22 @@
     let wi = 0, idx = 0, strokes = [], cur = null, fails = 0, helped = false, busy = false, refShown = item.ref !== "ingatan";
     let done = [], guideOn = false;
     const word = () => item.words[wi];
-    const keyAt = i => (item.upperFirst && i === 0 ? word()[0].toUpperCase() : word()[i]);
+    const wajibBesar = i => !!item.ketat || (i === 0 && (item.besarDi === "semua" || (item.besarDi === "awal" && wi === 0)));
+    const keyAt = i => (wajibBesar(i) ? word()[i].toUpperCase() : word()[i]);
 
     // ----- contoh / kotak huruf kecil di atas -----
     function drawTop() {
       slotsEl.innerHTML = "";
-      slotsEl.classList.toggle("tl-single", item.type === "huruf" || item.type === "angka");
-      if (item.type === "huruf") {
-        [word().toUpperCase(), word()].forEach(k => {
+      const satu = item.type === "huruf" || item.type === "kapitalHuruf" || (item.type === "angka" && word().length === 1);
+      slotsEl.classList.toggle("tl-single", satu);
+      if (satu && item.type !== "angka") {
+        (item.ketat ? [word().toUpperCase()] : [word().toUpperCase(), word()]).forEach(k => {
           const c = document.createElement("canvas");
           c.width = c.height = 88; c.className = "tl-slot ref";
           if (refShown) drawGlyph(c, k, "#7c3aed", 0.1, 10);
           slotsEl.appendChild(c);
         });
-      } else if (item.type === "angka") {
+      } else if (satu) {
         const c = document.createElement("canvas");
         c.width = c.height = 88; c.className = "tl-slot ref";
         if (refShown) drawGlyph(c, word(), "#7c3aed", 0.1, 10);
@@ -246,6 +262,7 @@
         }
         const n = w.length;
         slotsEl.style.setProperty("--n", n);
+        slotsEl.classList.toggle("banyak", n > 6);
       }
       stepsEl.innerHTML = item.words.length > 1 ? item.words.map((_, i) => `<i class="${i === wi ? "on" : i < wi ? "ok" : ""}"></i>`).join("") : "";
     }
@@ -298,12 +315,12 @@
     ink.addEventListener("pointercancel", up);
 
     // ----- macet: bayangan muncul pelan -----
-    const idleMs = lv <= 3 ? 7000 : lv <= 6 ? 10000 : 14000;
+    const idleMs = item.sabar || 10000;
     let idleT = 0;
     function armIdle() {
       clearTimeout(idleT);
       idleT = later(() => {
-        if (!PP.alive(myTok) || busy || guideOn) return;
+        if (!api.hidup() || busy || guideOn) return;
         showGuide();
         say("Lihat bayangannya, yuk ikuti!");
       }, idleMs);
@@ -315,7 +332,8 @@
     PP.tap($("tl-peek"), () => {
       if (busy) return;
       PP.sfx.tap();
-      if (refShown) { say(item.say); return; }
+      if (refShown) { say(item.tunjuk, item.say); return; }
+      if (item.type === "hitung") helped = true;                 // mengintip jawaban hitungan = dibantu
       refShown = true; drawTop();
       later(() => { if (item.ref !== "tampil") { refShown = false; drawTop(); } }, 3200);
     });
@@ -323,12 +341,12 @@
 
     const MSG = ["Hampir! Coba lagi yuk", "Pelan-pelan, kamu pasti bisa", "Yuk coba sekali lagi", "Tulis yang besar dan pelan yuk"];
     function submit() {
-      if (busy || !PP.alive(myTok)) return;
+      if (busy || !api.hidup()) return;
       if (!strokes.length) { say("Tulis dulu yuk!"); return; }
       const b = bounds(strokes);
       if (Math.max(b.w, b.h) < BW * 0.2) { say("Tulis yang besar yuk!"); return; }
       const lower = word()[idx], upper = lower.toUpperCase();
-      const strict = item.upperFirst && idx === 0;
+      const strict = wajibBesar(idx);
       const pool = /[0-9]/.test(lower) ? DIGITS : LETTERS;
       const r = judge(strokes, strict ? [upper] : (lower === upper ? [lower] : [lower, upper]), pool);
       if (r.ok) return pass();
@@ -337,7 +355,7 @@
       ink.classList.remove("tl-shake"); void ink.offsetWidth; ink.classList.add("tl-shake");
       if (strict && judge(strokes, [lower], pool).ok) {
         showGuide();
-        say("Huruf pertama nama pakai huruf besar. Lihat bayangannya!", "Huruf pertama nama pakai huruf besar. Lihat bayangannya!");
+        say(item.ketat ? "Itu huruf kecil. Yuk tulis huruf besarnya!" : "Huruf pertama pakai huruf besar. Lihat bayangannya!");
       } else if (fails >= 6) {
         say("Bagus, kamu sudah berusaha!");
         return pass(true);
@@ -362,7 +380,7 @@
       if (wi + 1 < item.words.length) {
         wi++; idx = 0; done = []; refShown = item.ref !== "ingatan"; drawTop();
         if (item.ref === "sekilas") later(() => { refShown = false; drawTop(); }, 3600);
-        say(`Sekarang kata kedua, ${item.words[wi]}`);
+        say(item.ref === "ingatan" ? "Kata berikutnya!" : `Berikutnya: ${item.words[wi]}`, `Sekarang ${item.words[wi]}`);
         busy = false; armIdle();
         return;
       }
@@ -370,16 +388,33 @@
       finish();
     }
     function finish() {
-      const opts = { say: "Tulisanmu bagus! " + item.praise, text: "Tulisanmu bagus!", next, delay: 1200 };
-      if (helped) PP.solved(opts); else PP.correct(opts);
+      api.benar({ say: "Tulisanmu bagus! " + item.praise, text: "Tulisanmu bagus!", bantu: helped });
     }
 
-    cleanup = () => { clearTimeout(idleT); };
-    say(item.say);
+    say(item.tunjuk, item.say);
   }
+
+  // ---------------- CONTOH MATERI BARU: hurufnya digambar pelan-pelan ----------------
+  function contoh(t) {
+    let i = 0;
+    return PP.el("div", "tl-contoh", t.split("").map(ch => {
+      if (ch === " ") return "<i></i>";
+      return `<svg viewBox="-6 -8 74 118">${(TULIS_GLYPH[ch] || [""])[0].split("|").map(d => `<path d="${d}" class="bawah"/><path d="${d}" pathLength="100" style="animation-delay:${(0.4 + i++ * 0.75).toFixed(2)}s"/>`).join("")}</svg>`;
+    }).join(""));
+  }
+  const P = PP.pulau({
+    id: "tulis", dunia: "buku", soal: 5,
+    jumlah: TULIS_MATERI.reduce((n, m) => n + (m.tempat || 0), 0),
+    info(p) { const { m, ke } = materiDi(p); return { nama: m.nama, icon: m.icon, baru: ke === 0 }; },
+    buat,
+    tampil(q, el, a) { teardown(); stage = el; api = a; round(q); },
+    kenalan(p, el) { const { m } = materiDi(p); (m.contoh || []).forEach(t => el.append(contoh(t))); if (m.pesan) el.append(PP.el("div", "kt-contoh", m.pesan)); return m.kata; },
+    berhenti: teardown
+  });
+  Object.assign(PP.tulisUji, { buat, materiDi, makeItem, tampil(q, el, a) { teardown(); stage = el; api = a; round(q); } });
 
   PP.daftar({
     id: "tulis", name: "Tulis", desc: "Huruf, angka & nama", icon: "✍️", c1: "#34d399", c2: "#059669",
-    music: "belajar", noGuide: true, start, stop: teardown
+    music: "belajar", pulau: P, start: P.start, stop: P.stop
   });
 })();

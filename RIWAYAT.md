@@ -61,6 +61,11 @@ Aplikasi edukasi untuk Karin (4 tahun), dibuat pemilik sendiri. PWA (HTML/CSS/JS
 - Bank kata 172 -> 640-an kata, ditambah kalimat dan cerita yang dirakit otomatis. Suku kata dipisah otomatis (`pisahSuku`), jadi menambah kata cukup menulis katanya di `data-kata.js`.
 - Diuji: 30.000 soal tanpa salah, robot memainkan 28 level dari kandang 1 sampai 60, ketukan acak, simpanan rusak, layar kecil. Uji: `uji/kata.py`, `uji/robot.py`.
 
+### 2026.12.23-e: Tulis jadi dunia buku
+- 5 tulisan per level. Materi: huruf & angka mudah, huruf kecil, kata pendek, nama, huruf besar, angka puluhan, kata bergambar, nama lengkap, tulis jawaban hitungan, awal huruf besar, dikte, kata panjang, kalimat, campuran tanpa habis.
+- Contoh materi baru digambar pelan-pelan garis demi garis. Dibantu bayangan = tetap maju, tapi tanpa bintang.
+- Diuji: 33.750 soal, robot menulis 32 level sampai buku 60 dengan goresan sungguhan, layar kecil. Uji: `uji/tulis.py`.
+
 ## Sudah dites di HP anak
 - Balapan Panda, Hitung Ceria, Susun Kata, Tangkap Benda, Kartu Ajaib: dinyatakan aman oleh pemilik (2026-12-16).
 - Gambar Hidup: pemilik sudah mencoba di HP anak (2026-12-17). Zoom dan layar penuh dinilai lebih baik (`-j`).

@@ -213,7 +213,8 @@ PP.pulau = def => {
         } else {
           m.benar++;
           maju(jalur, m);
-          PP.correct({ say: o.say, text: o.text, next: lanjut, stars: m.ulangan ? 0 : 1 });
+          PP.correct({ say: o.say, text: o.text, next: lanjut, stars: m.ulangan || o.bantu ? 0 : 1 });
+          if (o.bantu) m.pernahSalah = true;                       // benar dengan bantuan: maju, tapi tanpa bintang
         }
       },
       salah(btn, say) {

@@ -4,13 +4,8 @@
 //    penilaian dan bayangan bantuan sama di semua HP. Satu huruf bisa punya
 //    beberapa bentuk (misalnya "a" satu lantai dan dua lantai); bentuk pertama
 //    dipakai sebagai bayangan. Garis dipisah tanda |. Perintah: M L H V Q Z.
-// 2) TULIS_LEVEL : isi tiap level.
-//      huruf       : menulis satu huruf   (set = huruf yang boleh muncul)
-//      angka       : menulis satu angka   (maks = angka terbesar)
-//      kata        : menulis kata bergambar (min, maks = panjang kata)
-//      namaKarin   : menulis nama panggilan
-//      namaLengkap : menulis "Khairina" lalu "Mizani", satu kata per layar
-//      kapital     : menulis nama dengan huruf pertama HURUF BESAR
+// 2) TULIS_MATERI : tangga materi. tempat = banyak buku (tanpa tempat = tidak habis), campur(t) = isi soal.
+//      huruf, kapitalHuruf, angka, kata, dikte, namaKarin, namaLengkap, kapital, kalimat, hitung
 //    ref (cara contoh ditampilkan):
 //      tampil  = contoh selalu terlihat
 //      sekilas = contoh terlihat sebentar lalu hilang
@@ -88,18 +83,38 @@ const TULIS_HURUF_MUDAH = "oliuctvx";
 const TULIS_HURUF_SEDANG = "oliuctvxaeshnmrz";
 const TULIS_HURUF_SEMUA = "abcdefghijklmnopqrstuvwxyz";
 
-const TULIS_LEVEL = {
-  1:  { huruf: { set: TULIS_HURUF_MUDAH, ref: "tampil", w: 60 }, angka: { maks: 5, ref: "tampil", w: 40 } },
-  2:  { huruf: { set: TULIS_HURUF_SEDANG, ref: "tampil", w: 45 }, angka: { maks: 9, ref: "tampil", w: 30 }, kata: { min: 3, maks: 3, ref: "tampil", w: 25 } },
-  3:  { huruf: { set: TULIS_HURUF_SEMUA, ref: "tampil", w: 30 }, angka: { maks: 9, ref: "tampil", w: 20 }, kata: { min: 3, maks: 4, ref: "tampil", w: 50 } },
-  4:  { huruf: { set: TULIS_HURUF_SEMUA, ref: "sekilas", w: 25 }, angka: { maks: 9, ref: "sekilas", w: 15 }, kata: { min: 3, maks: 4, ref: "tampil", w: 35 }, namaKarin: { ref: "tampil", w: 25 } },
-  5:  { huruf: { set: TULIS_HURUF_SEMUA, ref: "sekilas", w: 20 }, kata: { min: 3, maks: 5, ref: "sekilas", w: 40 }, namaKarin: { ref: "sekilas", w: 40 } },
-  6:  { huruf: { set: TULIS_HURUF_SEMUA, ref: "sekilas", w: 15 }, kata: { min: 4, maks: 5, ref: "sekilas", w: 40 }, namaKarin: { ref: "sekilas", w: 20 }, namaLengkap: { ref: "tampil", w: 25 } },
-  7:  { huruf: { set: TULIS_HURUF_SEMUA, ref: "ingatan", w: 15 }, kata: { min: 4, maks: 6, ref: "sekilas", w: 35 }, namaLengkap: { ref: "sekilas", w: 50 } },
-  8:  { kata: { min: 4, maks: 6, ref: "ingatan", w: 40 }, namaLengkap: { ref: "ingatan", w: 35 }, huruf: { set: TULIS_HURUF_SEMUA, ref: "ingatan", w: 15 }, namaKarin: { ref: "ingatan", w: 10 } },
-  9:  { kata: { min: 5, maks: 7, ref: "ingatan", w: 35 }, namaLengkap: { ref: "ingatan", w: 30 }, kapital: { ref: "sekilas", w: 35 } },
-  10: { kata: { min: 5, maks: 8, ref: "ingatan", w: 30 }, namaLengkap: { ref: "ingatan", w: 25 }, kapital: { ref: "ingatan", w: 45 } }
-};
+// campur(t): isi soal, t = 0 di awal materi sampai 1 di akhirnya. Contoh hurufnya makin lama makin disembunyikan.
+const _tl = (a, b, t) => Math.round(a + (b - a) * t), _tr = t => (t < 0.4 ? "tampil" : t < 0.75 ? "sekilas" : "ingatan");
+const TULIS_MATERI = [
+  { id: "mudah", nama: "Huruf & Angka Mudah", icon: "✏️", tempat: 1, contoh: ["oil"], kata: "Lihat, begini cara menulisnya. O, i, l. Tulis yang besar di kotak ya!",
+    campur: t => ({ huruf: { set: t < 0.5 ? TULIS_HURUF_MUDAH : TULIS_HURUF_SEDANG, ref: "tampil", w: 60 }, angka: { maks: t < 0.5 ? 5 : 9, ref: "tampil", w: 40 } }) },
+  { id: "kecil", nama: "Semua Huruf Kecil", icon: "🔡", tempat: 2, contoh: ["abg"], kata: "Sekarang semua huruf kecil. A, b, g.",
+    campur: t => ({ huruf: { set: TULIS_HURUF_SEMUA, ref: _tr(t), w: 75 }, angka: { maks: 9, ref: _tr(t), w: 25 } }) },
+  { id: "kata3", nama: "Kata Pendek", icon: "📝", tempat: 2, contoh: ["api"], pesan: "🔥 api", kata: "Sekarang menulis kata, satu huruf demi satu huruf. Api!",
+    campur: t => ({ kata: { min: 3, maks: _tl(3, 4, t), ref: _tr(t), w: 80 }, angka: { maks: 9, ref: "ingatan", w: 20 } }) },
+  { id: "nama", nama: "Menulis Nama", icon: "🙂", tempat: 1, contoh: ["karin"], kata: "Sekarang menulis namamu sendiri. Karin!",
+    campur: t => ({ namaKarin: { ref: _tr(t), w: 20 }, kata: { min: 3, maks: 5, ref: "tampil", w: 60 }, huruf: { set: "khairnmz", ref: "ingatan", w: 20 } }) },
+  { id: "besar", nama: "Huruf Besar", icon: "🔠", tempat: 3, contoh: ["ABG"], kata: "Ini huruf besar. A, b, g besar. Sekarang tulis huruf besarnya ya!",
+    campur: t => ({ kapitalHuruf: { set: TULIS_HURUF_SEMUA, ref: _tr(t), w: 80 }, kata: { min: 4, maks: 5, ref: "sekilas", w: 20 } }) },
+  { id: "puluhan", nama: "Angka Puluhan", icon: "🔢", tempat: 2, contoh: ["10 25"], kata: "Angka puluhan ditulis dengan dua angka. Sepuluh. Dua puluh lima.",
+    campur: t => ({ angka: { min: 10, maks: _tl(20, 99, t), ref: _tr(t), w: 75 }, kata: { min: 4, maks: 5, ref: "sekilas", w: 25 } }) },
+  { id: "kata5", nama: "Kata Bergambar", icon: "🖼️", tempat: 3, contoh: ["kuda"], pesan: "🐴 kuda", kata: "Lihat gambarnya, lalu tulis namanya. Kuda!",
+    campur: t => ({ kata: { min: 4, maks: _tl(4, 6, t), ref: _tr(t), w: 90 }, namaKarin: { ref: "ingatan", w: 10 } }) },
+  { id: "lengkap", nama: "Nama Lengkap", icon: "🏅", tempat: 2, contoh: ["khairina", "mizani"], kata: "Ini nama lengkapmu. Khairina Mizani!",
+    campur: t => ({ namaLengkap: { ref: _tr(t), w: 25 }, kata: { min: 4, maks: 6, ref: "sekilas", w: 50 }, angka: { min: 10, maks: 99, ref: "ingatan", w: 25 } }) },
+  { id: "hitung", nama: "Tulis Jawaban", icon: "➕", tempat: 2, contoh: ["5"], pesan: "2 + 3 = 5", kata: "Sekarang berhitung sambil menulis. Dua ditambah tiga, tulis lima!",
+    campur: t => ({ hitung: { maks: _tl(6, 20, t), w: 80 }, kata: { min: 4, maks: 6, ref: "ingatan", w: 20 } }) },
+  { id: "kapital", nama: "Awal Huruf Besar", icon: "🅰️", tempat: 3, contoh: ["Karin"], kata: "Nama orang, kota, dan hari selalu diawali huruf besar. Karin!",
+    campur: t => ({ kapital: { ref: _tr(t), w: 75 }, namaLengkap: { ref: "sekilas", ketat: true, w: 25 } }) },
+  { id: "dikte", nama: "Dengar & Tulis", icon: "👂", tempat: 3, contoh: ["main"], kata: "Sekarang tidak ada gambarnya. Dengar katanya, lalu tulis. Main!",
+    campur: t => ({ dikte: { min: _tl(3, 4, t), maks: _tl(4, 7, t), w: 85 }, hitung: { maks: 20, w: 15 } }) },
+  { id: "panjang", nama: "Kata Panjang", icon: "🐛", tempat: 3, contoh: ["sepeda"], pesan: "🚲 sepeda", kata: "Kata yang lebih panjang ditulis pelan-pelan. Sepeda!",
+    campur: t => ({ kata: { min: 6, maks: _tl(6, 9, t), ref: _tr(t), w: 65 }, dikte: { min: 5, maks: 7, w: 35 } }) },
+  { id: "kalimat", nama: "Menulis Kalimat", icon: "💬", tempat: 4, contoh: ["Ibu"], pesan: "Ibu makan roti.", kata: "Kalimat diawali huruf besar. Ditulis kata demi kata. Ibu makan roti.",
+    campur: t => ({ kalimat: { maks: _tl(13, 18, t), ref: _tr(t), w: 55 }, dikte: { min: 4, maks: 7, w: 25 }, hitung: { maks: 50, w: 20 } }) },
+  { id: "campur", nama: "Penulis Hebat", icon: "📚", pesan: "✏️ 🔠 🔢 💬", kata: "Kamu sudah jadi penulis hebat! Sekarang semuanya dicampur.",
+    campur: t => ({ kalimat: { maks: _tl(16, 24, t), ref: "ingatan", w: 40 }, dikte: { min: _tl(5, 8, t), maks: _tl(8, 12, t), w: 30 }, hitung: { maks: _tl(50, 100, t), kali: true, w: 20 }, kapital: { ref: "ingatan", w: 10 } }) }
+];
 
-// nama yang dipakai untuk tantangan huruf kapital (huruf pertama harus huruf besar)
-const TULIS_NAMA_KAPITAL = ["karin", "khairina", "mizani", "ayah", "mama"];
+// dipakai untuk tantangan huruf kapital (huruf pertama harus huruf besar)
+const TULIS_NAMA_KAPITAL = "karin khairina mizani ayah mama dina budi siti ali rara doni bogor jakarta bandung bali medan solo aceh papua surabaya senin selasa rabu kamis jumat sabtu minggu januari maret april juni juli agustus indonesia jawa".split(" ");

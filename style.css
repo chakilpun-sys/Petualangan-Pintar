@@ -735,3 +735,11 @@ body[data-dunia="warna"] .hills { background: var(--db); }
 .slots.kalimat, .tray.kalimat { flex-wrap: wrap; max-width: 380px; } .slots.kalimat .slot { width: auto; min-width: 62px; height: 48px; padding: 0 10px; font-size: 19px; border-radius: 14px; } .tray.kalimat .tile { width: auto; min-width: 60px; height: 52px; padding: 0 15px; font-size: 20px; border-radius: 16px; }
 .slots.rapat { flex-wrap: wrap; gap: 5px; } .slots.rapat .slot { width: 40px; min-width: 0; height: 46px; font-size: 22px; padding: 0; } .tray.rapat .tile { min-width: 0; width: 52px; height: 52px; font-size: 24px; padding: 0; }
 @media (max-height: 720px) { .choice-grid.letters.n4 { max-width: 250px; } }
+
+/* ---------- Tulis di dunia buku ---------- */
+.stage-tulis .pl-lintas { height: 62px; flex: none; } .stage-tulis .pl-jln u, .stage-tulis .pl-tuju, .stage-tulis .pl-tawan { font-size: 34px; } .stage-tulis .pl-lintas em i { font-size: 17px; } .stage-tulis .pl-naik { font-size: 22px; }
+.tl-slots.banyak { gap: 3px; } .tl-slots.banyak .tl-slot { border-width: 2px; border-radius: 8px; } .stage-tulis .tl-wrap { gap: 5px; }
+.tl-emoji.rumus { font-size: 32px; font-weight: 900; color: #1f2937; white-space: nowrap; background: #fff; border-radius: 16px; padding: 7px 12px; }
+.tl-contoh { display: flex; justify-content: center; gap: 4px; width: 100%; } .tl-contoh i { width: 14px; } .tl-contoh svg { flex: 0 1 74px; min-width: 0; height: auto; max-height: 116px; }
+.tl-contoh path { fill: none; stroke: #7c3aed; stroke-width: 10; stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: 100; stroke-dashoffset: 100; animation: tlGaris .7s linear forwards; } .tl-contoh path.bawah { stroke: #ede9fe; stroke-dasharray: none; stroke-dashoffset: 0; animation: none; }
+@keyframes tlGaris { to { stroke-dashoffset: 0; } }
