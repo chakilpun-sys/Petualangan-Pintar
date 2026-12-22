@@ -71,6 +71,11 @@ Aplikasi edukasi untuk Karin (4 tahun), dibuat pemilik sendiri. PWA (HTML/CSS/JS
 - Misi dirakit otomatis dari `KATEGORI_CIRI` (sekitar 119 kalimat misi). Benda yang meragukan tidak pernah dimunculkan (dulu apel dianggap salah untuk "makanan", balon merah salah untuk "merah"). Fungsi `pastiCiri` juga dipakai soal kelompok di Susun Kata.
 - Benda bertambah menjadi sekitar 270. Diuji: 27.000 soal tanpa salah, robot memainkan 20 level, layar kecil, ketukan acak. Uji: `uji/tangkap.py`.
 
+### 2026.12.23-g: Kartu Ajaib jadi luar angkasa
+- 5 ronde per level. Baru: apa yang hilang, kartu sahabat, urutan kejadian, pola angka, sikap baik, ikuti urutan, kartu pintar (jumlah, kata, hitungan), kotak logika. Lama: kartu kembar, bayangan, pola, sahabat benda, perasaan (11 perasaan). Akhirnya campuran tanpa habis.
+- Pengecoh "sahabat benda" tidak lagi diambil dari tema yang sama (dulu bisa ada dua jawaban yang masuk akal).
+- Diuji: 25.000 soal tanpa salah, robot memainkan 32 level, layar kecil. Uji: `uji/kartu.py`.
+
 ## Sudah dites di HP anak
 - Balapan Panda, Hitung Ceria, Susun Kata, Tangkap Benda, Kartu Ajaib: dinyatakan aman oleh pemilik (2026-12-16).
 - Gambar Hidup: pemilik sudah mencoba di HP anak (2026-12-17). Zoom dan layar penuh dinilai lebih baik (`-j`).
