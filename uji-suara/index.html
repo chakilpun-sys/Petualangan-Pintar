@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>Uji Suara Narator</title>
+<style>
+*{box-sizing:border-box}body{margin:0;font-family:-apple-system,system-ui,sans-serif;background:#eef2ff;color:#1e2a44;padding:16px 14px 60px;max-width:560px;margin:auto}
+h1{font-size:23px;margin:6px 0}h2{font-size:18px;margin:24px 0 6px}p{margin:6px 0;line-height:1.4;font-size:15px}
+button{display:block;width:100%;border:0;border-radius:16px;background:#fff;padding:13px 15px;margin:8px 0;font:inherit;font-size:17px;font-weight:800;text-align:left;color:inherit;box-shadow:0 3px 0 #c7d2fe}button small{display:block;font-weight:500;font-size:12.5px;color:#64748b;word-break:break-all;margin-top:2px}
+button.main{background:#bbf7d0;box-shadow:0 3px 0 #4ade80}button.utama{background:#4f46e5;color:#fff}button.utama small{color:#e0e7ff}button:disabled{opacity:.6}
+#log{background:#fff;border-radius:14px;padding:10px 13px;font-size:14px;white-space:pre-line;min-height:20px}
+</style></head><body>
+<h1>🎙️ Uji Suara Narator</h1>
+<p>Semua tombol membaca kalimat yang sama. Ketuk, dengarkan, lalu catat nama yang paling enak. Pastikan HP tidak mode senyap.</p>
+<h2>1. Suara dari iPhone</h2><div id="hp"></div>
+<h2>2. Contoh suara baru</h2><p>Ini rekaman contoh, jadi pasti lancar. Yang dinilai hanya enak atau tidaknya.</p><div id="contoh"></div>
+<h2>3. Kelancaran Piper di HP ini</h2><p>Suaranya dibuat langsung oleh HP. Unduhan sekitar 63 MB dan ditambah file mesinnya, jadi lebih baik pakai WiFi.</p>
+<button class="utama" id="unduh">⬇️ Unduh Piper<small>Sekali saja</small></button><button id="coba" disabled>▶ Buat suara di HP ini<small>Setelah selesai diunduh</small></button><div id="log"></div>
+<script>
+try { if (navigator.audioSession) navigator.audioSession.type = "playback"; } catch (e) {}
+const KALIMAT = ["Halo Karin! Mau main apa hari ini?", "Tulis huruf e.", "Tiga ditambah empat, berapa?", "Kumpulkan hewan yang bisa terbang!", "Hore! Kamu hebat sekali."];
+const el = id => document.getElementById(id), simpan = [];
+let nyala = null, audio = null, sesi = 0;
+function berhenti() { sesi++; if ("speechSynthesis" in window) speechSynthesis.cancel(); if (audio) { audio.pause(); audio = null; } if (nyala) nyala.classList.remove("main"); nyala = null; }
+function tombol(tempat, nama, ket, fn) {
+  const b = document.createElement("button"), s = document.createElement("small"); b.textContent = "▶ " + nama; s.textContent = ket; b.append(s);
+  b.onclick = () => { const sama = nyala === b; berhenti(); if (sama) return; nyala = b; b.classList.add("main"); fn(() => { if (nyala === b) berhenti(); }); };
+  tempat.append(b);
+}
+// ---------- 1. suara iPhone ----------
+function ucap(suara, selesai) {
+  const my = sesi;
+  setTimeout(() => {
+    if (my !== sesi) return;
+    KALIMAT.forEach((k, i) => { const u = new SpeechSynthesisUtterance(k.toLowerCase()); u.lang = "id-ID"; if (suara) u.voice = suara; if (i === KALIMAT.length - 1) u.onend = selesai; simpan.push(u); speechSynthesis.speak(u); });
+  }, 120);
+}
+function nilai(v) { const n = (v.name || "").toLowerCase(), u = (v.voiceURI || "").toLowerCase(); let s = 0; if (/enhanced|ditingkatkan|premium|lanjutan|neural|natural/.test(n) || /enhanced|premium/.test(u)) s += 10; if (/damayanti/.test(n)) s += 5; if (/google/.test(n)) s += 3; if (v.localService) s += 1; return s; }
+function daftar() {
+  const t = el("hp"); if (nyala && t.contains(nyala)) return;
+  t.innerHTML = "";
+  if (!("speechSynthesis" in window)) { t.textContent = "Browser ini tidak punya suara."; return; }
+  const id = speechSynthesis.getVoices().filter(v => /^id([-_]|$)/i.test(v.lang || "")), pakai = id.slice().sort((a, b) => nilai(b) - nilai(a))[0];
+  tombol(t, "A. Yang dipakai game sekarang", pakai ? pakai.name + " | " + pakai.voiceURI : "tidak ada suara Indonesia di daftar", f => ucap(pakai, f));
+  tombol(t, "B. Pilihan iPhone sendiri", "Tidak menunjuk suara, hanya minta bahasa Indonesia", f => ucap(null, f));
+  id.forEach((v, i) => tombol(t, "C" + (i + 1) + ". " + v.name, v.voiceURI + (v.default ? " | utama" : ""), f => ucap(v, f)));
+}
+daftar(); if ("speechSynthesis" in window) speechSynthesis.onvoiceschanged = daftar;
+// ---------- 2. contoh rekaman ----------
+[["Piper", "piper", "Perempuan"], ["Super 1", "super0", "Perempuan"], ["Super 2", "super1", "Perempuan"], ["Super 3", "super2", "Perempuan"], ["Super 4", "super3", "Perempuan"], ["Super 5", "super4", "Perempuan, lebih rendah"], ["Super 6", "super5", "Laki-laki"], ["Super 7", "super6", "Laki-laki, rendah"], ["Super 8", "super7", "Laki-laki"], ["Super 9", "super8", "Laki-laki"], ["Super 10", "super9", "Laki-laki, rendah"]]
+  .forEach(([n, f, k]) => tombol(el("contoh"), n, k, s => { audio = new Audio(f + ".mp3"); audio.onended = s; audio.play().catch(e => { el("log").textContent = "Gagal memutar: " + e.message; s(); }); }));
+// ---------- 3. Piper langsung di HP ----------
+const HF = "https://huggingface.co/rhasspy/piper-voices/resolve/main/id/id_ID/news_tts/medium/id_ID-news_tts-medium.onnx", ORT = "https://cdn.jsdelivr.net/npm/onnxruntime-web@1.20.1/dist/", PH = "https://cdn.jsdelivr.net/npm/@diffusionstudio/piper-wasm@1.0.0/build/piper_phonemize", VITS = "https://cdn.jsdelivr.net/npm/@diffusionstudio/vits-web@1.0.3/dist/piper-DeOu3H9E.js";
+let cfg, mesin, fon, ac;
+const log = t => { el("log").textContent += t + "\n"; };
+async function ambil(url, lapor) {
+  const r = await fetch(url); if (!r.ok) throw new Error("unduhan gagal (" + r.status + ")");
+  const tot = +r.headers.get("content-length") || 63e6, rd = r.body.getReader(), a = []; let n = 0;
+  for (;;) { const { done, value } = await rd.read(); if (done) break; a.push(value); n += value.length; lapor(Math.min(99, Math.round(n / tot * 100))); }
+  const o = new Uint8Array(n); let p = 0; a.forEach(x => { o.set(x, p); p += x.length; }); return o.buffer;
+}
+const skrip = u => new Promise((y, n) => { const s = document.createElement("script"); s.src = u; s.onload = y; s.onerror = () => n(new Error("mesin gagal dimuat")); document.head.append(s); });
+el("unduh").onclick = async () => {
+  const b = el("unduh"); b.disabled = true; el("log").textContent = "";
+  try {
+    const t = Date.now(); await skrip(ORT + "ort.wasm.min.js"); ort.env.wasm.wasmPaths = ORT; ort.env.wasm.numThreads = 1;
+    fon = await import(VITS); cfg = await (await fetch(HF + ".json")).json();
+    const m = await ambil(HF, p => { b.firstChild.textContent = "⬇️ Mengunduh " + p + "%"; });
+    b.firstChild.textContent = "Menyiapkan mesin…"; mesin = await ort.InferenceSession.create(m);
+    b.firstChild.textContent = "✅ Piper siap"; el("coba").disabled = false; log("Siap dalam " + Math.round((Date.now() - t) / 1000) + " detik.");
+  } catch (e) { b.disabled = false; b.firstChild.textContent = "⬇️ Coba unduh lagi"; log("Gagal: " + e.message); }
+};
+function fonem(teks) {
+  return new Promise(async (y, n) => {
+    try {
+      const m = await fon.createPiperPhonemize({ print: l => y(JSON.parse(l).phoneme_ids), printErr: l => n(new Error(l)), locateFile: f => f.endsWith(".wasm") ? PH + ".wasm" : f.endsWith(".data") ? PH + ".data" : f });
+      m.callMain(["-l", cfg.espeak.voice, "--input", JSON.stringify([{ text: teks }]), "--espeak_data", "/espeak-ng-data"]);
+    } catch (e) { n(e); }
+  });
+}
+el("coba").onclick = async () => {
+  const b = el("coba"); berhenti(); b.disabled = true; el("log").textContent = "";
+  try {
+    ac = ac || new (window.AudioContext || window.webkitAudioContext)(); ac.resume();
+    let kapan = 0, i = cfg.inference;
+    for (const k of KALIMAT) {
+      const t = performance.now(), id = await fonem(k), hasil = await mesin.run({ input: new ort.Tensor("int64", BigInt64Array.from(id.map(BigInt)), [1, id.length]), input_lengths: new ort.Tensor("int64", BigInt64Array.from([BigInt(id.length)]), [1]), scales: new ort.Tensor("float32", Float32Array.from([i.noise_scale, i.length_scale, i.noise_w]), [3]) });
+      const d = Float32Array.from(hasil.output.data), buf = ac.createBuffer(1, d.length, cfg.audio.sample_rate), s = ac.createBufferSource(); buf.copyToChannel(d, 0); s.buffer = buf; s.connect(ac.destination);
+      kapan = Math.max(ac.currentTime + 0.05, kapan); s.start(kapan); kapan += buf.duration + 0.5;
+      log("“" + k + "” dibuat " + ((performance.now() - t) / 1000).toFixed(1).replace(".", ",") + " detik");
+    }
+    log("Selesai. Kirim angka-angka ini ke Claude.");
+  } catch (e) { log("Gagal: " + e.message); }
+  b.disabled = false;
+};
+</script></body></html>

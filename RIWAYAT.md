@@ -88,6 +88,12 @@ Aplikasi edukasi untuk Karin (4 tahun), dibuat pemilik sendiri. PWA (HTML/CSS/JS
 - Stiker emas 45 -> 120, karena sekarang 6 game memberi stiker emas tiap satu tempat tamat. Urutan stiker lama tidak diubah.
 - Diuji: pembaruan dari 23-c (bintang, stiker, dan Pulau 5 tetap ada), alur lengkap, galeri, toko, klakson, ketukan acak, simpanan rusak, layar kecil.
 
+### 2026-12-22: halaman uji suara (`uji-suara/`, terpisah dari game, versi game tidak berubah)
+- Temuan pemilik di iPhone: Damayanti biasa bergelombang, Damayanti (Ditingkatkan) bagus. Game terdengar sama dengan yang biasa, jadi kemungkinan Safari hanya memberi versi biasa (Apple: Web Speech hanya memberi suara bawaan).
+- Halaman uji: A suara yang dipakai game, B tanpa menunjuk suara, C tiap suara Indonesia yang terlihat Safari beserta ID-nya, contoh Piper (`id_ID-news_tts-medium`, 63 MB) dan 10 suara Supertonic 3 (int8 sekitar 145 MB), dan uji kelancaran Piper langsung di HP.
+- Cek pengenal suara: Piper menyebut huruf "e" dengan benar tapi "Hore" terdengar "Hari"; Supertonic bagus untuk kalimat, tapi huruf tunggal "e" sering tidak jelas.
+- Menunggu pilihan pemilik. Folder ini sementara; minta izin pemilik sebelum menghapusnya.
+
 ## Sudah dites di HP anak
 - Balapan Panda, Hitung Ceria, Susun Kata, Tangkap Benda, Kartu Ajaib: dinyatakan aman oleh pemilik (2026-12-16).
 - Gambar Hidup: pemilik sudah mencoba di HP anak (2026-12-17). Zoom dan layar penuh dinilai lebih baik (`-j`).
