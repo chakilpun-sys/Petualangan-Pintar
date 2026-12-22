@@ -8,6 +8,8 @@ button.main{background:#bbf7d0;box-shadow:0 3px 0 #4ade80}button.utama{backgroun
 #log,#s-log{background:#fff;border-radius:14px;padding:10px 13px;font-size:14px;white-space:pre-line;min-height:20px}
 </style></head><body>
 <h1>🎙️ Uji Suara Narator</h1>
+<h2>🌟 Pilih narator baru</h2><p>Rekaman suara Gemini. Bunyinya sama di semua HP. Pilih satu yang paling enak untuk Karin.</p><div id="gem"></div>
+<h2>Uji yang lama</h2>
 <p>Semua tombol membaca kalimat yang sama. Ketuk, dengarkan, lalu catat nama yang paling enak. Pastikan HP tidak mode senyap.</p>
 <h2>1. Suara dari iPhone</h2><div id="hp"></div>
 <h2>🏁 Kelancaran Super 1 di HP ini</h2><p>Suaranya dibuat langsung oleh HP. Unduhan sekitar 145 MB ditambah file mesinnya, jadi pakai WiFi. Jangan tutup halaman sampai selesai.</p>
@@ -83,6 +85,7 @@ async function ujiSuper(nama, langkah) {
 el("s-cepat").onclick = () => ujiSuper("Mode cepat", 4); el("s-halus").onclick = () => ujiSuper("Mode halus", 8);
 // ---------- Super versi 2 ----------
 const putar = f => s => { audio = new Audio(f); audio.onended = s; audio.play().catch(e => { el("log").textContent = "Gagal memutar: " + e.message; s(); }); };
+[["Sulafat", "hangat"], ["Leda", "muda"], ["Aoede", "ringan"], ["Vindemiatrix", "lembut"], ["Laomedeia", "ceria"]].forEach(([n, k]) => tombol(el("gem"), n, k, putar("gemini-" + n.toLowerCase() + ".mp3")));
 for (let i = 1; i <= 5; i++) { tombol(el("v2"), "Super " + i + ": kalimat", "Kalimat yang sama seperti tadi", putar("super" + (i - 1) + "-k.mp3")); tombol(el("v2"), "Super " + i + ": huruf", "Huruf a, b, k, m, r, t", putar("super" + (i - 1) + "-h.mp3")); }
 // ---------- 3. Piper langsung di HP ----------
 const HF = "https://huggingface.co/rhasspy/piper-voices/resolve/main/id/id_ID/news_tts/medium/id_ID-news_tts-medium.onnx", ORT = "https://cdn.jsdelivr.net/npm/onnxruntime-web@1.20.1/dist/", PH = "https://cdn.jsdelivr.net/npm/@diffusionstudio/piper-wasm@1.0.0/build/piper_phonemize", VITS = "https://cdn.jsdelivr.net/npm/@diffusionstudio/vits-web@1.0.3/dist/piper-DeOu3H9E.js";

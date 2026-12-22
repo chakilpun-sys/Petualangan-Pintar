@@ -96,6 +96,9 @@ Aplikasi edukasi untuk Karin (4 tahun), dibuat pemilik sendiri. PWA (HTML/CSS/JS
 - Terbukti di iPhone pemilik: Safari hanya memberi `com.apple.voice.compact.id-ID.Damayanti`. Tanpa menunjuk suara (B) malah hancur. Gelombang tidak bisa diperbaiki selama memakai suara iPhone.
 - Pemilik: sebagian suara baru enak, tapi huruf "e" tidak disebut dan "hebat" dibaca seperti "e" di "selalu". Supertonic membaca benar kalau ditulis dengan tanda kamus (é, bé, èm, hébat, horé). Versi 2 lima suara perempuan dipasang di halaman uji. Kalau dipakai, game butuh daftar kata ber-é dan nama huruf.
 - 2026-12-23: pemilik memilih Super 1 ("paling oke walau tidak presisi banget"). Ditambah uji kelancaran Super 1 langsung di HP (`uji-suara/super.js`, Web Worker, 145 MB dari Hugging Face). Di server uji: mode cepat (4 langkah) 2,1-3,4 detik per kalimat, mode halus (8 langkah) 2,7-7,2 detik. Kalau di iPhone juga lambat, jalan lain: ucapan direkam lebih dulu jadi file suara.
+- 2026-12-23: Super 1 di iPhone 1,7-3,4 detik (cepat) dan 3-5,9 detik (halus) per kalimat: terlalu lambat. Pintasan "Buat Audio Lisan dari Teks" dengan Damayanti (Ditingkatkan) hasilnya tetap versi biasa. Apple memang membatasi suara untuk web (WebKit 203689).
+- Disepakati: rekam dulu dengan Gemini TTS (gratis, `gemini-3.8-flash-tts`, proyek Google terpisah dari studio, secret `GEMINI_API_KEY`). Alur `rekam-suara.yml` + `rekam/rekam.js`, dijalankan manual, hasil berupa artifact. Contoh 5 suara perempuan dipasang di halaman uji.
+- Simulasi: lima tempat pertama di lima game memakai sedikitnya 2.000 kalimat berbeda (belum termasuk Balapan dan sebagian ucapan benar/salah).
 - Menunggu pilihan pemilik. Folder ini sementara; minta izin pemilik sebelum menghapusnya.
 
 ## Sudah dites di HP anak
