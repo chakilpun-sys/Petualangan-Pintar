@@ -4,7 +4,7 @@
 // bintang/telur/stiker, naik-turun level, menu, pengaturan.
 // Setiap game mendaftar lewat PP.daftar({...}) di file game-*.js.
 // =====================================================================
-const APP_VERSION = "2026.12.22-d";
+const APP_VERSION = "2026.12.23-a";
 const MAX_LEVEL = 10;
 const BENAR_NAIK = 5;   // jawaban benar berturut-turut untuk naik level
 const SALAH_TURUN = 3;  // salah berturut-turut untuk turun level
@@ -574,7 +574,7 @@ PP.tap(guidePanda, () => PP.repeatPrompt());
 
 function renderTop() {
   if (!active) return;
-  $("btn-home").textContent = active.pulau && active.pulau.bisaMundur() ? "⬅️" : "🏠";
+  $("btn-home").textContent = (active.pulau || active.layar) && (active.pulau || active.layar).bisaMundur() ? "⬅️" : "🏠";
   if (active.pulau) return renderTopPulau(active);
   $("g-level").textContent = "Level " + PP.level();
   $("g-level").classList.toggle("hidden", !!active.noLevel);
@@ -621,7 +621,7 @@ PP.correct = (opts = {}) => {
   const t = token;
   PP.sfx.win();
   PP.confetti(opts.big ? 110 : 60);
-  addStar(opts.stars || 1);
+  addStar(opts.stars === undefined ? 1 : opts.stars);
   S.fails[g.id] = 0;
   if (!g.pulau) S.streaks[g.id]++;
   S.played[g.id] = (S.played[g.id] || 0) + 1;
@@ -772,7 +772,8 @@ PP.home = () => {
 };
 PP.tap($("btn-home"), () => {
   PP.sfx.tap();
-  if (active && active.pulau && active.pulau.mundur()) return;
+  const nav = active && (active.pulau || active.layar);
+  if (nav && nav.mundur()) return;
   PP.home();
 });
 

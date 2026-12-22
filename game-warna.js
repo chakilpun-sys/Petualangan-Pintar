@@ -1,178 +1,25 @@
 // =====================================================================
-// GAME 6: GAMBAR JADI HIDUP (mewarnai)
-// Pilih gambar, warnai (coret bebas / isi cepat / hapus), lalu gambar
-// berenang, terbang, atau berjalan dengan warna buatan sendiri.
-// Hasil karya tersimpan di "Koleksiku" (localStorage).
+// GAME 6: GAMBAR HIDUP (mewarnai)
+// Galeri (6 dunia) -> dunia (5 gambar, makin rumit) -> mewarnai -> dunia hidup.
+// Satu dunia diisi semua koleksi dari dunia itu, tiap gambar bergerak dengan caranya sendiri.
+// Data gambar, dunia, kunci, dan cara gerak ada di data-gambar.js.
+// Simpanan: pp_gambar_v1 (gambar), pp_gambar_hitung_v1 (hitungan untuk kunci).
 // =====================================================================
 (function () {
   "use strict";
-  const SZ = 512, U = SZ / 100, KEY = "pp_gambar_v1", MAXSAVE = 12, BRUSH = 9;
+  const SZ = 512, U = SZ / 100, KEY = "pp_gambar_v1", PER_DUNIA = 8, MAKS_HURUF = 1200000, BRUSH = 9;
   const COLORS = [
     ["merah", "#ef4444"], ["jingga", "#f97316"], ["kuning", "#facc15"], ["hijau", "#22c55e"], ["biru", "#3b82f6"],
-    ["ungu", "#a855f7"], ["merah muda", "#f472b6"], ["cokelat", "#92400e"], ["hitam", "#1f2937"], ["biru muda", "#38bdf8"]
+    ["ungu", "#a855f7"], ["merah muda", "#f472b6"], ["cokelat", "#92400e"], ["hitam", "#1f2937"], ["biru muda", "#38bdf8"],
+    ["abu-abu", "#9ca3af"], ["hijau muda", "#a3e635"]
   ];
   const NUM = ["nol", "satu", "dua", "tiga", "empat", "lima", "enam", "tujuh", "delapan", "sembilan", "sepuluh", "sebelas", "dua belas"];
-  const circ = (cx, cy, r) => `M${cx - r} ${cy} a${r} ${r} 0 1 0 ${2 * r} 0 a${r} ${r} 0 1 0 ${-2 * r} 0Z`;
-
-  // ---------------- DATA GAMBAR (kotak 100 x 100) ----------------
-  // parts: urutan gambar dari bawah ke atas. box: bagian yang dipakai saat gambar hidup.
-  const ARTS = {
-    ikan: {
-      nama: "Ikan", icon: "🐟", noun: "ikan", box: [2, 8, 90, 84],
-      parts: [
-        { n: "ekor", d: "M30 50 L5 28 Q11 50 5 72Z" },
-        { n: "sirip atas", d: "M42 33 Q52 10 70 34Z" },
-        { n: "sirip bawah", d: "M45 68 Q54 88 68 67Z" },
-        { n: "badan", d: "M22 50 C22 30 45 24 60 28 C75 32 88 44 88 50 C88 56 75 68 60 72 C45 76 22 70 22 50Z" }
-      ],
-      decor(g) {
-        g.fillStyle = "#fff"; g.beginPath(); g.arc(74, 45, 5, 0, 7); g.fill(); g.stroke();
-        g.fillStyle = "#1f2937"; g.beginPath(); g.arc(75.5, 45, 2.4, 0, 7); g.fill();
-        g.beginPath(); g.moveTo(62, 38); g.quadraticCurveTo(56, 50, 62, 62); g.stroke();
-      }
-    },
-    kupu: {
-      nama: "Kupu-kupu", icon: "🦋", noun: "kupu-kupu", box: [4, 2, 92, 90],
-      parts: [
-        { n: "sayap kiri bawah", d: "M48 52 C30 55 12 60 18 80 C24 94 42 80 48 58Z" },
-        { n: "sayap kanan bawah", d: "M52 52 C70 55 88 60 82 80 C76 94 58 80 52 58Z" },
-        { n: "sayap kiri atas", d: "M48 45 C40 10 5 8 8 35 C10 52 30 55 48 48Z" },
-        { n: "sayap kanan atas", d: "M52 45 C60 10 95 8 92 35 C90 52 70 55 52 48Z" },
-        { n: "badan", d: "M50 36 C56 36 57 52 57 66 C57 80 54 86 50 86 C46 86 43 80 43 66 C43 52 44 36 50 36Z" },
-        { n: "kepala", d: circ(50, 27, 8) }
-      ],
-      decor(g) {
-        g.beginPath(); g.moveTo(46, 20); g.quadraticCurveTo(40, 8, 33, 9); g.stroke();
-        g.beginPath(); g.moveTo(54, 20); g.quadraticCurveTo(60, 8, 67, 9); g.stroke();
-        [[76, 28, 5], [24, 28, 5], [74, 72, 4], [26, 72, 4]].forEach(([x, y, r]) => { g.beginPath(); g.arc(x, y, r, 0, 7); g.stroke(); });
-        g.fillStyle = "#1f2937";
-        [47, 53].forEach(x => { g.beginPath(); g.arc(x, 26, 1.5, 0, 7); g.fill(); });
-      }
-    },
-    mobil: {
-      nama: "Mobil", icon: "🚗", noun: "mobil", box: [3, 20, 95, 62],
-      parts: [
-        { n: "badan", d: "M6 66 L6 53 Q6 47 14 46 L28 44 L38 27 Q40 25 44 25 L66 25 Q70 25 72 28 L81 44 L91 47 Q96 49 96 55 L96 66Z" },
-        { n: "jendela belakang", d: "M33 44 L41 30 L52 30 L52 44Z" },
-        { n: "jendela depan", d: "M57 44 L57 30 L67 30 L75 44Z" },
-        { n: "roda belakang", d: circ(26, 68, 11) },
-        { n: "roda depan", d: circ(76, 68, 11) }
-      ],
-      decor(g) {
-        g.fillStyle = "#e5e7eb";
-        [[26, 68], [76, 68]].forEach(([x, y]) => { g.beginPath(); g.arc(x, y, 4.2, 0, 7); g.fill(); g.stroke(); });
-        g.fillStyle = "#fde047"; g.beginPath(); g.arc(93, 54, 3, 0, 7); g.fill(); g.stroke();
-        g.beginPath(); g.moveTo(54, 46); g.lineTo(54, 62); g.stroke();
-      }
-    }
-  };
-  // ---- gambar tambahan (terkunci: harus mewarnai gambar sebelumnya dulu) ----
-  // scene: pakai gaya dunia yang sama (ikan = berenang, kupu = terbang, mobil = berjalan di jalan)
-  ARTS.kurakura = {
-    nama: "Kura-kura", icon: "🐢", noun: "kura-kura", scene: "ikan", box: [2, 20, 96, 64], syarat: { ikan: 2 },
-    parts: [
-      { n: "ekor", d: "M14 56 L2 60 L14 64Z" },
-      { n: "kaki belakang", d: "M22 62 Q12 76 24 82 Q36 82 40 66Z" },
-      { n: "kaki depan", d: "M58 62 Q66 80 80 78 Q84 66 74 58Z" },
-      { n: "kepala", d: "M74 46 Q78 34 90 36 Q99 42 96 53 Q90 61 78 58Z" },
-      { n: "cangkang", d: "M12 64 Q12 24 48 24 Q82 24 84 64Z" },
-      { n: "corak cangkang", d: "M32 58 L37 42 Q48 36 59 42 L64 58Z" }
-    ],
-    decor(g) {
-      g.fillStyle = "#1f2937"; g.beginPath(); g.arc(88, 45, 2.2, 0, 7); g.fill();
-      g.beginPath(); g.moveTo(88, 53); g.quadraticCurveTo(92, 55, 95, 52); g.stroke();
-      g.beginPath(); g.moveTo(22, 52); g.lineTo(32, 56); g.moveTo(74, 52); g.lineTo(64, 56); g.moveTo(48, 24); g.lineTo(48, 37); g.stroke();
-    }
-  };
-  ARTS.burung = {
-    nama: "Burung", icon: "🐦", noun: "burung", scene: "kupu", box: [2, 12, 96, 80], syarat: { kupu: 2 },
-    parts: [
-      { n: "ekor", d: "M22 52 L2 42 Q6 56 2 70 L26 64Z" },
-      { n: "badan", d: "M18 56 Q20 34 46 32 Q72 32 78 52 Q74 76 46 78 Q22 76 18 56Z" },
-      { n: "kepala", d: circ(72, 32, 13) },
-      { n: "paruh", d: "M83 28 L98 34 L84 40Z" },
-      { n: "sayap", d: "M30 48 Q44 22 66 34 Q62 58 38 62 Q30 58 30 48Z" }
-    ],
-    decor(g) {
-      g.fillStyle = "#1f2937"; g.beginPath(); g.arc(76, 29, 2.2, 0, 7); g.fill();
-      g.beginPath(); g.moveTo(42, 78); g.lineTo(42, 90); g.moveTo(34, 91); g.lineTo(50, 91);
-      g.moveTo(56, 76); g.lineTo(56, 88); g.moveTo(48, 89); g.lineTo(64, 89); g.stroke();
-    }
-  };
-  ARTS.bus = {
-    nama: "Bus", icon: "🚌", noun: "bus", scene: "mobil", box: [3, 16, 95, 68], syarat: { mobil: 2 },
-    parts: [
-      { n: "badan", d: "M5 70 L5 26 Q5 20 11 20 L88 20 Q95 20 95 26 L95 70Z" },
-      { n: "jendela satu", d: "M11 28 H28 V46 H11Z" },
-      { n: "jendela dua", d: "M32 28 H49 V46 H32Z" },
-      { n: "jendela tiga", d: "M53 28 H70 V46 H53Z" },
-      { n: "jendela empat", d: "M74 28 H90 V46 H74Z" },
-      { n: "pintu", d: "M40 50 H58 V70 H40Z" },
-      { n: "roda belakang", d: circ(24, 72, 10) },
-      { n: "roda depan", d: circ(76, 72, 10) }
-    ],
-    decor(g) {
-      g.fillStyle = "#e5e7eb";
-      [[24, 72], [76, 72]].forEach(([x, y]) => { g.beginPath(); g.arc(x, y, 4, 0, 7); g.fill(); g.stroke(); });
-      g.fillStyle = "#fde047"; g.beginPath(); g.arc(92, 60, 2.8, 0, 7); g.fill(); g.stroke();
-      g.beginPath(); g.moveTo(49, 50); g.lineTo(49, 70); g.stroke();
-    }
-  };
-  ARTS.ikan2 = {
-    nama: "Ikan Hias", icon: "🐠", noun: "ikan hias", scene: "ikan", box: [2, 6, 90, 88], syarat: { ikan: 3, kurakura: 1 },
-    parts: [
-      { n: "ekor", d: "M28 50 Q10 34 4 16 Q14 50 4 84 Q10 66 28 50Z" },
-      { n: "sirip atas", d: "M34 34 Q40 10 58 8 Q72 8 74 36Z" },
-      { n: "sirip bawah", d: "M40 68 Q48 92 66 90 Q72 80 66 68Z" },
-      { n: "badan", d: "M20 50 C20 28 44 20 62 24 C78 28 90 42 90 50 C90 58 78 72 62 76 C44 80 20 72 20 50Z" },
-      { n: "garis tengah", d: "M46 26 Q58 50 46 74 L58 74 Q70 50 58 26Z" }
-    ],
-    decor(g) {
-      g.fillStyle = "#fff"; g.beginPath(); g.arc(77, 42, 5, 0, 7); g.fill(); g.stroke();
-      g.fillStyle = "#1f2937"; g.beginPath(); g.arc(78.4, 42, 2.4, 0, 7); g.fill();
-      g.beginPath(); g.moveTo(86, 54); g.quadraticCurveTo(82, 57, 79, 55); g.stroke();
-      [40, 48, 56].forEach(y => { g.beginPath(); g.arc(34, y, 3, 0, 7); g.stroke(); });
-    }
-  };
-  ARTS.kupu2 = {
-    nama: "Kupu-kupu Cantik", icon: "🦋", noun: "kupu-kupu cantik", scene: "kupu", box: [4, 2, 92, 90], syarat: { kupu: 3, burung: 2 },
-    parts: ARTS.kupu.parts.map(p => ({ n: p.n, d: p.d })).concat([
-      { n: "bercak sayap kiri atas", d: circ(24, 28, 7) },
-      { n: "bercak sayap kanan atas", d: circ(76, 28, 7) },
-      { n: "bercak sayap kiri bawah", d: circ(28, 72, 6) },
-      { n: "bercak sayap kanan bawah", d: circ(72, 72, 6) },
-      { n: "bintik kiri", d: circ(37, 41, 3.5) },
-      { n: "bintik kanan", d: circ(63, 41, 3.5) }
-    ]),
-    decor(g) {
-      g.beginPath(); g.moveTo(46, 20); g.quadraticCurveTo(40, 8, 33, 9); g.stroke();
-      g.beginPath(); g.moveTo(54, 20); g.quadraticCurveTo(60, 8, 67, 9); g.stroke();
-      g.fillStyle = "#1f2937";
-      [[33, 9], [67, 9], [47, 26], [53, 26]].forEach(([x, y]) => { g.beginPath(); g.arc(x, y, 1.8, 0, 7); g.fill(); });
-    }
-  };
-  ARTS.mobil2 = {
-    nama: "Mobil Balap", icon: "🏎️", noun: "mobil balap", scene: "mobil", box: [2, 30, 96, 52], syarat: { mobil: 3, bus: 2 },
-    parts: [
-      { n: "sayap belakang", d: "M2 34 H24 V40 H15 V54 H9 V40 H2Z" },
-      { n: "badan", d: "M4 70 L4 57 Q4 51 12 50 L34 47 L48 35 Q50 33 54 33 L70 33 Q74 33 76 36 L86 49 L94 53 Q98 55 98 61 L98 70Z" },
-      { n: "garis balap", d: "M6 59 H96 V64 H6Z" },
-      { n: "kaca", d: "M43 47 L52 37 L68 37 L78 47Z" },
-      { n: "nomor", d: circ(36, 61, 6) },
-      { n: "lampu", d: circ(93, 58, 3.5) },
-      { n: "roda belakang", d: circ(22, 71, 11) },
-      { n: "roda depan", d: circ(78, 71, 11) }
-    ],
-    decor(g) {
-      g.fillStyle = "#e5e7eb";
-      [[22, 71], [78, 71]].forEach(([x, y]) => { g.beginPath(); g.arc(x, y, 4.2, 0, 7); g.fill(); g.stroke(); });
-    }
-  };
-  const TYPES = ["ikan", "kupu", "mobil", "kurakura", "burung", "bus", "ikan2", "kupu2", "mobil2"];
+  const ARTS = GAMBAR_ARTS, DUNIA = GAMBAR_DUNIA, TYPES = Object.keys(ARTS);
+  const duniaDari = t => DUNIA.find(d => d.id === ARTS[t].dunia);
 
   // ---------------- KUNCI GAMBAR ----------------
   // Gambar baru terbuka setelah gambar tertentu selesai diwarnai sekian kali.
-  // Hitungan disimpan terpisah dari Koleksiku (Koleksiku hanya memuat 12 terakhir).
+  // Hitungan disimpan terpisah dari Koleksiku (Koleksiku hanya memuat yang terbaru di tiap dunia).
   const HKEY = "pp_gambar_hitung_v1";
   function loadHitung() {
     try {
@@ -188,7 +35,10 @@
     const h = loadHitung(); h[t] = (h[t] || 0) + 1;
     try { localStorage.setItem(HKEY, JSON.stringify(h)); } catch (e) {}
   }
-  const isOpen = (t, h = loadHitung()) => Object.entries(ARTS[t].syarat || {}).every(([k, n]) => (h[k] || 0) >= n);
+  const jenisSelesai = (h = loadHitung()) => TYPES.filter(t => h[t] > 0).length;
+  const duniaBuka = (d, h = loadHitung()) => jenisSelesai(h) >= (d.butuh || 0) || d.isi.some(([t]) => h[t] > 0);
+  // yang pernah diwarnai tidak pernah terkunci lagi, walau aturan kunci berubah
+  const isOpen = (t, h = loadHitung()) => h[t] > 0 || (duniaBuka(duniaDari(t), h) && Object.entries(ARTS[t].syarat || {}).every(([k, n]) => (h[k] || 0) >= n));
 
   // ---------------- PERSIAPAN GAMBAR ----------------
   const scratch = document.createElement("canvas").getContext("2d");
@@ -197,8 +47,11 @@
     if (a.ready) return;
     a.ready = true;
     a.parts.forEach(p => { p.path = new Path2D(p.d); p.hole = new Path2D(RECT); p.hole.addPath(p.path); });
-    a.union = new Path2D();
-    a.parts.forEach(p => a.union.addPath(p.path));
+    // siluet seluruh gambar. Tiap bagian diisi sendiri: kalau digabung jadi satu path,
+    // tumpang tindih yang berlawanan arah putar menjadi bolong.
+    a.siluet = document.createElement("canvas"); a.siluet.width = a.siluet.height = SZ;
+    const sg = a.siluet.getContext("2d"); sg.scale(U, U); sg.fillStyle = "#fff";
+    a.parts.forEach(p => sg.fill(p.path));
     // bagian yang menutupi (urutan di atas)
     a.parts.forEach((p, i) => { p.above = a.parts.slice(i + 1); });
     // titik uji (hanya bagian yang terlihat) untuk tantangan warna
@@ -234,19 +87,26 @@
 
   // ---------------- PENYIMPANAN ----------------
   function loadAll() {
-    try { const a = JSON.parse(localStorage.getItem(KEY) || "[]"); return Array.isArray(a) ? a : []; } catch (e) { return []; }
+    try { const a = JSON.parse(localStorage.getItem(KEY) || "[]"); return Array.isArray(a) ? a.filter(x => x && ARTS[x.t]) : []; } catch (e) { return []; }
   }
+  // Tiap dunia menyimpan beberapa gambar terbaru. Total dibatasi supaya tidak memakan
+  // tempat simpanan bintang dan level (jatah browser dipakai bersama).
   function saveAll(a) {
-    try { localStorage.setItem(KEY, JSON.stringify(a)); } catch (e) { if (a.length > 1) { a.pop(); saveAll(a); } }
+    const n = {};
+    a = a.filter(x => (n[ARTS[x.t].dunia] = (n[ARTS[x.t].dunia] || 0) + 1) <= PER_DUNIA);
+    let s = JSON.stringify(a);
+    while (a.length > 1 && s.length > MAKS_HURUF) { a.pop(); s = JSON.stringify(a); }
+    try { localStorage.setItem(KEY, s); } catch (e) { if (a.length > 1) { a.pop(); saveAll(a); } }
   }
   const imgOf = src => new Promise(r => { const i = new Image(); i.onload = () => r(i); i.onerror = () => r(null); i.src = src; });
   function newCanvas(w, h) { const c = document.createElement("canvas"); c.width = w; c.height = h || w; return c; }
   // Gambar jadi (bagian gambar saja, latar transparan)
   function makeSprite(type, paint, size = 384) {
     const a = ARTS[type]; prep(a);
-    const c = newCanvas(size), g = c.getContext("2d"), k = size / 100;
-    g.save(); g.scale(k, k); g.fillStyle = "#fff"; g.fill(a.union); g.clip(a.union);
-    g.setTransform(1, 0, 0, 1, 0, 0); g.drawImage(paint, 0, 0, size, size); g.restore();
+    const c = newCanvas(size), g = c.getContext("2d");
+    g.drawImage(a.siluet, 0, 0, size, size);
+    g.globalCompositeOperation = "source-atop"; g.drawImage(paint, 0, 0, size, size);
+    g.globalCompositeOperation = "source-over";
     g.drawImage(a.outline, 0, 0, size, size);
     return c;
   }
@@ -280,15 +140,67 @@
     return b;
   }
 
-  // ---------------- PILIH GAMBAR ----------------
-  function start(el) { stage = el; showPicker(); }
-  function showPicker() {
+  // ---------------- GALERI: 6 LUKISAN DUNIA ----------------
+  let kembali = null;
+  function layar(nama, balik) {
     teardown(); tok = PP.newRound();
+    document.body.dataset.dunia = nama;
+    kembali = balik;
     stage.innerHTML = "";
+    PP.renderTop();
+  }
+  function start(el) { stage = el; galeri(); }
+  function galeri() {
+    layar("galeri", null);
+    const myTok = tok, h = loadHitung(), n = jenisSelesai(h);
     stage.appendChild(sayBox());
+    const list = PP.el("div", "gl-dinding");
+    stage.appendChild(list);
+    DUNIA.forEach(d => {
+      const buka = duniaBuka(d, h), jadi = d.isi.filter(([t]) => h[t] > 0).length;
+      const b = PP.el("button", "gl-bingkai" + (buka ? "" : " kunci"));
+      const c = newCanvas(360, 210);
+      b.append(c, PP.el("span", "gl-nama", `${d.icon} ${d.nama} <small>${buka ? `${jadi}/${d.isi.length}` : `🔒 ${Math.min(n, d.butuh)}/${d.butuh} gambar`}</small>`));
+      latar(c.getContext("2d"), d.id, 360, 210);
+      isiDunia(d.id, null, 5).then(sp => { if (PP.alive(myTok)) foto(c.getContext("2d"), sp, d, 360, 210); });
+      PP.tap(b, () => {
+        if (buka) { PP.sfx.pop(); dunia(d); return; }
+        PP.sfx.tap();
+        say(`Warnai ${d.butuh} gambar berbeda dulu`, `${d.nama} masih terkunci. Warnai ${NUM[d.butuh]} gambar yang berbeda dulu. Sekarang baru ${NUM[n] || n}.`);
+      });
+      list.appendChild(b);
+    });
+    if (loadAll().length) {
+      const k = PP.el("button", "wr-btn wr-coll", "📚 Koleksiku");
+      PP.tap(k, () => { PP.sfx.tap(); showGallery(); });
+      stage.appendChild(k);
+    }
+    say("Mau ke dunia mana?");
+  }
+  // susun beberapa gambar di lukisan kecil (diam)
+  function foto(g, sp, d, W, H) {
+    sp.forEach((s, i) => {
+      const a = ARTS[s.type], tanah = ["lantai", "jalan", "lompat", "mobil"].includes(a.gerak), w = W * 0.25 * (0.7 + a.ukuran), h = w * a.box[3] / a.box[2], k = s.sprite.width / 100;
+      const hh = Math.min(h, H * 0.52), ww = hh * a.box[2] / a.box[3];
+      const x = W * (0.16 + i * 0.17), y = tanah ? H * (i % 2 ? 0.93 : 0.82) - hh : H * (i % 2 ? 0.16 : 0.36);
+      g.drawImage(s.sprite, a.box[0] * k, a.box[1] * k, a.box[2] * k, a.box[3] * k, x - ww / 2, y, ww, hh);
+    });
+  }
+
+  // ---------------- SATU DUNIA: PILIH GAMBAR ----------------
+  function dunia(d) {
+    layar("gl-" + d.id, galeri);
+    const myTok = tok, hit = loadHitung();
+    stage.appendChild(sayBox());
+    const punya = loadAll().some(x => ARTS[x.t].dunia === d.id);
+    const atas = PP.el("button", "gl-bingkai gl-besar"), c = newCanvas(720, 330);
+    latar(c.getContext("2d"), d.id, 720, 330);
+    atas.append(c, PP.el("span", "gl-nama", punya ? "▶ Masuk " + d.nama : `${d.icon} ${d.nama}`));
+    isiDunia(d.id, null, 5).then(sp => { if (PP.alive(myTok)) foto(c.getContext("2d"), sp, d, 720, 330); });
+    PP.tap(atas, () => { PP.sfx.pop(); if (punya) masukDunia(d); else say("Warnai satu gambar dulu yuk!"); });
+    stage.appendChild(atas);
     const row = PP.el("div", "wr-pick");
-    const hit = loadHitung();
-    TYPES.forEach(t => {
+    d.isi.forEach(([t]) => {
       const a = ARTS[t]; prep(a);
       const open = isOpen(t, hit);
       const b = PP.el("button", "wr-card" + (open ? "" : " kunci"), "");
@@ -297,11 +209,13 @@
       b.appendChild(c);
       b.appendChild(PP.el("b", "", a.nama));
       if (open) {
+        b.appendChild(PP.el("small", "wr-tk", "⭐".repeat(a.tingkat)));
+        if (hit[t]) b.appendChild(PP.el("em", "wr-jml", "✔ " + hit[t]));
         PP.tap(b, () => { PP.sfx.pop(); PP.speak(a.nama); showColoring(t); });
       } else {
         const need = Object.entries(a.syarat);
         b.appendChild(PP.el("span", "wr-lock", "🔒"));
-        b.appendChild(PP.el("small", "wr-need", need.map(([k, n]) => `${ARTS[k].icon} ${Math.min(hit[k] || 0, n)}/${n}`).join("  ")));
+        b.appendChild(PP.el("small", "wr-need", need.map(([k, n]) => `${ARTS[k].icon} ${Math.min(hit[k] || 0, n)}/${n}`).join(" ")));
         PP.tap(b, () => {
           PP.sfx.tap();
           PP.speak("Warnai " + need.map(([k, n]) => `${NUM[n] || n} ${ARTS[k].noun}`).join(" dan ") + " dulu yuk!");
@@ -310,19 +224,25 @@
       row.appendChild(b);
     });
     stage.appendChild(row);
-    if (loadAll().length) {
-      const k = PP.el("button", "wr-btn wr-coll", "📚 Koleksiku");
-      PP.tap(k, () => { PP.sfx.tap(); showGallery(); });
-      stage.appendChild(k);
-    }
     say("Mau mewarnai apa?");
+  }
+  // gambar milik satu dunia: usahakan jenisnya beragam, yang terbaru didahulukan
+  async function isiDunia(id, kecuali, maks) {
+    const semua = loadAll().filter(x => ARTS[x.t].dunia === id && x.id !== kecuali), ada = new Set();
+    const dulu = semua.filter(x => !ada.has(x.t) && ada.add(x.t)), sisa = semua.filter(x => !dulu.includes(x));
+    return (await Promise.all(dulu.concat(sisa).slice(0, maks).map(spriteOf))).filter(Boolean);
+  }
+  async function masukDunia(d) {
+    const t = tok, sp = await isiDunia(d.id, null, 8);
+    if (PP.alive(t) && sp.length) showScene(d, sp);
   }
 
   // ---------------- MEWARNAI ----------------
   function showColoring(type) {
-    teardown(); tok = PP.newRound();
+    const d0 = duniaDari(type);
+    layar("gl-" + d0.id, () => dunia(d0));
     const a = ARTS[type]; prep(a);
-    stage.innerHTML = "";
+    const nTantang = Math.min(5, 2 + a.tingkat), lama = loadHitung()[type] || 0;   // makin rumit, makin banyak tantangan
     const wrap = PP.el("div", "wr-wrap", "");
     wrap.appendChild(sayBox());
     const board = PP.el("div", "wr-board", "");
@@ -349,6 +269,7 @@
 
     const paint = newCanvas(SZ), pg = paint.getContext("2d"), vg = view.getContext("2d");
     let mode = "coret", ci = 4, drawing = false, lastPt = null, ch = null, chDone = 0, stars = 0, busy = false, lastTs = 0;
+    const sudah = new Set();
     const myTok = tok;
     // jendela pandang (satuan 0..100) yang meluncur ke bagian yang sedang ditantang
     // kanvas memenuhi kotak; 1 satuan = K piksel layar (sisi pendek = 100 satuan)
@@ -377,11 +298,12 @@
       return { x: win.x0 + (e.clientX - r.left) / r.width * win.w, y: win.y0 + (e.clientY - r.top) / r.height * win.h };
     }
     function stroke(p1, p2, erase) {
-      pg.save(); pg.scale(U, U); pg.clip(a.union);
+      pg.save(); pg.scale(U, U);
       pg.lineWidth = BRUSH; pg.lineCap = "round"; pg.lineJoin = "round";
       if (erase) pg.globalCompositeOperation = "destination-out";
       pg.strokeStyle = erase ? "#000" : COLORS[ci][1];
       pg.beginPath(); pg.moveTo(p1.x, p1.y); pg.lineTo(p2.x + 0.02, p2.y); pg.stroke();
+      if (!erase) { pg.globalCompositeOperation = "destination-in"; pg.drawImage(a.siluet, 0, 0, 100, 100); }   // coretan di luar gambar dibuang
       pg.restore();
     }
     function fillAt(p) {
@@ -412,14 +334,16 @@
       pal.querySelectorAll(".wr-sw").forEach(s => s.classList.toggle("hint", !!ch && +s.dataset.i === ch.ci));
     }
     function nextChallenge() {
-      if (chDone >= 3) {
+      if (chDone >= nTantang) {
         ch = null; setHint(); fitTarget();
         say("Bebas! Warnai sesukamu!");
         return;
       }
-      const cand = a.parts.filter(p => p.probes.length && !(ch && p === ch.part));
+      let cand = a.parts.filter(p => p.probes.length > 3 && !sudah.has(p));
+      if (!cand.length) cand = a.parts.filter(p => p.probes.length > 3);
       const part = PP.pick(cand);
-      let c; do { c = PP.rand(0, COLORS.length - 1); } while (COLORS[c][0] === "hitam" || COLORS[c][0] === "cokelat");
+      sudah.add(part);
+      let c; do { c = PP.rand(0, COLORS.length - 1); } while (["hitam", "cokelat", "abu-abu"].includes(COLORS[c][0]));
       ch = { part, ci: c };
       setHint(); fitTarget();
       say(`🎯 Warnai ${part.n} dengan warna ${COLORS[c][0]}!`, `Warnai ${part.n} dengan warna ${COLORS[c][0]}!`);
@@ -430,7 +354,7 @@
       busy = true;
       chDone++;
       PP.sfx.win(); PP.confetti(40);
-      if (stars < 3) { stars++; PP.addStar(1); PP.save(); PP.renderTop(); }
+      if (stars < 3 && lama < 3) { stars++; PP.addStar(1); PP.save(); PP.renderTop(); }
       const nm = PP.name();
       PP.speak(PP.pick(["Hebat!", "Pintar!", "Keren sekali!", nm ? `Bagus ${nm}!` : "Bagus!"]));
       ch = null; setHint(); fitTarget();
@@ -480,22 +404,23 @@
       busy = true;
       PP.sfx.win(); PP.confetti(70);
       PP.addStar(1); PP.save(); PP.renderTop();
-      const sebelum = TYPES.filter(t => isOpen(t));
+      const sebelum = TYPES.filter(t => isOpen(t)), dSebelum = DUNIA.filter(d => duniaBuka(d));
       addHitung(type);
       const baru = TYPES.filter(t => isOpen(t) && !sebelum.includes(t));
+      const dBaru = DUNIA.filter(d => duniaBuka(d) && !dSebelum.includes(d)), kabar = dBaru.length ? dBaru.map(d => "Dunia " + d.nama) : baru.map(t => ARTS[t].nama);
       const small = newCanvas(256); small.getContext("2d").drawImage(paint, 0, 0, 256, 256);
       const id = Date.now();
       const all = loadAll();
       all.unshift({ id, t: type, png: small.toDataURL("image/png") });
-      saveAll(all.slice(0, MAXSAVE));
+      saveAll(all);
       const nm = PP.name();
-      const kabarBaru = baru.length ? ` Hore! Gambar baru terbuka: ${baru.map(t => ARTS[t].nama).join(" dan ")}!` : "";
+      const kabarBaru = kabar.length ? ` Hore! ${kabar.join(" dan ")} terbuka!` : "";
       PP.speak((nm ? `Bagus sekali ${nm}! Gambarmu jadi hidup!` : "Bagus sekali! Gambarmu jadi hidup!") + kabarBaru);
-      if (baru.length) { PP.confetti(120); PP.toast("🔓 Gambar baru: " + baru.map(t => ARTS[t].nama).join(", ")); }
+      if (kabar.length) { PP.confetti(120); PP.toast("🔓 Terbuka: " + kabar.join(", ")); }
       const sprite = makeSprite(type, paint);
-      const others = await spritesOf(type, id);
+      const others = await isiDunia(d0.id, id, 7);
       if (!PP.alive(myTok)) return;
-      showScene(type, sprite, others);
+      showScene(d0, [{ type, sprite }].concat(others), kabarBaru ? 5200 : 3200);
     });
 
     function frame(ts) {
@@ -523,23 +448,13 @@
     setTimeout(() => { if (PP.alive(myTok) && !ch) nextChallenge(); }, 1800);
   }
 
-  async function spritesOf(type, exceptId, max = 4) {
-    const list = loadAll().filter(x => x.t === type && x.id !== exceptId).slice(0, max);
-    const r = await Promise.all(list.map(spriteOf));
-    return r.filter(Boolean).map(x => x.sprite);
-  }
-
   // ---------------- KOLEKSI ----------------
   function showGallery() {
-    teardown(); tok = PP.newRound();
+    layar("galeri", galeri);
     const myTok = tok;
-    stage.innerHTML = "";
     stage.appendChild(sayBox());
     const grid = PP.el("div", "wr-grid", "");
     stage.appendChild(grid);
-    const back = PP.el("button", "wr-btn", "⬅️ Kembali");
-    PP.tap(back, () => { PP.sfx.tap(); showPicker(); });
-    stage.appendChild(back);
     say("Koleksiku");
     loadAll().forEach(item => {
       const b = PP.el("button", "wr-card small", "");
@@ -552,196 +467,258 @@
         b.appendChild(c);
         PP.tap(b, async () => {
           PP.sfx.pop();
-          const others = await spritesOf(s.type, s.id);
-          if (PP.alive(myTok)) showScene(s.type, s.sprite, others);
+          const others = await isiDunia(ARTS[s.type].dunia, s.id, 7);
+          if (PP.alive(myTok)) showScene(duniaDari(s.type), [s].concat(others));
         });
       });
     });
   }
 
-  // ---------------- GAMBAR HIDUP ----------------
-  function showScene(type, mainSp, others) {
-    teardown(); tok = PP.newRound();
-    const myTok = tok;
-    const a = ARTS[type];
-    const kind = a.scene || type;
+  // ---------------- LATAR DUNIA (digambar sekali, lalu dipakai ulang) ----------------
+  function emoji(g, ch, x, y, size) {
+    g.font = `${size}px sans-serif`; g.textAlign = "center"; g.textBaseline = "middle"; g.fillStyle = "#000"; g.fillText(ch, x, y);
+  }
+  const TANAH = { laut: 0.84, taman: 0.8, ternak: 0.42, safari: 0.42 };         // mulai daerah pijakan (bagian dari tinggi)
+  const jalur = H => ({ atas: H * 0.42, tinggi: H * 0.15 });                       // jalan raya di kota
+  function latar(g, id, W, H) {
+    const isi = (warna, x = 0, y = 0, w = W, h = H) => { g.fillStyle = warna; g.fillRect(x, y, w, h); };
+    const langit = (...w) => { const gr = g.createLinearGradient(0, 0, 0, H); w.forEach((c, i) => gr.addColorStop(i / (w.length - 1), c)); isi(gr); };
+    const bukit = (warna, x, y, rx, ry) => { g.fillStyle = warna; g.beginPath(); g.ellipse(x * W, y * H, rx * W, ry * H, 0, 0, 7); g.fill(); };
+    const S = Math.min(W / 390, H / 330);
+    if (id === "laut") {
+      langit("#7dd3fc", "#0ea5e9", "#075985");
+      g.fillStyle = "rgba(255,255,255,.1)";
+      [0.15, 0.45, 0.75].forEach(x => { g.beginPath(); g.moveTo(x * W, 0); g.lineTo((x + 0.1) * W, 0); g.lineTo((x - 0.05) * W, H * 0.8); g.lineTo((x - 0.25) * W, H * 0.8); g.fill(); });
+      g.fillStyle = "#fde68a"; g.beginPath(); g.moveTo(0, H * 0.87); g.quadraticCurveTo(W * 0.25, H * 0.81, W * 0.5, H * 0.86); g.quadraticCurveTo(W * 0.78, H * 0.91, W, H * 0.84); g.lineTo(W, H); g.lineTo(0, H); g.fill();
+      emoji(g, "🪸", W * 0.13, H * 0.85, 46 * S); emoji(g, "🪸", W * 0.88, H * 0.83, 54 * S); emoji(g, "🐚", W * 0.6, H * 0.93, 24 * S);
+    } else if (id === "taman") {
+      langit("#7dd3fc", "#e0f2fe", "#dcfce7");
+      emoji(g, "☀️", W * 0.86, H * 0.1, 52 * S);
+      bukit("#bbf7d0", 0.3, 0.95, 0.8, 0.28); bukit("#86efac", 0.85, 1, 0.8, 0.26); bukit("#4ade80", 0.2, 1.05, 0.9, 0.24);
+      ["🌼", "🌷", "🌸", "🌻", "🌷", "🌼", "🌺", "🌻"].forEach((e, i) => emoji(g, e, (i + 0.5) / 8 * W, H * (i % 2 ? 0.86 : 0.8), 30 * S));
+    } else if (id === "kota") {
+      langit("#93c5fd", "#e0f2fe", "#dcfce7");
+      const j = jalur(H), dasar = j.atas - 8;
+      ["#f9a8d4", "#a5b4fc", "#fdba74", "#99f6e4", "#c4b5fd", "#fca5a5"].forEach((c, i) => {
+        const w = W / 6, h = H * [0.2, 0.29, 0.17, 0.26, 0.21, 0.27][i];
+        isi(c, i * w + 3, dasar - h, w - 6, h);
+        g.fillStyle = "rgba(255,255,255,.75)";
+        for (let y = dasar - h + 10 * S; y < dasar - 22 * S; y += 20 * S) for (let k = 0; k < 2; k++) g.fillRect(i * w + w * (0.24 + k * 0.32), y, w * 0.2, 11 * S);
+      });
+      [0.08, 0.41, 0.75].forEach(x => emoji(g, "🌳", x * W, dasar - 14 * S, 38 * S));
+      const h = j.tinggi * 3 + 26;
+      isi("#475569", 0, dasar, W, h); isi("#cbd5e1", 0, dasar, W, 5); isi("#cbd5e1", 0, dasar + h - 5, W, 5);
+      isi("#4ade80", 0, dasar + h, W, H);
+    } else if (id === "ternak") {
+      langit("#7dd3fc", "#e0f2fe", "#dcfce7");
+      emoji(g, "☀️", W * 0.14, H * 0.09, 48 * S);
+      bukit("#bbf7d0", 0.25, 0.5, 0.6, 0.18); bukit("#86efac", 0.8, 0.5, 0.6, 0.15); isi("#86efac", 0, H * 0.45, W, H);
+      const x = W * 0.74, y = H * 0.44, u = 78 * S;                              // lumbung merah
+      isi("#ef4444", x - u * 0.7, y - u * 0.75, u * 1.4, u * 0.75);
+      g.fillStyle = "#b91c1c"; g.beginPath(); g.moveTo(x - u * 0.82, y - u * 0.72); g.lineTo(x - u * 0.42, y - u * 1.18); g.lineTo(x + u * 0.42, y - u * 1.18); g.lineTo(x + u * 0.82, y - u * 0.72); g.fill();
+      isi("#fff7ed", x - u * 0.25, y - u * 0.5, u * 0.5, u * 0.5); g.strokeStyle = "#ef4444"; g.lineWidth = 4 * S; g.strokeRect(x - u * 0.25, y - u * 0.5, u * 0.5, u * 0.5);
+      g.beginPath(); g.moveTo(x - u * 0.25, y - u * 0.5); g.lineTo(x + u * 0.25, y); g.moveTo(x + u * 0.25, y - u * 0.5); g.lineTo(x - u * 0.25, y); g.stroke();
+      g.fillStyle = "#fff"; for (let i = 0; i < W * 0.44; i += 22 * S) g.fillRect(i, H * 0.42, 8 * S, 34 * S);   // pagar
+      g.fillRect(0, H * 0.42 + 7 * S, W * 0.46, 6 * S); g.fillRect(0, H * 0.42 + 20 * S, W * 0.46, 6 * S);
+      ["🌾", "🌼", "🌾", "🌼"].forEach((e, i) => emoji(g, e, W * [0.06, 0.93, 0.5, 0.3][i], H * [0.6, 0.66, 0.95, 0.78][i], 26 * S));
+    } else if (id === "safari") {
+      langit("#fdba74", "#fef3c7", "#fde68a");
+      g.fillStyle = "#fef08a"; g.beginPath(); g.arc(W * 0.24, H * 0.2, 36 * S, 0, 7); g.fill();
+      bukit("#fbbf24", 0.7, 0.5, 0.6, 0.15); isi("#facc15", 0, H * 0.45, W, H); bukit("#eab308", 0.2, 1.02, 0.7, 0.2);
+      [[0.82, 1.2], [0.42, 0.75]].forEach(([p, k]) => {                            // pohon akasia
+        const x = p * W, y = H * 0.47, u = 60 * S * k;
+        g.strokeStyle = "#92400e"; g.lineWidth = 8 * S * k; g.lineCap = "round"; g.beginPath(); g.moveTo(x, y); g.lineTo(x, y - u); g.moveTo(x, y - u * 0.6); g.lineTo(x + u * 0.5, y - u * 1.1); g.stroke();
+        g.fillStyle = "#65a30d"; g.beginPath(); g.ellipse(x + u * 0.1, y - u * 1.2, u, u * 0.27, 0, 0, 7); g.fill(); g.beginPath(); g.ellipse(x + u * 0.3, y - u * 1.42, u * 0.6, u * 0.2, 0, 0, 7); g.fill();
+      });
+      ["🌵", "🪨", "🌾"].forEach((e, i) => emoji(g, e, W * [0.05, 0.94, 0.12][i], H * [0.62, 0.72, 0.93][i], 30 * S));
+    } else {
+      langit("#0f0a3c", "#312e81", "#6d28d9");
+      g.fillStyle = "#fff";
+      for (let i = 0; i < 70; i++) { g.globalAlpha = 0.35 + ((i * 37) % 60) / 100; g.beginPath(); g.arc((i * 97.3) % W, (i * 61.7) % (H * 0.9), 0.8 + (i % 3) * 0.7, 0, 7); g.fill(); }
+      g.globalAlpha = 1;
+      g.fillStyle = "#cbd5e1"; g.beginPath(); g.ellipse(W * 0.5, H * 1.08, W * 0.85, H * 0.22, 0, 0, 7); g.fill();
+      g.fillStyle = "#94a3b8"; [[0.25, 0.94, 0.07], [0.55, 0.91, 0.045], [0.78, 0.95, 0.06]].forEach(([x, y, q]) => { g.beginPath(); g.ellipse(x * W, y * H, q * W, q * W * 0.35, 0, 0, 7); g.fill(); });
+      emoji(g, "🌍", W * 0.87, H * 0.12, 46 * S);
+    }
+  }
+
+  // ---------------- DUNIA HIDUP ----------------
+  // isi = [{type, sprite}], yang pertama adalah gambar yang baru selesai
+  function showScene(d, isi, tunda = 600) {
+    layar("gl-" + d.id, () => dunia(d));
+    const myTok = tok, id = d.id;
     stage.innerHTML = `<div class="wr-world"><canvas class="wr-scene"></canvas>
       <button class="wr-count" id="wr-count"></button>
-      <div class="wr-bar"><button id="wr-again">🎨 Warnai Lagi</button><button id="wr-coll">📚 Koleksiku</button></div></div>`;
+      <div class="wr-bar"><button id="wr-again">🎨 Warnai Lagi</button></div></div>`;
     const cv = stage.querySelector(".wr-scene"), g = cv.getContext("2d");
-    let W = 300, H = 500, dpr = 1;
-    const resize = () => {
+    let W = 300, H = 500, dpr = 1, bg = null, ents = [];
+    const R = (lo, hi) => lo + Math.random() * (hi - lo), jepit = (v, a, b) => Math.max(a, Math.min(b, v));
+    const ukur = () => {
       dpr = Math.min(2, window.devicePixelRatio || 1);
       W = cv.clientWidth || 300; H = cv.clientHeight || 500;
       cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr);
+      bg = newCanvas(cv.width, cv.height);
+      const b = bg.getContext("2d"); b.scale(dpr, dpr); latar(b, id, W, H);
+      ents.forEach(siapkan);
     };
-    resize();
-    addEventListener("resize", resize);
-    const sprites = [mainSp].concat(others.slice(0, 4));
-    const ents = sprites.map((sp, i) => ({
-      sp, main: i === 0, i, ph: Math.random() * 6, x: 0, y: 0, dir: 1, nt: 0, tx: 0, ty: 0, sp2: 0, jump: 0, boost: 0,
-      w: Math.round(W * (kind === "kupu" ? 0.3 : kind === "mobil" ? 0.3 : 0.38) * (i ? 0.85 : 1))
-    }));
-    ents.forEach(e => { e.h = e.w * a.box[3] / a.box[2]; });
-    const cnt = stage.querySelector("#wr-count");
-    cnt.textContent = `${a.icon} ${ents.length}`;
-    PP.tap(cnt, () => PP.speak(`Ada ${NUM[ents.length] || ents.length} ${a.noun}!`));
-    PP.tap(stage.querySelector("#wr-again"), () => { PP.sfx.tap(); showPicker(); });
-    const cb = stage.querySelector("#wr-coll");
-    if (loadAll().length) PP.tap(cb, () => { PP.sfx.tap(); showGallery(); }); else cb.style.display = "none";
-
-    const R = (lo, hi) => lo + Math.random() * (hi - lo);
-    const roadTop = () => H * 0.42, laneH = () => H * 0.15;
-    // posisi awal
+    // gambar diperkecil sekali ke ukuran layar supaya tiap bingkai ringan
+    function siapkan(e) {
+      const a = e.a, k = e.asli.width / 100;
+      e.w = Math.round(Math.min(W, 460) * a.ukuran * e.besar); e.h = Math.round(e.w * a.box[3] / a.box[2]);
+      e.gbr = newCanvas(Math.max(1, Math.round(e.w * dpr)), Math.max(1, Math.round(e.h * dpr)));
+      e.gbr.getContext("2d").drawImage(e.asli, a.box[0] * k, a.box[1] * k, a.box[2] * k, a.box[3] * k, 0, 0, e.gbr.width, e.gbr.height);
+    }
+    const daratan = () => (id === "laut" || id === "taman" ? [H * TANAH[id] + 8, H * 0.9] : [H * 0.56, H * 0.86]);   // batas kaki
+    // makin ramai, makin kecil
+    const susut = isi.length > 6 ? 0.78 : isi.length > 4 ? 0.88 : 1;
+    ents = isi.map((s, i) => ({ asli: s.sprite, a: ARTS[s.type], i, besar: susut * (i ? 0.92 : 1.08), ph: Math.random() * 6, dir: Math.random() < 0.5 ? 1 : -1, nt: 0, loncat: 0, ngebut: 0, laju: 0 }));
+    ukur();
+    addEventListener("resize", ukur);
+    // posisi awal; x, y = titik tengah (untuk yang berjalan: y = kaki)
     ents.forEach((e, i) => {
-      if (kind === "mobil") { e.lane = e.main ? 2 : (i % 2); e.x = R(0, W); e.v = e.main ? 90 : 60 + i * 22; e.y = roadTop() + laneH() * (e.lane + 0.6); }
-      else { e.x = R(e.w, W - e.w); e.y = R(H * 0.2, H * 0.7); e.tx = e.x; e.ty = e.y; }
+      const k = e.a.gerak, [t0, t1] = daratan();
+      e.x = W * (0.15 + 0.7 * ((i * 0.37 + 0.35) % 1));
+      e.y = H * (0.2 + 0.45 * ((i * 0.41 + 0.3) % 1));
+      if (["lantai", "jalan", "lompat"].includes(k)) e.y = t0 + (t1 - t0) * ((i * 0.53 + 0.6) % 1);
+      if (k === "mobil") { const j = jalur(H); e.lajur = i % 3; e.dir = 1; e.x = W * ((i * 0.41 + 0.2) % 1); e.v = [62, 88, 74][e.lajur]; e.y = j.atas + j.tinggi * (e.lajur + 0.62); }
+      if (k === "burung") { e.y = H * R(0.12, 0.4); e.dasar = e.y; }
+      if (k === "roket") { e.dir = 1; e.x = W * R(0.2, 0.8); }
+      e.tx = e.x; e.ty = e.y;
     });
-    const bubbles = Array.from({ length: 14 }, () => ({ x: R(0, W), y: R(0, H), r: R(2, 6), v: R(14, 36) }));
-    const clouds = Array.from({ length: 3 }, (_, i) => ({ x: R(0, W), y: H * (0.06 + i * 0.07), s: R(0.6, 1.1), v: R(6, 14) }));
-    const flora = Array.from({ length: 9 }, (_, i) => ({ x: (i + 0.5) / 9 * W, e: PP.pick(["🌼", "🌷", "🌸", "🌻"]), dy: R(0, 14) }));
-    const foods = [];  // ikan: makanan; kupu: bunga
-    let t = 0, last = 0, eaten = 0, honk = 0;
+    // mobil di lajur yang sama tidak saling menabrak: beri jarak awal
+    [0, 1, 2].forEach(l => { const m = ents.filter(e => e.a.gerak === "mobil" && e.lajur === l); m.forEach((e, k) => { e.x = (k + 0.3 + l * 0.2) / m.length * (W + 200); }); });
 
+    const cnt = stage.querySelector("#wr-count"), hitung = {};
+    ents.forEach(e => { hitung[e.a.icon] = hitung[e.a.icon] || { n: 0, noun: e.a.noun }; hitung[e.a.icon].n++; });
+    cnt.innerHTML = Object.entries(hitung).map(([ic, v]) => `<span>${ic}${v.n}</span>`).join("");
+    PP.tap(cnt, () => PP.speak("Ada " + Object.values(hitung).map(v => `${NUM[v.n] || v.n} ${v.noun}`).join(", ") + "!"));
+    PP.tap(stage.querySelector("#wr-again"), () => { PP.sfx.tap(); dunia(d); });
+
+    const buih = Array.from({ length: 12 }, () => ({ x: R(0, W), y: R(0, H), r: R(2, 6), v: R(14, 36) }));
+    const awan = Array.from({ length: 3 }, (_, i) => ({ x: R(0, W), y: H * (0.06 + i * 0.07), s: R(0.6, 1.1), v: R(6, 14) }));
+    const umpan = [];
+    let t = 0, last = 0, makan = 0;
     PP.tapNow(cv, ev => {
-      const r = cv.getBoundingClientRect();
-      const x = ev.clientX - r.left, y = ev.clientY - r.top;
-      if (kind === "ikan") {
-        if (foods.length < 6) { foods.push({ x, y: Math.min(y, H * 0.7), life: 18 }); PP.sfx.pop(); }
-      } else if (kind === "kupu") {
-        if (foods.length < 4) { foods.push({ x, y, life: 9, e: PP.pick(["🌸", "🌺", "🌼"]) }); PP.sfx.pop(); }
-      } else {
-        honk = 1; PP.sfx.zing();
-        ents.forEach(e => { e.jump = 1; e.boost = 1.2; });
-        PP.speak("Tin tin!");
-      }
+      const r = cv.getBoundingClientRect(), x = ev.clientX - r.left, y = ev.clientY - r.top;
+      if (id === "kota") { PP.sfx.zing(); ents.forEach(e => { e.loncat = 1; e.ngebut = 1.2; }); PP.speak("Tin tin!"); return; }
+      // hewan yang disentuh melompat senang
+      const kena = ents.find(e => Math.abs(x - e.x) < e.w / 2 && y < (e.kaki ? e.y : e.y + e.h / 2) && y > (e.kaki ? e.y - e.h : e.y - e.h / 2));
+      if (kena) { kena.loncat = 1; PP.sfx.pop(); PP.speak(kena.a.nama + "!"); return; }
+      if (umpan.length >= 6) return;
+      const [t0, t1] = daratan(), darat = id === "ternak" || id === "safari";
+      umpan.push({ x, y: darat ? jepit(y, t0, t1) : id === "laut" ? Math.min(y, H * 0.7) : Math.min(y, H * 0.86), umur: id === "taman" || id === "angkasa" ? 9 : 16, e: PP.pick(d.umpan) });
+      PP.sfx.pop();
     });
+    const cariUmpan = e => umpan.reduce((b, o) => { const j = Math.hypot(o.x - e.x, o.y - e.y); return j < b[1] ? [o, j] : b; }, [null, 1e9]);
+    const pemakan = id !== "taman" && id !== "angkasa";
 
-    function update(dt) {
-      ents.forEach(e => {
-        if (kind === "mobil") {
-          e.boost = Math.max(0, e.boost - dt); e.jump = Math.max(0, e.jump - dt * 2.2);
-          e.x += (e.v * (e.boost > 0 ? 2.2 : 1)) * dt;
-          if (e.x > W + e.w) e.x = -e.w;
-          return;
-        }
-        let tx = e.tx, ty = e.ty, spd = kind === "ikan" ? 45 + e.i * 8 : 70;
-        let f = null, fd = 1e9;
-        foods.forEach(o => { const d = Math.hypot(o.x - e.x, o.y - e.y); if (d < fd) { fd = d; f = o; } });
-        if (f) {
-          tx = f.x; ty = f.y; spd = kind === "ikan" ? 120 : 90;
-          if (kind === "ikan" && fd < e.w * 0.35) {
-            foods.splice(foods.indexOf(f), 1); PP.sfx.pop(); eaten++;
-            if (eaten % 3 === 1) PP.speak("Nyam nyam!");
+    const GERAK = {
+      mobil(e, dt) {
+        e.x += e.v * (e.ngebut > 0 ? 2.2 : 1) * dt;
+        if (e.x > W + e.w) e.x = -e.w - R(0, 60);
+      },
+      burung(e, dt) {                                        // melayang lurus sambil naik turun, berbalik di luar layar
+        e.x += e.dir * 62 * dt;
+        e.y = e.dasar + Math.sin(t * 1.4 + e.ph) * H * 0.035;
+        if (e.x > W + e.w) { e.dir = -1; e.dasar = H * R(0.1, 0.42); } else if (e.x < -e.w) { e.dir = 1; e.dasar = H * R(0.1, 0.42); }
+      },
+      roket(e, dt) {                                         // meluncur ke atas, muncul lagi dari bawah
+        e.y -= (90 + (e.ngebut > 0 ? 160 : 0)) * dt; e.x += Math.sin(t * 1.2 + e.ph) * 14 * dt;
+        if (e.y < -e.h) { e.y = H + e.h; e.x = W * R(0.18, 0.82); }
+      },
+      menuju(e, dt, cepat, batas, hanyaX) {
+        const [o, j] = cariUmpan(e);
+        let tx = e.tx, ty = e.ty;
+        e.sibuk = false;
+        if (o && !(hanyaX && Math.abs(o.y - e.y) > H * 0.4)) {
+          const jarak = e.w * 0.5;                          // berhenti tepat di depan makanan, bukan di atasnya
+          tx = e.kaki ? o.x - Math.sign(o.x - e.x || 1) * jarak : o.x; ty = hanyaX ? e.y : o.y; cepat *= 1.9;
+          if (pemakan && (e.kaki ? Math.abs(tx - e.x) < 9 && Math.abs(ty - e.y) < 9 : j < e.w * 0.38)) {
+            umpan.splice(umpan.indexOf(o), 1); PP.sfx.pop(); e.loncat = 1;
+            if (makan++ % 3 === 0) PP.speak("Nyam nyam!");
           }
-        } else if (t > e.nt || Math.hypot(tx - e.x, ty - e.y) < 12) {
-          e.tx = tx = R(e.w * 0.6, W - e.w * 0.6);
-          e.ty = ty = R(H * (kind === "ikan" ? 0.16 : 0.1), H * (kind === "ikan" ? 0.72 : 0.62));
-          e.nt = t + R(2.5, 5);
+        } else if (t > e.nt || Math.hypot(tx - e.x, ty - e.y) < 8) {
+          if (e.kaki && Math.random() < 0.45 && t > e.nt) { e.nt = t + R(1, 2.6); e.tx = e.x; e.ty = e.y; }   // diam sebentar
+          else if (t > e.nt || !e.kaki) { e.tx = R(batas[0], batas[1]); e.ty = hanyaX ? e.y : R(batas[2], batas[3]); e.nt = t + R(3, 6); }
+          tx = e.tx; ty = e.ty;
         }
-        const dx = tx - e.x, dy = ty - e.y, d = Math.hypot(dx, dy) || 1;
-        if (d > 6) {
-          const m = Math.min(spd * dt, d);
-          e.x += dx / d * m; e.y += dy / d * m;
-          if (Math.abs(dx) > 5) e.dir = dx > 0 ? 1 : -1;
-        } else if (kind === "kupu" && f) {
-          e.x += Math.cos(t * 3 + e.ph) * 24 * dt; e.y += Math.sin(t * 4 + e.ph) * 24 * dt;
-        }
-      });
-      foods.forEach(o => {
-        o.life -= dt;
-        if (kind === "ikan" && o.y < H - 70) o.y += 28 * dt;
-      });
-      for (let i = foods.length - 1; i >= 0; i--) if (foods[i].life <= 0) foods.splice(i, 1);
-      bubbles.forEach(b => { b.y -= b.v * dt; if (b.y < -10) { b.y = H + 10; b.x = R(0, W); } });
-      clouds.forEach(c => { c.x += c.v * dt; if (c.x > W + 80) c.x = -100; });
-    }
+        const dx = tx - e.x, dy = ty - e.y, n = Math.hypot(dx, dy);
+        e.laju = 0;
+        if (n > 4) { const m = Math.min(cepat * dt, n); e.x += dx / n * m; e.y += dy / n * m; e.laju = 1; if (Math.abs(dx) > 5) e.dir = dx > 0 ? 1 : -1; }
+        else if (o && !pemakan) { e.x += Math.cos(t * 3 + e.ph) * 24 * dt; e.y += Math.sin(t * 4 + e.ph) * 24 * dt; }
+      },
+      renang: (e, dt) => GERAK.menuju(e, dt, 46 + e.i * 4, [e.w * 0.5, W - e.w * 0.5, H * 0.14, H * 0.7]),
+      kupu: (e, dt) => GERAK.menuju(e, dt, 66, [e.w * 0.5, W - e.w * 0.5, H * 0.1, H * 0.64]),
+      apung: (e, dt) => GERAK.menuju(e, dt, 26, [e.w * 0.5, W - e.w * 0.5, H * 0.14, H * 0.74]),
+      lantai: (e, dt) => GERAK.menuju(e, dt, e.a === ARTS.siput ? 14 : 38, [e.w * 0.5, W - e.w * 0.5], true),
+      jalan: (e, dt) => GERAK.menuju(e, dt, 34, [e.w * 0.5, W - e.w * 0.5, ...daratan()]),
+      lompat: (e, dt) => GERAK.menuju(e, dt, 62, [e.w * 0.5, W - e.w * 0.5, ...daratan()])
+    };
+    ents.forEach(e => { e.kaki = ["lantai", "jalan", "lompat"].includes(e.a.gerak); });
 
-    function drawSprite(e, sx, sy, flip, tilt) {
-      g.save(); g.translate(e.x, e.y);
-      if (tilt) g.rotate(tilt);
-      g.scale(flip * sx, sy);
-      const k = 384 / 100;
-      g.drawImage(e.sp, a.box[0] * k, a.box[1] * k, a.box[2] * k, a.box[3] * k, -e.w / 2, -e.h / 2, e.w, e.h);
+    function gambar(e) {
+      const k = e.a.gerak;
+      let x = e.x, y = e.y, sx = 1, sy = 1, miring = 0;
+      const senang = Math.sin(e.loncat * Math.PI) * 22;
+      const jauh = e.kaki && (id === "ternak" || id === "safari") ? 0.72 + 0.34 * ((e.y - daratan()[0]) / (daratan()[1] - daratan()[0])) : 1;   // makin jauh makin kecil
+      if (k === "renang") { sx = 1 + Math.sin(t * 7 + e.ph) * 0.04; miring = Math.sin(t * 3 + e.ph) * 0.05; y += Math.sin(t * 2 + e.ph) * 4; }
+      else if (k === "kupu") { if (e.a === ARTS.lebah) { y += Math.sin(t * 16 + e.ph) * 2; miring = Math.sin(t * 3 + e.ph) * 0.1; } else { sx = 0.62 + 0.38 * Math.abs(Math.sin(t * 7 + e.ph)); miring = Math.sin(t * 2 + e.ph) * 0.12; } }
+      else if (k === "burung") { sy = 1 + Math.sin(t * 9 + e.ph) * 0.09; miring = -0.12 + Math.cos(t * 1.4 + e.ph) * 0.1; }
+      else if (k === "apung") { miring = Math.sin(t * 0.9 + e.ph) * 0.16; y += Math.sin(t * 1.3 + e.ph) * 6; }
+      else if (k === "mobil") { y += Math.sin(t * 18 + e.ph) * 0.8; }
+      else if (k === "jalan" && e.laju) { miring = Math.sin(t * 8 + e.ph) * 0.045; y -= Math.abs(Math.sin(t * 8 + e.ph)) * 3; }
+      else if (k === "jalan") { sy = 1 + Math.sin(t * 2.4 + e.ph) * 0.012; }                                  // bernapas
+      else if (k === "lompat" && e.laju) { const p = Math.abs(Math.sin(t * 5 + e.ph)); y -= p * 24 * jauh; miring = (p - 0.5) * -0.16; }
+      else if (k === "lantai" && e.laju) { if (e.a === ARTS.siput) sx = 1 + Math.sin(t * 4 + e.ph) * 0.05; else { miring = Math.sin(t * 12) * 0.05; } }
+      if (e.kaki) {
+        g.fillStyle = "rgba(0,0,0,.16)"; g.beginPath(); g.ellipse(e.x, e.y, e.w * 0.36 * jauh, e.w * 0.07 * jauh, 0, 0, 7); g.fill();
+      }
+      g.save(); g.translate(x, y - senang); g.rotate(miring * e.dir);
+      g.scale(e.dir * sx * jauh, sy * jauh);
+      g.drawImage(e.gbr, -e.w / 2, e.kaki ? -e.h : -e.h / 2, e.w, e.h);
       g.restore();
-    }
-    function emoji(ch, x, y, size) {
-      g.font = `${size}px sans-serif`; g.textAlign = "center"; g.textBaseline = "middle"; g.fillText(ch, x, y);
-    }
-    function bgIkan() {
-      const gr = g.createLinearGradient(0, 0, 0, H);
-      gr.addColorStop(0, "#7dd3fc"); gr.addColorStop(0.55, "#0ea5e9"); gr.addColorStop(1, "#075985");
-      g.fillStyle = gr; g.fillRect(0, 0, W, H);
-      g.fillStyle = "#fde68a"; g.beginPath(); g.moveTo(0, H);
-      g.lineTo(0, H - 40); g.quadraticCurveTo(W * 0.25, H - 62, W * 0.5, H - 44); g.quadraticCurveTo(W * 0.78, H - 28, W, H - 50); g.lineTo(W, H); g.fill();
-      g.lineCap = "round"; g.strokeStyle = "#16a34a"; g.lineWidth = 8;
-      [0.1, 0.32, 0.72, 0.9].forEach((p, i) => {
-        const x = p * W, sw = Math.sin(t * 1.5 + i) * 12;
-        g.beginPath(); g.moveTo(x, H - 36); g.quadraticCurveTo(x + sw, H - 80, x - sw * 0.5, H - 120 - i * 10); g.stroke();
-      });
-      g.fillStyle = "rgba(255,255,255,.55)";
-      bubbles.forEach(b => { g.beginPath(); g.arc(b.x + Math.sin(t * 2 + b.y * 0.02) * 4, b.y, b.r, 0, 7); g.fill(); });
-    }
-    function bgKupu() {
-      const gr = g.createLinearGradient(0, 0, 0, H);
-      gr.addColorStop(0, "#7dd3fc"); gr.addColorStop(0.7, "#e0f2fe"); gr.addColorStop(1, "#dcfce7");
-      g.fillStyle = gr; g.fillRect(0, 0, W, H);
-      emoji("☀️", W - 50, 48, 54);
-      g.fillStyle = "rgba(255,255,255,.9)";
-      clouds.forEach(c => { g.beginPath(); g.ellipse(c.x, c.y, 46 * c.s, 16 * c.s, 0, 0, 7); g.fill(); g.beginPath(); g.ellipse(c.x + 22 * c.s, c.y - 10 * c.s, 24 * c.s, 14 * c.s, 0, 0, 7); g.fill(); });
-      g.fillStyle = "#86efac"; g.beginPath(); g.ellipse(W * 0.2, H, W * 0.7, H * 0.18, 0, 0, 7); g.fill();
-      g.fillStyle = "#4ade80"; g.beginPath(); g.ellipse(W * 0.85, H, W * 0.7, H * 0.14, 0, 0, 7); g.fill();
-      flora.forEach(f => emoji(f.e, f.x, H - 28 - f.dy, 34));
-    }
-    function bgMobil() {
-      const gr = g.createLinearGradient(0, 0, 0, H);
-      gr.addColorStop(0, "#93c5fd"); gr.addColorStop(0.4, "#e0f2fe"); gr.addColorStop(1, "#dcfce7");
-      g.fillStyle = gr; g.fillRect(0, 0, W, H);
-      g.fillStyle = "rgba(255,255,255,.9)";
-      clouds.forEach(c => { g.beginPath(); g.ellipse(c.x, c.y, 46 * c.s, 16 * c.s, 0, 0, 7); g.fill(); });
-      g.fillStyle = "#86efac"; g.beginPath(); g.ellipse(W * 0.3, roadTop() - 4, W * 0.8, H * 0.1, 0, Math.PI, 0); g.fill();
-      g.fillStyle = "#4ade80"; g.beginPath(); g.ellipse(W * 0.9, roadTop() - 4, W * 0.6, H * 0.07, 0, Math.PI, 0); g.fill();
-      [0.12, 0.4, 0.66, 0.9].forEach(p => emoji("🌳", p * W, roadTop() - 22, 44));
-      const top = roadTop() - 8, hh = laneH() * 3 + 26;
-      g.fillStyle = "#475569"; g.fillRect(0, top, W, hh);
-      g.fillStyle = "#cbd5e1"; g.fillRect(0, top, W, 5); g.fillRect(0, top + hh - 5, W, 5);
-      g.strokeStyle = "#fde68a"; g.lineWidth = 4; g.setLineDash([24, 20]); g.lineDashOffset = -t * 90;
-      [1, 2].forEach(k => { const y = roadTop() + laneH() * k + 4; g.beginPath(); g.moveTo(0, y); g.lineTo(W, y); g.stroke(); });
-      g.setLineDash([]);
-      g.fillStyle = "#4ade80"; g.fillRect(0, top + hh, W, H - top - hh);
     }
     function frame(ts) {
       raf = requestAnimationFrame(frame);
       if (!PP.alive(myTok)) return;
-      const dt = Math.min(0.05, last ? (ts - last) / 1000 : 0.016);
+      const dt = last ? Math.min(0.05, (ts - last) / 1000) : 0.016;
       last = ts; t += dt;
-      update(dt);
+      ents.forEach(e => { e.loncat = Math.max(0, e.loncat - dt * 2.2); e.ngebut = Math.max(0, e.ngebut - dt); GERAK[e.a.gerak](e, dt); });
+      // saling memberi jarak supaya tidak bertumpuk
+      ents.forEach((p, i) => ents.slice(i + 1).forEach(q => {
+        if (["mobil", "burung", "roket"].includes(p.a.gerak) || ["mobil", "burung", "roket"].includes(q.a.gerak)) return;
+        const dx = q.x - p.x, dy = (q.y - p.y) * 1.4, n = Math.hypot(dx, dy) || 1, perlu = (p.w + q.w) * 0.42;
+        if (n > perlu) return;
+        const f = (1 - n / perlu) * 46 * dt, [a, b] = p.kaki || q.kaki ? daratan() : [H * 0.1, H * 0.78];
+        [[p, -1], [q, 1]].forEach(([e, s]) => { e.x = jepit(e.x + s * dx / n * f, e.w * 0.4, W - e.w * 0.4); if (e.a.gerak !== "lantai") e.y = jepit(e.y + s * dy / n * f, a, b); });
+      }));
+      for (let i = umpan.length - 1; i >= 0; i--) { const o = umpan[i]; o.umur -= dt; if (id === "laut" && o.y < H * 0.84) o.y += 26 * dt; if (o.umur <= 0) umpan.splice(i, 1); }
+      g.setTransform(1, 0, 0, 1, 0, 0); g.drawImage(bg, 0, 0);
       g.setTransform(dpr, 0, 0, dpr, 0, 0);
-      g.clearRect(0, 0, W, H);
-      if (kind === "ikan") bgIkan(); else if (kind === "kupu") bgKupu(); else bgMobil();
-      if (kind === "ikan") {
-        foods.forEach(o => emoji("🍤", o.x, o.y, 26));
-        ents.slice().sort((p, q) => p.y - q.y).forEach(e => drawSprite(e, 1, 1, e.dir, Math.sin(t * 6 + e.ph) * 0.05));
-        const sy = ents[0] ? 0 : 0; void sy;
-      } else if (kind === "kupu") {
-        foods.forEach(o => emoji(o.e, o.x, o.y + 10, 36));
-        ents.forEach(e => drawSprite(e, 0.55 + 0.45 * Math.abs(Math.cos(t * 9 + e.ph)), 1, 1, Math.sin(t * 2 + e.ph) * 0.12));
-      } else {
-        ents.slice().sort((p, q) => p.y - q.y).forEach(e => {
-          const y0 = e.y;
-          e.y = y0 - Math.sin(Math.min(1, e.jump) * Math.PI) * 14 + Math.sin(t * 12 + e.ph) * 1.2;
-          drawSprite(e, 1, 1, 1, 0);
-          e.y = y0;
-        });
-        if (honk > 0) { honk = Math.max(0, honk - dt); }
+      if (id === "laut") {
+        g.fillStyle = "rgba(255,255,255,.5)";
+        buih.forEach(b => { b.y -= b.v * dt; if (b.y < -10) { b.y = H + 10; b.x = R(0, W); } g.beginPath(); g.arc(b.x + Math.sin(t * 2 + b.y * 0.02) * 4, b.y, b.r, 0, 7); g.fill(); });
+      } else if (id !== "angkasa") {
+        g.fillStyle = "rgba(255,255,255,.85)";
+        awan.forEach(c => { c.x += c.v * dt; if (c.x > W + 80) c.x = -100; g.beginPath(); g.ellipse(c.x, c.y, 46 * c.s, 16 * c.s, 0, 0, 7); g.ellipse(c.x + 22 * c.s, c.y - 10 * c.s, 24 * c.s, 14 * c.s, 0, 0, 7); g.fill(); });
       }
+      if (id === "kota") {
+        const j = jalur(H); g.strokeStyle = "#fde68a"; g.lineWidth = 4; g.setLineDash([24, 20]);
+        [1, 2].forEach(k => { const y = j.atas + j.tinggi * k + 4; g.beginPath(); g.moveTo(0, y); g.lineTo(W, y); g.stroke(); }); g.setLineDash([]);
+      }
+      umpan.forEach(o => { if (id === "laut") { g.fillStyle = "#92400e"; g.beginPath(); g.arc(o.x, o.y, 6, 0, 7); g.fill(); } else emoji(g, o.e, o.x, o.y - (id === "ternak" || id === "safari" ? 10 : 0), 30); });
+      ents.slice().sort((p, q) => (p.kaki || p.a.gerak === "mobil" ? p.y : -1) - (q.kaki || q.a.gerak === "mobil" ? q.y : -1)).forEach(gambar);
     }
     raf = requestAnimationFrame(frame);
-    cleanup = () => removeEventListener("resize", resize);
+    cleanup = () => removeEventListener("resize", ukur);
+    PP.wujudGambar = () => ents.map(e => ({ t: e.a.nama, x: e.x, y: e.y, kaki: e.kaki, gerak: e.a.gerak }));       // untuk pengujian
+    setTimeout(() => { if (PP.alive(myTok)) PP.speak(d.ajak); }, tunda);
   }
 
   PP.daftar({
     id: "warna", name: "Gambar Hidup", desc: "Warnai, lalu hidup!", icon: "🎨", c1: "#f472b6", c2: "#db2777",
-    music: "belajar", noGuide: true, noLevel: true, start, stop: teardown
+    music: "belajar", noGuide: true, noLevel: true, start,
+    stop() { teardown(); kembali = null; delete document.body.dataset.dunia; },
+    layar: { bisaMundur: () => !!kembali, mundur() { if (!kembali) return false; kembali(); return true; } }
   });
 })();

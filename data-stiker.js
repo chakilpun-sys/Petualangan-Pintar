@@ -44,9 +44,10 @@ const STIKER_EMAS = [
   "🚂 Kereta Emas", "🛸 Piring Terbang", "🦕 Bronto Emas"
 ];
 
-// Harga telur ke-n (dimulai 0). Makin banyak telur dibuka, makin mahal (maksimal 12 bintang).
+// Harga telur ke-n (dimulai 0): mulai 10 bintang, naik pelan sampai 40.
+// Satu level di game bersistem pulau memberi 10 bintang, jadi makin lama makin perlu usaha.
 function HARGA_TELUR(n) {
-  return Math.min(12, 5 + Math.floor(n / 4));
+  return Math.min(40, 10 + Math.floor(n / 3));
 }
 
 // Peta stiker versi lama → emoji, supaya koleksi lama tidak hilang

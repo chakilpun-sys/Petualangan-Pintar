@@ -172,7 +172,7 @@ PP.pulau = def => {
 
   // ---------------- LAYAR 3: BERMAIN ----------------
   function mulai(p, l) {
-    main = { p, l, layar: "main", antre: def.buat(p, l, SPL), total: SPL, benar: 0, langsung: 0 };
+    main = { p, l, layar: "main", antre: def.buat(p, l, SPL), total: SPL, benar: 0, ulangan: beres(p, l) };
     if (l === 1 && def.info(p).baru) return kenalan(p);
     soal();
   }
@@ -207,7 +207,7 @@ PP.pulau = def => {
         } else {
           m.benar++;
           maju(jalur, m);
-          PP.correct({ say: o.say, text: o.text, next: lanjut });
+          PP.correct({ say: o.say, text: o.text, next: lanjut, stars: m.ulangan ? 0 : 1 });
         }
       },
       salah(btn, say) {
@@ -255,6 +255,7 @@ PP.pulau = def => {
     const { p, l, pernahSalah } = main, d = data();
     const baru = urutan(p, l) === d.selesai + 1, pulauTamat = l === LPP;
     if (baru) d.selesai++;
+    else PP.addStar(1);                                       // main ulang level lama: cukup 1 bintang
     const hadiah = baru && pulauTamat ? PP.stikerEmas() : null;
     PP.save();
     layar("pl-layar pl-hasil", () => dalamPulau(p), D.tema(p).id);
