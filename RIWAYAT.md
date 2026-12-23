@@ -109,6 +109,11 @@ Aplikasi edukasi untuk Karin (4 tahun), dibuat pemilik sendiri. PWA (HTML/CSS/JS
 - `sw.js`: rekaman disimpan di simpanan sendiri (`pp-suara`), tidak terhapus saat versi game berganti, jalan tanpa internet.
 - Materi atau kalimat baru di game: jalankan `python3 rekam/daftar.py` lalu commit `rekam/daftar.json`; sisanya otomatis.
 
+### 2026-12-23 (sore): cicilan pertama dan pembenahan perekam
+- Jadwal pertama jalan (GitHub mulai telat 45 menit, wajar): 10 permintaan, 538 kalimat baru, total 648 setelah 3 dibuang.
+- Dibuang untuk direkam ulang: "Bukan A" (vokalnya jadi "eu"), "Tangkap yang berwarna oranye" dan "Pulau 8" (ujung terpotong karena kalimat terakhir di rekaman).
+- Perekam dibenahi: kalimat penutup yang tidak dipakai di akhir tiap permintaan; pemeriksa warna vokal untuk huruf A, I, U, E, O; pendapat kedua dari Whisper turbo untuk kata pendek yang salah dikenali ("Daun" terdengar "Down"), supaya kata yang sebenarnya benar tidak terus ditolak.
+
 ## Sudah dites di HP anak
 - Balapan Panda, Hitung Ceria, Susun Kata, Tangkap Benda, Kartu Ajaib: dinyatakan aman oleh pemilik (2026-12-16).
 - Gambar Hidup: pemilik sudah mencoba di HP anak (2026-12-17). Zoom dan layar penuh dinilai lebih baik (`-j`).

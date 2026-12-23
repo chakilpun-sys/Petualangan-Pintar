@@ -21,10 +21,13 @@ def mirip(a, b):
     a, b = rapi(a), rapi(b)
     if not a or not b: return 0
     if len(b) == 1 and (a == b or a in NAMA_HURUF[b].split()): return 1        # satu huruf: "N" boleh tertulis "en"
+    if len(a) > len(b) * 1.5:                                                    # pengenal kadang mengulang satu kata berkali-kali ("Madu. Madu. Mad")
+        n = len(b)
+        if all(a[i] == a[i % n] for i in range(len(a))) and a[:n] == b: return 1
     return difflib.SequenceMatcher(None, a, b, autojunk=False).ratio()
-def buat_pengenal(D, th=4):
+def buat_pengenal(D, th=4, jenis="small"):
     import sherpa_onnx as s
-    D = os.path.join(D, "small-")
+    D = os.path.join(D, jenis + "-")
     r = s.OfflineRecognizer.from_whisper(encoder=D + "encoder.int8.onnx", decoder=D + "decoder.int8.onnx", tokens=D + "tokens.txt", language="id", num_threads=th)
     def f(x, sr):
         t = r.create_stream(); t.accept_waveform(sr, np.concatenate([np.zeros(int(sr * .2), "f4"), x, np.zeros(int(sr * .3), "f4")])); r.decode_stream(t); return t.result.text.strip()
@@ -60,3 +63,17 @@ def selaras(y, sr, K, dengar):
         else:
             g = b[1]; t = " ".join(teks[i - g:i]); o[j - 1] = dict(a=p[i - g][0], b=p[i - 1][1], dengar=t, nilai=round(mirip(t, K[j - 1]), 2), g=g); i -= g; j -= 1
     return o
+def vokal_benar(x, sr, teks):
+    """kalimat yang berakhir dengan nama huruf hidup ("Huruf E."): periksa warna vokalnya, karena pengenal suara tidak bisa membedakan e dan eu"""
+    m = re.search(r"(?:^|\s)([aeiou])\W*$", teks.lower())
+    if not m: return True
+    n = int(sr * .03); e = np.array([np.sqrt((x[j:j + n] ** 2).mean()) for j in range(0, len(x) - n, n)]); on = e > e.max() * .4; j = len(on) - 1
+    while not on[j]: j -= 1
+    z = j
+    while j > 0 and on[j]: j -= 1
+    w = x[max(j + 1, z - 6) * n:(z + 1) * n]; N = int(sr * .046)
+    if len(w) < N * 1.5: return False
+    S = np.mean([np.abs(np.fft.rfft(w[q:q + N] * np.hanning(N))) ** 2 for q in range(0, len(w) - N, N // 4)], 0); f = np.fft.rfftfreq(N, 1 / sr)
+    d = lambda a, b: 10 * np.log10(S[(f >= a) & (f < b)].mean() / S.max() + 1e-9)
+    tengah, sedang, atas = d(650, 900), d(1300, 1800), max(d(2300, 2800), d(2800, 3400))
+    return {"a": tengah > -20 and sedang > -25, "e": atas > -36 and atas > sedang + 1, "i": atas > sedang + 5 and tengah < -25, "u": sedang < -38 and atas < -45, "o": sedang < -30 and tengah > -16}[m[1]]

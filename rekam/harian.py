@@ -5,10 +5,11 @@
 import os, sys, json, base64, time, io, subprocess, urllib.request, urllib.error, glob
 import numpy as np, soundfile as sf
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from potong import ucap, buat_pengenal, selaras
+from potong import ucap, buat_pengenal, selaras, mirip, vokal_benar
 AKAR = os.path.dirname(os.path.dirname(os.path.abspath(__file__))); SUARA = os.path.join(AKAR, "suara"); os.makedirs(SUARA, exist_ok=True)
 KUNCI = os.environ.get("GEMINI_API_KEY", ""); MODEL = "gemini-3.8-flash-tts"; NARATOR = "Laomedeia"
 GAYA = "kakak perempuan yang ceria dan sabar, bicara jelas dan agak pelan kepada anak kecil, bahasa Indonesia"
+PENUTUP = "Sampai jumpa lagi ya, teman-teman!"     # kalimat terakhir sering terpotong ujungnya, jadi ditutup kalimat yang tidak dipakai
 PER = 60; MAKS = int(os.environ.get("MAKS", "10")); LULUS = .8; MAKS_GAGAL = 4
 def baca(f, d):
     try: return json.load(open(f))
@@ -39,13 +40,18 @@ def mp3(x, sr):
     e = np.sqrt(np.convolve(x ** 2, np.ones(int(sr * .05)) / int(sr * .05), "same")); keras = np.sqrt((x[e > e.max() * .25] ** 2).mean())      # samakan kerasnya, dihitung dari bagian yang berbunyi
     g = .13 / max(keras, 1e-4); x = x * min(g, .95 / max(np.abs(x).max(), 1e-4))
     return subprocess.run(["ffmpeg", "-loglevel", "error", "-f", "f32le", "-ar", str(sr), "-ac", "1", "-i", "-", "-ar", "24000", "-b:a", "40k", "-f", "mp3", "-write_xing", "0", "-id3v2_version", "0", "-"], input=x.astype("<f4").tobytes(), stdout=subprocess.PIPE, check=True).stdout
-def simpan(y, sr, K, dengar, ind, gagal):
+def simpan(y, sr, K, dengar, ind, gagal, teliti=None):
     """K: [(kunci, teks)]"""
     if y.ndim > 1: y = y.mean(1)
-    o = selaras(y, sr, [ucap(t) for _, t in K], dengar); isi = b""; baru = {}
+    o = selaras(y, sr, [ucap(t) for _, t in K] + [PENUTUP], dengar)[:len(K)]; isi = b""; baru = {}
     nama = "p%03d" % (max([int(os.path.basename(f)[1:4]) for f in glob.glob(SUARA + "/p*.bin")] + [0]) + 1)
     for (k, t), x in zip(K, o):
         d = (x["b"] - x["a"]) / sr if x else 0
+        if x and x["nilai"] < LULUS and teliti:                               # pendapat kedua dari pengenal yang lebih pintar tapi lambat
+            h = teliti(y[x["a"]:x["b"]], sr); m = mirip(h, ucap(t))
+            if m > x["nilai"]: x.update(dengar=h, nilai=round(m, 2))
+        if x and x["nilai"] >= LULUS and not vokal_benar(y[x["a"]:x["b"]], sr, t): x.update(dengar="vokal salah", nilai=0)
+        if x and x["b"] >= len(y) and np.abs(y[-int(sr * .02):]).max() > .05: x.update(dengar="ujung terpotong", nilai=0)
         if x and x["nilai"] >= LULUS and .2 < d < 1.6 + len(ucap(t)) * .16:
             b = mp3(y[x["a"]:x["b"]], sr); baru[k] = [nama, len(isi), len(b)]; isi += b; gagal.pop(k, None)
         else: gagal[k] = gagal.get(k, 0) + 1; print("  ulang:", t, "->", x and (x["dengar"], x["nilai"], round(d, 1)))
@@ -57,18 +63,18 @@ def simpan(y, sr, K, dengar, ind, gagal):
 def main():
     ind, gagal = baca(F_IND, {}), baca(F_GAGAL, {}); D = os.environ.get("WHISPER", "whisper")
     if len(sys.argv) > 3 and sys.argv[1] == "--dari":
-        y, sr = sf.read(sys.argv[2], dtype="float32"); K = [(kunci(t), t) for t in json.load(open(sys.argv[3]))]; return simpan(y, sr, K, buat_pengenal(D), ind, gagal)
+        y, sr = sf.read(sys.argv[2], dtype="float32"); K = [(kunci(t), t) for t in json.load(open(sys.argv[3]))]; return simpan(y, sr, K, buat_pengenal(D), ind, gagal, buat_pengenal(D, jenis="turbo"))
     if not KUNCI: raise SystemExit("Secret GEMINI_API_KEY belum ada")
     L = [(k, t) for k, t, _ in json.load(open(os.path.join(AKAR, "rekam", "daftar.json"))) if k not in ind and gagal.get(k, 0) < MAKS_GAGAL]
     print("belum direkam:", len(L), "| sudah:", len(ind), flush=True)
     if not L: return
-    dengar = buat_pengenal(D)
+    dengar = buat_pengenal(D); teliti = buat_pengenal(D, jenis="turbo") if os.path.exists(os.path.join(D, "turbo-encoder.int8.onnx")) else None
     for i in range(MAKS):
         K = L[i * PER:(i + 1) * PER]
         if not K: break
-        try: h = minta([ucap(t) for _, t in K])
+        try: h = minta([ucap(t) for _, t in K] + [PENUTUP])
         except Habis: print("kuota hari ini habis"); break
         if h is None: print("dilewati"); continue
-        simpan(*h, K, dengar, ind, gagal); time.sleep(8)
+        simpan(*h, K, dengar, ind, gagal, teliti); time.sleep(8)
     print("total rekaman:", len(ind), flush=True)
 main()

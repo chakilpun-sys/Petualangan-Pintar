@@ -11,7 +11,7 @@ concurrency: rekam-suara
 jobs:
   cicil:
     runs-on: ubuntu-latest
-    timeout-minutes: 60
+    timeout-minutes: 90
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -19,11 +19,13 @@ jobs:
       - run: pip install -q numpy soundfile regex sherpa-onnx && (which ffmpeg || (sudo apt-get update -q && sudo apt-get install -yq ffmpeg))
       - uses: actions/cache@v4
         id: model
-        with: { path: whisper, key: whisper-small-1 }
+        with: { path: whisper, key: whisper-small-turbo-1 }
       - if: steps.model.outputs.cache-hit != 'true'
         run: |
           curl -sSL https://github.com/k2-fsa/sherpa-onnx/releases/download/asr-models/sherpa-onnx-whisper-small.tar.bz2 | tar xj
           mkdir -p whisper && mv sherpa-onnx-whisper-small/small-encoder.int8.onnx sherpa-onnx-whisper-small/small-decoder.int8.onnx sherpa-onnx-whisper-small/small-tokens.txt whisper/ && rm -rf sherpa-onnx-whisper-small
+          curl -sSL https://github.com/k2-fsa/sherpa-onnx/releases/download/asr-models/sherpa-onnx-whisper-turbo.tar.bz2 | tar xj
+          mv sherpa-onnx-whisper-turbo/turbo-* whisper/ && rm -rf sherpa-onnx-whisper-turbo
       - run: python rekam/harian.py
         env:
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
