@@ -119,6 +119,14 @@ Aplikasi edukasi untuk Karin (4 tahun), dibuat pemilik sendiri. PWA (HTML/CSS/JS
 - Tulis: contoh huruf di atas kotak tidak tampil lagi untuk soal huruf; muncul sebentar hanya lewat tombol mata.
 - Temuan, menunggu persetujuan pemilik: coretan asal lolos di Tulis karena percobaan ke-6 selalu diloloskan; Balapan simulasi arena 1 dengan 90% jawaban benar = 98% juara 1 dan 91% waktu di depan; menu utama diminta jadi ikon besar geser kiri kanan.
 
+### 2026.12.23-l: korsel di menu utama, koreksi Tulis, persaingan Balapan
+- Disetujui pemilik setelah melihat Karin main.
+- **Menu utama:** peta besar diganti korsel geser kiri kanan (tanpa ujung). Game di tengah besar, tetangganya mengecil, memutar, memudar. Narator menyebut nama game yang ada di tengah setelah gesernya mereda. Latar mengikuti dunia game itu. Kode: `korsel` di `inti.js`, gaya `kr-*`.
+- **Tulis:** lulus otomatis di percobaan ke-6 dihapus. Coretan ditolak (panjang garis lebih dari 2,4 kali bentuk huruf, atau kelebihan 5 garis lebih). Tulisan yang terlalu gemuk atau kurus dicocokkan lagi setelah lebarnya disesuaikan, angka 0 boleh bulat. Contoh angka disembunyikan, narator tetap menyebut angkanya. Simulasi: coretan melingkar, spiral, acak 0% lolos; tulisan bergoyang 94-100% lulus; salah huruf 0,8%.
+- **Balapan:** lawan menempel dan bergantian menyalip, posisi akhir ditentukan setelah soal terakhir dari nilai jawaban ditambah undian (`lawanJalan`, `PAR`, `TAJAM`, `NASIB`). Simulasi juara 1: jawab 95% benar 68%, 80% benar 42%, 60% benar 19%, asal 5%. Sebelumnya 98% dan 91% waktu di depan. Lulus level tetap hanya dari jumlah jawaban benar.
+- Diperbaiki sekalian: soal lawan kata di Balapan bisa punya dua pilihan sama ("dalam, dalam").
+- `rekam/daftar.py`: kalimat baru ditambahkan, kalimat dari hitungan lama tidak hilang.
+
 ## Sudah dites di HP anak
 - Balapan Panda, Hitung Ceria, Susun Kata, Tangkap Benda, Kartu Ajaib: dinyatakan aman oleh pemilik (2026-12-16).
 - Gambar Hidup: pemilik sudah mencoba di HP anak (2026-12-17). Zoom dan layar penuh dinilai lebih baik (`-j`).

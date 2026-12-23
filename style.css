@@ -96,22 +96,8 @@ body[data-game="kartu"] .sky { background: linear-gradient(180deg, #d8b4fe, #f3e
 .egg-fill { display: block; height: 100%; width: 0; background: linear-gradient(90deg, #fbbf24, #f472b6); border-radius: 10px; transition: width .5s; }
 .book-card { width: 78px; background: #fff; border-radius: 22px; box-shadow: 0 5px 0 rgba(30,42,68,.1); display: flex; flex-direction: column; align-items: center; justify-content: center; font-size: 32px; }
 .book-card small { font-size: 12px; font-weight: 900; color: var(--soft); }
-.egg-card:active, .book-card:active, .game-card:active { transform: translateY(4px) scale(.98); }
+.egg-card:active, .book-card:active { transform: translateY(4px) scale(.98); }
 
-.game-grid { flex: 1; display: grid; grid-template-columns: 1fr 1fr; gap: 12px; align-content: start; overflow-y: auto; padding-bottom: 8px; }
-.game-card {
-  position: relative; border-radius: 26px; padding: 14px 10px 12px; color: #fff; text-align: center;
-  background: linear-gradient(160deg, var(--c1), var(--c2)); box-shadow: 0 7px 0 rgba(0,0,0,.18), inset 0 -6px 0 rgba(0,0,0,.08);
-  display: flex; flex-direction: column; align-items: center; gap: 3px; animation: popIn .45s both; overflow: hidden;
-}
-.game-card::after { content: ""; position: absolute; top: -30px; right: -30px; width: 90px; height: 90px; border-radius: 50%; background: rgba(255,255,255,.18); }
-.gc-icon { font-size: 50px; filter: drop-shadow(0 4px 0 rgba(0,0,0,.15)); }
-.gc-name { font-size: 19px; font-weight: 900; text-shadow: 0 2px 0 rgba(0,0,0,.15); }
-.gc-desc { font-size: 12.5px; font-weight: 700; opacity: .95; }
-.gc-level { margin-top: 4px; background: rgba(255,255,255,.95); color: var(--ink); font-weight: 900; font-size: 13px; padding: 3px 12px; border-radius: 20px; }
-.gc-dots { display: flex; gap: 3px; margin-top: 3px; }
-.gc-dots i { width: 7px; height: 7px; border-radius: 50%; background: rgba(255,255,255,.35); }
-.gc-dots i.on { background: #fde047; box-shadow: 0 0 4px #fde047; }
 
 /* ---------- layar game ---------- */
 .game-top { display: flex; align-items: center; gap: 8px; }
@@ -393,7 +379,6 @@ body[data-game="kartu"] .sky { background: linear-gradient(180deg, #d8b4fe, #f3e
 
 @media (max-height: 700px) {
   .hero-panda { font-size: 56px; }
-  .gc-icon { font-size: 40px; }
   .pic-card { width: 120px; height: 120px; }
   .pic-card .pic-emo { font-size: 76px; }
   .choice.pic span { font-size: 48px; }
@@ -539,9 +524,6 @@ body::before { content: ""; position: fixed; left: 0; right: 0; top: 0; height: 
 #g-level:has(small) { flex-direction: column; gap: 1px; line-height: 1.05; padding-top: 5px; padding-bottom: 5px; }
 .listen-card small { max-width: 92px; text-align: center; line-height: 1.15; }
 /* menu: kartu tidak boleh gepeng walau game bertambah, cukup digulir */
-.game-grid { grid-auto-rows: max-content; }
-.game-card { padding: 9px 8px 9px; }
-.game-card .gc-icon { font-size: 40px; line-height: 1.15; }
 
 /* pulau: cerita, perjalanan, hadiah */
 .pl-lintas { flex: none; align-self: stretch; position: relative; height: 96px; border-radius: 26px; overflow: hidden; margin-bottom: auto; box-shadow: 0 5px 0 rgba(30,42,68,.12); background: linear-gradient(#bae6fd 0 62%, var(--tanah) 62%); --tanah: #38bdf8; }
@@ -773,13 +755,14 @@ body[data-dunia="warna"] .hills { background: var(--db); }
 /* ---------- menu utama: satu peta besar, laut sampai angkasa ---------- */
 body:not([data-game]) .sky, body[data-game=""] .sky { background: linear-gradient(180deg, #4f46e5, #312e81 38%); } body[data-game=""] .hills, body:not([data-game]) .hills, body[data-game=""] .cloud, body:not([data-game]) .cloud { display: none; }
 #scr-menu { padding-bottom: 0; } #scr-menu .hero { margin: 8px 0; } #scr-menu .hero-panda { font-size: 58px; } #scr-menu .hero-bubble { font-size: 16px; padding: 10px 14px; } #scr-menu .reward-row { margin-bottom: 10px; } #scr-menu .egg-card { padding: 7px 12px; }
-.game-grid { display: block; margin: 0 -14px; padding: 0; border-radius: 26px 26px 0 0; overflow-x: hidden; -webkit-overflow-scrolling: touch; }
-.mu-peta { position: relative; width: 100%; height: max(100%, 560px); overflow: hidden; } .mu-latar, .mu-jalur, .mu-jalur svg { position: absolute; inset: 0; width: 100%; height: 100%; }
-.mu-jalur path { fill: none; stroke: #fff; stroke-width: 15; stroke-linecap: round; opacity: .55; vector-effect: non-scaling-stroke; } .mu-jalur path + path { stroke: #f59e0b; stroke-width: 4; stroke-dasharray: 3 12; opacity: .95; }
-.mu-peta .game-card { position: absolute; width: 47%; max-width: 230px; margin: 0; padding: 0; transform: translate(-50%, -50%); background: none; box-shadow: none; border-radius: 26px; overflow: visible; gap: 0; animation: muMuncul .45s both; } .mu-peta .game-card::after { content: none; }
-.mu-peta .game-card:active, .mu-peta .game-card.pilih { transform: translate(-50%, -50%) scale(1.06); } @keyframes muMuncul { from { opacity: 0; transform: translate(-50%, -30%) scale(.6); } to { opacity: 1; transform: translate(-50%, -50%); } }
-.mu-gbr { position: relative; display: block; width: 74%; max-width: 160px; } .mu-gbr svg { display: block; width: 100%; height: auto; } .mu-gbr .gc-icon { position: absolute; right: -10px; bottom: 15px; font-style: normal; font-size: 34px; line-height: 1; filter: drop-shadow(0 0 3px #fff) drop-shadow(0 3px 0 rgba(0,0,0,.18)); }
-.mu-papan { display: flex; flex-direction: column; align-items: center; background: linear-gradient(160deg, var(--c1), var(--c2)); border: 3px solid #fff; border-radius: 18px; padding: 3px 12px 5px; margin-top: -9px; box-shadow: 0 5px 0 rgba(0,0,0,.18); position: relative; z-index: 1; max-width: 100%; }
-.mu-papan .gc-name { font-size: 16.5px; line-height: 1.15; white-space: nowrap; } .mu-papan .gc-level { font-size: 11.5px; padding: 1px 9px; margin-top: 2px; white-space: nowrap; } .mu-papan .gc-dots { margin-top: 3px; }
-.mu-panda { position: absolute; font-size: 42px; line-height: 1; transform: translate(-50%, -78%); transition: left .4s ease-in-out, top .4s ease-in-out; filter: drop-shadow(0 4px 0 rgba(0,0,0,.2)); z-index: 3; pointer-events: none; }
+.game-grid { flex: 1; min-height: 250px; position: relative; margin: 0 -14px; border-radius: 26px 26px 0 0; overflow: hidden; touch-action: none; user-select: none; -webkit-user-select: none; }
+.kr-latar { position: absolute; inset: 0; opacity: 0; transition: opacity .45s; pointer-events: none; } .kr-latar.tampak { opacity: 1; }
+.kr-kartu { position: absolute; left: 50%; top: 50%; width: var(--sisi); padding: 0; background: none; border: 0; display: flex; flex-direction: column; align-items: center; will-change: transform, opacity; }
+.kr-ubin { position: relative; display: block; width: 100%; aspect-ratio: 1; border-radius: 22%; border: 7px solid #fff; background: linear-gradient(160deg, var(--c1), var(--c2)); box-shadow: 0 10px 0 rgba(30,42,68,.2); overflow: hidden; }
+.kr-ubin em { position: absolute; left: 0; right: 0; top: 5%; text-align: center; font-style: normal; font-size: calc(var(--sisi) * .47); line-height: 1.15; }
+.kr-dunia { position: absolute; left: 9%; right: 9%; bottom: -5%; } .kr-dunia svg { display: block; width: 100%; height: auto; }
+.kr-papan { position: relative; margin-top: -20px; background: #fff; border-radius: 22px; padding: 6px 20px 9px; box-shadow: 0 6px 0 rgba(30,42,68,.2); display: flex; flex-direction: column; align-items: center; white-space: nowrap; color: var(--ink); }
+.kr-papan b { font-size: 25px; font-weight: 900; line-height: 1.15; } .kr-papan small { font-size: 13.5px; font-weight: 800; color: var(--soft); }
+.kr-titik { display: flex; gap: 5px; margin-top: 4px; } .kr-titik i { width: 10px; height: 10px; border-radius: 50%; background: #e2e8f0; } .kr-titik i.on { background: #facc15; }
+.kr-kartu.pilih .kr-ubin em { animation: bob 2.6s ease-in-out infinite; } .kr-kartu.mulai .kr-ubin { animation: krMulai .3s both; } @keyframes krMulai { 50% { transform: scale(.92); } 100% { transform: scale(1.08); } }
 @media (max-height: 700px) { #scr-menu .hero-panda { font-size: 46px; } }

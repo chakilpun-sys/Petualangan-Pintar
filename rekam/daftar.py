@@ -19,6 +19,8 @@ UMUM="""()=>{const C={},K=[];const catat=(t,n)=>PP.rekaman.rencana(t).forEach(k=
  for(const w of ['pagi','siang','sore','malam']){catat(`Selamat ${w} ${nm}! Mau main apa hari ini?`,300);catat('Panda sudah siap bermain!',100)}
  catat(`Halo ${nm}! Yuk kumpulkan bintang dan buka telur kejutan!`,300);catat(`Hai ${nm}! Pilih permainan yang kamu suka!`,300);
  ["Ketuk telurnya tiga kali!","Hore!","Kamu dapat stiker!","Kamu dapat stiker emas!","Wah!","Buka telur kejutan untuk dapat stiker ini!","Halo! Suara pemandu sudah berfungsi.","Siap-siap!","Yuk!","Betul! Turbo!","Hebat! Ngebut!","Pintar! Wuuush!","Belum tepat! Yuk kejar!","Pilih kendaraanmu!","Yuk balapan!","Balapan final!","Bagus Karin!","Keren sekali!","Hebat!","Bagus sekali Karin! Gambarmu jadi hidup!","Nyam nyam!","Ketuk hadiahnya!","Hore! Level selesai!","Level terakhir!"].forEach(x=>catat(x,200));
+ PP.games.forEach(g=>catat(g.name+'!',400));
+ ["Hampir! Coba lagi yuk!","Pelan-pelan, kamu pasti bisa!","Yuk coba sekali lagi!","Tulis yang besar dan pelan yuk!","Jangan dicoret-coret ya. Tulis pelan-pelan!","Ikuti bayangannya pelan-pelan yuk!","Lihat bayangannya, yuk ikuti!","Tulis dulu yuk!","Tulis yang besar yuk!","Itu huruf kecil. Yuk tulis huruf besarnya!","Huruf pertama pakai huruf besar. Lihat bayangannya!","Kata berikutnya!","Yuk kejar!","Belum tepat!","Hore! Kamu juara satu! Hebat sekali!","Juara dua! Hebat, hampir juara satu!","Juara tiga! Yuk coba lagi, pasti bisa lebih cepat!","Yuk balap lagi!"].forEach(x=>catat(x,150));
  for(let l=1;l<=5;l++){catat(`Yuk main level ${l}!`,250);if(l>1)catat(`Level ${l} masih terkunci. Selesaikan level ${l-1} dulu yuk!`,40)}catat('Yuk main level satu!',250);
  for(const g of PP.games)if(g.pulau){const D=PP.dunia[{kata:'kebun',tulis:'buku',tangkap:'awan',kartu:'angkasa',balap:'arena',angka:'laut'}[g.id]],s=D.sebut;catat(`Yuk mulai petualangan dari ${s} satu!`,120);catat(`Lanjutkan petualanganmu, atau pilih ${s}!`,200);
   for(let p=1;p<=32;p++){const n=D.teman(p)[1],b=Math.max(1,Math.round(80/p));catat(`${s} ${p} masih terkunci. Selesaikan ${s} ${p} dulu yuk! Yuk ${D.pergi} ${s} ${p}!`,b);catat(`${s} ${p} sudah selesai. Mau main lagi?`,b);catat(D.kata.misi(n),b);catat(D.kata.buka(n),b);catat(D.kata.minta(n),b);catat(D.kata.makasih(n),b);catat('Hore! '+D.kata.hore(n)+` ${s} ${p} selesai!`,b)}}
@@ -42,6 +44,11 @@ try:
         pg=buka(); c=pg.evaluate(JS,[g,p0,p1,ul]); tambah(c,bb); print(p0,p1,g,len(c),"total",len(T),flush=True); pg.close()
     b.close()
 finally: s.kill()
+# simulasinya acak, jadi kalimat dari hitungan sebelumnya tetap dipertahankan (bobotnya dikurangi)
+try:
+    for k,t,n in json.load(open(AKAR+"/rekam/daftar.json")):
+        if k not in T: T[k]=[n*.5,t]
+except FileNotFoundError: pass
 L=sorted(T.items(),key=lambda x:-x[1][0]); json.dump([[k,t if t[-1:] in ".!?" else t+".",round(n)] for k,(n,t) in L],open(AKAR+"/rekam/daftar.json","w"),ensure_ascii=False,indent=0)
 tot=sum(v[0] for v in T.values()); s=0
 for i,(k,(n,t)) in enumerate(L):

@@ -4,7 +4,7 @@
 // - Menulis dari ingatan: contoh hanya kecil di atas, kotak tulis kosong.
 // - Huruf kecil dan kapital sama-sama diterima (kecuali tantangan kapital).
 // - Penilaian longgar berdasarkan bentuk (bukan pengenalan tulisan tangan),
-//   tidak pernah ada tanda salah yang keras.
+//   tidak pernah ada tanda salah yang keras. Coretan asal ditolak (lihat coretan()).
 // - Bayangan bantuan memudar masuk kalau macet atau gagal beberapa kali.
 // Data huruf dan level ada di data-tulis.js.
 // =====================================================================
@@ -93,26 +93,49 @@
   const LETTERS = "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ".split("");
   const DIGITS = "0123456789".split("");
   let MARGIN = 0.03;
+  // panjang goresan setelah getaran kecil diratakan (titik yang jaraknya terlalu dekat dilewati)
+  function panjang(polys, langkah = 3) {
+    let t = 0;
+    polys.forEach(pl => { let q = pl[0]; pl.forEach(p => { const d = Math.hypot(p.x - q.x, p.y - q.y); if (d >= langkah) { t += d; q = p; } }); });
+    return t;
+  }
+  // Coretan asal: garisnya jauh lebih panjang atau jauh lebih banyak daripada yang dibutuhkan bentuk hurufnya.
+  // Huruf yang ditulis wajar, digetarkan, atau sebagian ditebalkan masih jauh di bawah batas ini.
+  let MAX_PANJANG = 2.4, MAX_GARIS = 5;
+  function coretan(childFit, tpl) {
+    if (!tpl) return false;
+    const kasar = childFit.filter(pl => panjang([pl]) > 4).length;
+    return panjang(childFit) > MAX_PANJANG * panjang(fit(tpl), 0) || kasar > tpl.length + MAX_GARIS;
+  }
   function best(childFit, chars) {
     let b = { cov: 0, pre: 0, q: -1 };
     chars.forEach(ch => variantsOf(ch).forEach(tpl => {
       const r = score(childFit, tpl), q = Math.min(r.cov, r.pre);
-      if (q > b.q) b = { cov: r.cov, pre: r.pre, q };
+      if (q > b.q) b = { cov: r.cov, pre: r.pre, q, tpl };
     }));
     return b;
   }
+  // tulisan anak sering terlalu gemuk atau terlalu kurus: kalau belum cocok, dicoba lagi setelah lebarnya disesuaikan
   function judge(strokes, chars, pool) {
+    const r = nilai(strokes, chars, pool);
+    if (r.ok || r.coret) return r;
+    for (const f of LEBAR) { const u = nilai(strokes.map(pl => pl.map(p => ({ x: p.x * f, y: p.y }))), chars, pool, -0.02); if (u.ok) return u; }
+    return r;
+  }
+  let LEBAR = [0.72, 1.4];
+  function nilai(strokes, chars, pool, jarak = MARGIN) {                                     // jarak negatif = harus lebih mirip daripada semua huruf lain
     const childFit = fit(strokes);
     const t = best(childFit, chars);
+    if (coretan(childFit, t.tpl)) return { ok: false, coret: true, cov: t.cov, pre: t.pre };
     let ok = t.cov >= MIN_COV && t.pre >= MIN_PRE;
     if (ok && pool) {
       const others = pool.filter(c => !chars.includes(c));
       const o = best(childFit, others);
-      if (o.q > t.q + MARGIN) ok = false;
+      if (o.q > t.q + jarak) ok = false;
     }
     return { ok, cov: t.cov, pre: t.pre };
   }
-  PP.tulisUji = { judge, variantsOf, parsePath, fit, LETTERS, DIGITS, setT(c) { if (c.TOL) TOL = c.TOL; if (c.COV) MIN_COV = c.COV; if (c.PRE) MIN_PRE = c.PRE; if (c.MARGIN !== undefined) MARGIN = c.MARGIN; } };
+  PP.tulisUji = { judge, panjang, variantsOf, parsePath, fit, LETTERS, DIGITS, setT(c) { if (c.TOL) TOL = c.TOL; if (c.COV) MIN_COV = c.COV; if (c.PRE) MIN_PRE = c.PRE; if (c.MARGIN !== undefined) MARGIN = c.MARGIN; if (c.PANJANG) MAX_PANJANG = c.PANJANG; if (c.LEBAR) LEBAR = c.LEBAR; } };
 
   // ---------------- TANGGA MATERI ---------------- (isi tiap materi ada di data-tulis.js: TULIS_MATERI)
   const LPP = PP.LEVEL_PER_PULAU, KATA = KATA_FOTO.filter(x => /^[A-Z]+$/.test(x.kata));
@@ -148,7 +171,7 @@
     }
     if (type === "angka") {
       const n = String(PP.rand(c.min || 0, c.maks));
-      return jadi({ words: [n], tunjuk: c.ref === "ingatan" ? "Dengar, lalu tulis angkanya!" : `Tulis angka ${n}`, say: `Tulis angka ${n}`, praise: `Angka ${n}` });
+      return jadi({ words: [n], ref: "ingatan", tunjuk: "Tulis angkanya!", say: `Tulis angka ${n}`, praise: `Angka ${n}` });
     }
     if (type === "hitung") {
       const kali = c.kali && Math.random() < 0.4, kurang = !kali && Math.random() < 0.45;
@@ -340,7 +363,8 @@
     });
     PP.tap($("tl-ok"), () => submit());
 
-    const MSG = ["Hampir! Coba lagi yuk", "Pelan-pelan, kamu pasti bisa", "Yuk coba sekali lagi", "Tulis yang besar dan pelan yuk"];
+    const dengar = ["huruf", "kapitalHuruf", "angka"].includes(item.type);
+    const MSG = ["Hampir! Coba lagi yuk!", "Pelan-pelan, kamu pasti bisa!", "Yuk coba sekali lagi!", "Tulis yang besar dan pelan yuk!"];
     function submit() {
       if (busy || !api.hidup()) return;
       if (!strokes.length) { say("Tulis dulu yuk!"); return; }
@@ -357,21 +381,19 @@
       if (strict && judge(strokes, [lower], pool).ok) {
         showGuide();
         say(item.ketat ? "Itu huruf kecil. Yuk tulis huruf besarnya!" : "Huruf pertama pakai huruf besar. Lihat bayangannya!");
-      } else if (fails >= 6) {
-        say("Bagus, kamu sudah berusaha!");
-        return pass(true);
       } else {
+        // tidak ada lulus otomatis: bayangan muncul untuk diikuti, tulisannya tetap harus benar
         if (fails >= 2 && !guideOn) showGuide();
-        say(PP.pick(MSG));
+        const pesan = r.coret ? "Jangan dicoret-coret ya. Tulis pelan-pelan!" : fails >= 4 ? "Ikuti bayangannya pelan-pelan yuk!" : PP.pick(MSG);
+        say(pesan, pesan + (dengar ? " " + item.say + "!" : ""));      // huruf dan angka hanya disebut, jadi disebut lagi
       }
       busy = true;
       later(() => { clearInk(); busy = false; }, 650);
     }
-    function pass(forced) {
+    function pass() {
       busy = true;
       clearTimeout(idleT);
       PP.sfx.pop();
-      if (forced) helped = true;
       done[idx] = thumbOf(strokes.length ? strokes : [[{ x: 0, y: 0 }, { x: 1, y: 1 }]]);
       clearInk(); hideGuide(); fails = 0;
       if (idx + 1 < word().length) {

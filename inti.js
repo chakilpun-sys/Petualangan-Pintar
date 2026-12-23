@@ -4,7 +4,7 @@
 // bintang/telur/stiker, naik-turun level, menu, pengaturan.
 // Setiap game mendaftar lewat PP.daftar({...}) di file game-*.js.
 // =====================================================================
-const APP_VERSION = "2026.12.23-k";
+const APP_VERSION = "2026.12.23-l";
 const MAX_LEVEL = 10;
 const BENAR_NAIK = 5;   // jawaban benar berturut-turut untuk naik level
 const SALAH_TURUN = 3;  // salah berturut-turut untuk turun level
@@ -847,56 +847,132 @@ PP.greet = () => {
 };
 PP.tap($("hero"), () => { PP.sfx.pop(); PP.greet(); });
 
-// Peta besar: satu tempat untuk tiap game. x = kiri/kanan/tengah (%), y = tinggi (% dari peta), dunia = gambar di pulau-gambar.js.
-// Game baru yang belum punya tempat di sini memakai urutan CADANGAN.
-const PETA_MENU = {
-  kartu: { x: 27, y: 13.5, dunia: "angkasa" }, tangkap: { x: 73, y: 21, dunia: "awan" },
-  tulis: { x: 27, y: 36.5, dunia: "buku" }, warna: { x: 73, y: 44.5, dunia: "sanggar" },
-  kata: { x: 27, y: 60, dunia: "kebun" }, balap: { x: 73, y: 68, dunia: "arena" }, angka: { x: 30, y: 84, dunia: "laut" }
-};
-const CADANGAN = [{ x: 76, y: 91, dunia: "sanggar" }];
-function petaMenu() {
-  const luar = $("game-grid"), peta = PP.el("div", "mu-peta", PP.dunia.petaBesar), tempat = {};
-  luar.innerHTML = "";
-  let c = 0;
-  GAMES.forEach(g => (tempat[g.id] = PETA_MENU[g.id] || CADANGAN[c++ % CADANGAN.length]));
-  // jalan penghubung, dari laut ke angkasa
-  const t = Object.values(tempat).sort((a, b) => b.y - a.y);
-  let d = `M${t[0].x * 4} ${t[0].y * 6 - 12}`;
-  for (let i = 1; i < t.length; i++) { const p = t[i - 1], q = t[i], m = (p.y + q.y) * 3 - 12; d += ` C${p.x * 4} ${m} ${q.x * 4} ${m} ${q.x * 4} ${q.y * 6 - 12}`; }
-  peta.append(PP.el("div", "mu-jalur", `<svg viewBox="0 0 400 600" preserveAspectRatio="none"><path d="${d}"/><path d="${d}"/></svg>`));
-  const panda = PP.el("div", "mu-panda", "🐼"), taruh = id => { const p = tempat[id]; panda.style.left = p.x + (p.x > 50 ? -22 : 22) + "%"; panda.style.top = p.y + "%"; };
-  GAMES.forEach((g, i) => {
-    const p = tempat[g.id], b = PP.el("button", "game-card"), pl = g.pulau && g.pulau.kini();
-    b.dataset.id = g.id;
-    b.style.left = p.x + "%"; b.style.top = p.y + "%"; b.style.animationDelay = i * 0.05 + "s";
-    b.style.setProperty("--c1", g.c1); b.style.setProperty("--c2", g.c2);
-    let titik = "";
-    if (pl) for (let k = 1; k <= PP.LEVEL_PER_PULAU; k++) titik += `<i class="${k < pl.l ? "on" : ""}"></i>`;
-    b.innerHTML = `<span class="mu-gbr">${PP.dunia[p.dunia].tempat(pl ? pl.p : 1)}<em class="gc-icon">${g.icon}</em></span><span class="mu-papan"><b class="gc-name">${g.name}</b><small class="gc-level">${pl ? `${g.pulau.sebut} ${pl.p} · Level ${pl.l}` : g.noLevel ? "Bebas" : "Level " + PP.level(g.id)}</small>${titik ? `<span class="gc-dots">${titik}</span>` : ""}</span>`;
-    PP.tap(b, () => {
-      if (peta.dataset.pergi) return;
-      peta.dataset.pergi = 1;
-      PP.sfx.pop();
-      const jauh = S.terakhir !== g.id;
-      S.terakhir = g.id; PP.save();
-      taruh(g.id);
-      b.classList.add("pilih");
-      setTimeout(() => { if (!active) PP.openGame(g.id); }, jauh ? 420 : 160);      // Panda berlari dulu ke sana
+// Korsel game: satu game besar di tengah, tetangganya mengecil, memutar, dan memudar di kiri dan kanan. Digeser berputar tanpa ujung.
+// Ketuk yang di tengah = main, ketuk yang di samping = geser ke sana. Narator menyebut nama game yang sedang di tengah.
+// dunia = pemandangan di belakangnya (pulau-gambar.js), mengikuti tempat yang sedang dimainkan. Game baru tanpa dunia memakai sanggar.
+const DUNIA_MENU = { kartu: "angkasa", tangkap: "awan", tulis: "buku", warna: "sanggar", kata: "kebun", balap: "arena", angka: "laut" };
+const URUTAN_MENU = ["angka", "kata", "tulis", "tangkap", "kartu", "balap", "warna"];
+const korsel = (() => {
+  let luar, kartu = [], latar = [], daftar = [], n = 0, pos = 0, tuju = 0, raf = 0, terakhirT = 0, seret = null, tengah = -1, sebutT = 0, pergi = false;
+  const mod = i => ((i % n) + n) % n;
+  function latarGame(g, w, h) {
+    const D = PP.dunia[DUNIA_MENU[g.id] || "sanggar"], pl = g.pulau && g.pulau.kini(), t = D.tema ? D.tema(pl ? pl.p : 1) : { langit: ["#f9a8d4", "#fff1f2"] };
+    const l = t.langit || ["#7dd3fc", "#e0f7ff"], e = PP.el("div", "kr-latar", D.dalam ? D.dalam(pl ? pl.p : 1, w, h, [[w * 0.5, h * 0.94], [w * 0.36, h * 0.66], [w * 0.62, h * 0.42], [w * 0.5, h * 0.3]]) : "");
+    e.style.background = `linear-gradient(${l[0]}, ${l[1]} 45%)`;
+    return e;
+  }
+  function gambar() {
+    luar = $("game-grid");
+    const lama = daftar[mod(tengah)], w = luar.clientWidth || 360, h = luar.clientHeight || 400;
+    luar.innerHTML = "";
+    daftar = GAMES.slice().sort((a, b) => (URUTAN_MENU.indexOf(a.id) + 1 || 99) - (URUTAN_MENU.indexOf(b.id) + 1 || 99));
+    n = daftar.length; pergi = false; seret = null;
+    const mulai = Math.max(0, daftar.findIndex(g => g.id === (lama ? lama.id : S.terakhir)));
+    const sisi = Math.round(Math.min(w * 0.66, h - 104, 340));                                  // papan nama butuh sekitar 90 piksel di bawah kartu
+    luar.style.setProperty("--sisi", sisi + "px");
+    latar = daftar.map(g => { const e = latarGame(g, w, h); luar.append(e); return e; });
+    kartu = daftar.map(g => {
+      const D = PP.dunia[DUNIA_MENU[g.id] || "sanggar"], pl = g.pulau && g.pulau.kini(), e = PP.el("button", "kr-kartu");
+      e.dataset.id = g.id;
+      e.style.setProperty("--c1", g.c1); e.style.setProperty("--c2", g.c2);
+      let titik = "";
+      if (pl) for (let k = 1; k <= PP.LEVEL_PER_PULAU; k++) titik += `<i class="${k < pl.l ? "on" : ""}"></i>`;
+      e.innerHTML = `<span class="kr-ubin"><span class="kr-dunia">${D.tempat(pl ? pl.p : 1)}</span><em>${g.icon}</em></span><span class="kr-papan"><b>${g.name}</b><small>${pl ? `${g.pulau.sebut} ${pl.p} · Level ${pl.l}` : g.noLevel ? "Bebas" : "Level " + PP.level(g.id)}</small>${titik ? `<span class="kr-titik">${titik}</span>` : ""}</span>`;
+      luar.append(e);
+      return e;
     });
-    peta.append(b);
-  });
-  taruh(tempat[S.terakhir] ? S.terakhir : "angka");
-  peta.append(panda);
-  luar.append(peta);
-  // layar pendek: petanya bisa digulir, mulai dari tempat Panda
-  requestAnimationFrame(() => { const p = tempat[S.terakhir] || tempat.angka; luar.scrollTop = peta.offsetHeight * p.y / 100 - luar.clientHeight / 2; });
-}
+    pos = tuju = mulai; tengah = -1;
+    atur(true);
+  }
+  // letakkan semua kartu menurut jaraknya dari tengah
+  function atur(diam) {
+    const lebar = parseFloat(luar.style.getPropertyValue("--sisi")) || 200;
+    kartu.forEach((e, i) => {
+      let d = mod(i - pos); if (d > n / 2) d -= n;
+      const j = Math.abs(d), m = Math.min(1, j);
+      if (j > 2.1) { e.style.visibility = "hidden"; return; }
+      e.style.visibility = "";
+      e.style.transform = `translate(-50%, -50%) translateX(${(d * lebar * (0.77 - 0.12 * Math.max(0, j - 1))).toFixed(1)}px) perspective(900px) rotateY(${(-Math.max(-1, Math.min(1, d)) * 38).toFixed(1)}deg) scale(${(1 - 0.42 * m).toFixed(3)})`;
+      e.style.opacity = Math.max(0, 1 - 0.5 * m - Math.max(0, j - 1) * 0.6).toFixed(3);
+      e.style.zIndex = 20 - Math.round(j * 6);
+    });
+    const t = mod(Math.round(pos));
+    if (t === tengah) return;
+    tengah = t;
+    kartu.forEach((e, i) => e.classList.toggle("pilih", i === t));
+    latar.forEach((e, i) => e.classList.toggle("tampak", i === t));
+    if (diam) return;
+    PP.sfx.tap();
+    clearTimeout(sebutT);                                                                        // disebut setelah gesernya mereda, jadi geser cepat tidak membuat narator menumpuk
+    sebutT = setTimeout(() => { if (!active && !pergi) PP.speak(daftar[tengah].name + "!"); }, 260);
+  }
+  function jalan(ts) {
+    raf = 0;
+    const dt = Math.min(0.05, terakhirT ? (ts - terakhirT) / 1000 : 0.016); terakhirT = ts;
+    pos += (tuju - pos) * (1 - Math.exp(-dt * 13));
+    if (Math.abs(tuju - pos) < 0.003) { pos = tuju = mod(tuju); terakhirT = 0; atur(); return; }
+    atur();
+    raf = requestAnimationFrame(jalan);
+  }
+  const gerak = ke => { tuju = ke; if (!raf) { terakhirT = 0; raf = requestAnimationFrame(jalan); } };
+  function main() {
+    if (pergi || active) return;
+    const g = daftar[tengah];
+    pergi = true;
+    clearTimeout(sebutT);
+    PP.sfx.pop();
+    S.terakhir = g.id; PP.save();
+    kartu[tengah].classList.add("mulai");
+    setTimeout(() => { if (!active) PP.openGame(g.id); }, 220);
+  }
+  function pasang() {
+    const el = $("game-grid");
+    el.addEventListener("pointerdown", e => {
+      if (seret || pergi || (e.pointerType === "mouse" && e.button !== 0)) return;
+      cancelAnimationFrame(raf); raf = 0;
+      const k = e.target.closest && e.target.closest(".kr-kartu");
+      seret = { id: e.pointerId, x0: e.clientX, x: e.clientX, t: e.timeStamp, v: 0, awal: pos, geser: false, kena: k ? kartu.indexOf(k) : -1, lebar: (parseFloat(el.style.getPropertyValue("--sisi")) || 200) * 0.77 };
+      try { el.setPointerCapture(e.pointerId); } catch (x) {}
+    });
+    el.addEventListener("pointermove", e => {
+      const s = seret;
+      if (!s || e.pointerId !== s.id) return;
+      if (!s.geser && Math.abs(e.clientX - s.x0) > 9) s.geser = true;
+      if (!s.geser) return;
+      const dt = Math.max(1, e.timeStamp - s.t);
+      s.v = s.v * 0.6 + ((e.clientX - s.x) / dt) * 0.4;                                          // piksel per milidetik
+      s.x = e.clientX; s.t = e.timeStamp;
+      pos = s.awal - (e.clientX - s.x0) / s.lebar;
+      atur();
+    });
+    const lepas = e => {
+      const s = seret;
+      if (!s || e.pointerId !== s.id) return;
+      seret = null;
+      if (s.geser) {
+        const v = e.timeStamp - s.t > 90 ? 0 : s.v, asal = Math.round(s.awal);
+        let ke = Math.round(pos - v * 190 / s.lebar);
+        if (ke === asal && Math.abs(pos - s.awal) > 0.16) ke = asal + Math.sign(pos - s.awal);     // jari anak sering menggeser pendek
+        return gerak(Math.max(asal - 3, Math.min(asal + 3, ke)));
+      }
+      if (e.type === "pointercancel" || s.kena < 0) return gerak(Math.round(pos));
+      if (s.kena === tengah && Math.abs(pos - Math.round(pos)) < 0.25) { gerak(Math.round(pos)); return main(); }
+      let d = mod(s.kena - pos); if (d > n / 2) d -= n;
+      gerak(Math.round(pos + d));
+    };
+    el.addEventListener("pointerup", lepas);
+    el.addEventListener("pointercancel", lepas);
+    addEventListener("resize", () => { if (!active && n) gambar(); });
+  }
+  pasang();
+  return { gambar, info: () => ({ tengah: daftar[tengah] && daftar[tengah].id, daftar: daftar.map(g => g.id) }) };
+})();
+PP.korsel = korsel;
 function renderMenu() {
   $("menu-stars").textContent = S.stars;
   $("menu-trophies").textContent = S.trophies;
   $("book-count").textContent = S.stickers.length + "/" + ALL_STICKERS.length;
-  petaMenu();
+  korsel.gambar();
   // Telur
   const ready = S.eggsReady;
   const cost = HARGA_TELUR(S.openedEggs + ready);

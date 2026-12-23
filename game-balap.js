@@ -12,10 +12,10 @@
   let LEN = 600;
   // Keseimbangan: gain/loss dalam detik waktu tempuh. Turbo x1.5 (+0.5 per detik), batu x0.5 (-0.5 per detik), salah jawab x0.6 (-0.4 per detik)
   const BOOST_MUL = 1.5, STUMBLE_MUL = 0.5, SLOW_MUL = 0.6, LULUS = 0.6, LPP = PP.LEVEL_PER_PULAU;
-  // aturan satu balapan. n = jumlah soal, opp = kekuatan lawan, gap = jarak antar benda di jalan (detik), laju = kecepatan
+  // aturan satu balapan. n = jumlah soal, gap = jarak antar benda di jalan (detik), laju = kecepatan
   function aturan(p, l) {
     const k = p - 1 + (l - 1) / LPP, final = l === LPP;
-    return { p, l, final, n: final ? 6 : p > 4 ? 5 : 4, opp: Math.min(1.04, 0.955 + k * 0.006), gap: Math.max(1.8, 3.2 - k * 0.1), laju: Math.min(15.5, 10 + k * 0.4) };
+    return { p, l, final, n: final ? 6 : p > 4 ? 5 : 4, gap: Math.max(1.8, 3.2 - k * 0.1), laju: Math.min(15.5, 10 + k * 0.4) };
   }
   const SCENE = { kota: "kota", hutan: "hutan", pantai: "pantai", salju: "salju", angkasaA: "angkasa" };
   // langit berganti tiap lima arena: siang, senja, malam
@@ -79,7 +79,7 @@
       case "awal": { const w = kata()[0], L = w.kata[0], x = PP.sample([..."ABCDEGHIJKLMNOPRSTUW"].filter(z => z !== L), 2); return { ask: `${w.gambar} Huruf depannya?`, say: `${w.kata.toLowerCase()}. Huruf depannya apa?`, choices: papan(L, x, z => ({ label: z })) }; }
       case "kata": { const x = kata(); return { ask: `${x[0].gambar} Mana tulisannya?`, say: `Mana tulisan ${x[0].kata.toLowerCase()}?`, choices: papan(x[0], x.slice(1), k => ({ label: k.kata })) }; }
       case "banding": { const x = PP.sample(Array.from({ length: 99 }, (_, k) => k + 1), 3).sort((a, b) => a - b), kecil = Math.random() < 0.5, t = kecil ? x[0] : x[2]; return { ask: `Ambil angka TER${kecil ? "KECIL" : "BESAR"}!`, say: `Ambil angka yang paling ${kecil ? "kecil" : "besar"}!`, choices: papan(t, x.filter(v => v !== t), n => ({ label: String(n) })) }; }
-      case "lawan": { const q = PP.pick(KATA_LAWAN.filter(x => x[0].length < 8 && x[1].length < 8)), f = R(0, 1), no = PP.sample(KATA_LAWAN.filter(x => x !== q && x[f].length < 8).map(x => x[f]), 2); return { ask: `Lawan kata ${q[f].toUpperCase()}?`, say: `Lawan kata ${q[f]} apa?`, choices: papan(q[1 - f], no, k => ({ label: k })) }; }
+      case "lawan": { const q = PP.pick(KATA_LAWAN.filter(x => x[0].length < 8 && x[1].length < 8)), f = R(0, 1), no = PP.sample([...new Set(KATA_LAWAN.filter(x => !x.includes(q[f]) && x[f].length < 8 && x[f] !== q[1 - f]).map(x => x[f]))], 2); return { ask: `Lawan kata ${q[f].toUpperCase()}?`, say: `Lawan kata ${q[f]} apa?`, choices: papan(q[1 - f], no, k => ({ label: k })) }; }
       case "tambah10": return plus(10);
       case "kurang10": return minus(10);
       case "tambah20": return plus(20);
@@ -442,10 +442,10 @@
       m.position.x = LANES[lane];
       m.position.z = i === 0 ? 0 : -1.5;
       W.scene.add(m);
-      return { r, m, z: m.position.z, lane, x: LANES[lane], speed: 0, boost: 0, slow: 0, stumble: 0, done: false, time: 0 };
+      return { r, m, z: m.position.z, lane, x: LANES[lane], speed: 0, boost: 0, slow: 0, stumble: 0, done: false, time: 0, ai: i ? lawanBaru(i - 1) : null };
     });
     const gates = qTimes.map(q => ({ z: -q * cfg.laju, shown: false, rep: false, boards: [], fade: 0 }));
-    T = { renderer, camera, W, racers, cfg, veh, scName, gates, gi: 0, phase: "count", t: 0, rt: 0, correct: 0, asked: 0, skipped: 0, starsGot: 0, rocksHit: 0, qi: 0, finishOrder: [], qActive: null, hideT: 0, tok };
+    T = { renderer, camera, W, racers, cfg, veh, scName, gates, gi: 0, phase: "count", t: 0, rt: 0, correct: 0, asked: 0, skipped: 0, starsGot: 0, petir: 0, rocksHit: 0, qi: 0, finishOrder: [], qActive: null, hideT: 0, tok };
     const resize = () => {
       const w = canvas.clientWidth, h = canvas.clientHeight;
       renderer.setSize(w, h, false);
@@ -594,6 +594,42 @@
     });
   }
 
+  // ---------------- LAWAN ----------------
+  // Lawan menempel pemain dan bergantian menyalip sepanjang lomba. Turbo tetap membuat pemain lepas ke depan, lalu dikejar lagi.
+  // Setelah soal terakhir, tiap lawan menuju posisi akhirnya: makin bagus jawaban pemain makin besar peluang menang,
+  // ditambah nasib lawan hari itu (diundi sekali saat start). Diukur dengan simulasi: hampir semua benar menang sekitar 6-7 dari 10.
+  const PAR = 0.76, TAJAM = 26, NASIB = 6.5;
+  const undi = () => { let t = 0; for (let i = 0; i < 6; i++) t += Math.random(); return (t - 3) / 0.707; };       // sebaran normal
+  const nilaiLari = T => (T.asked ? T.correct / T.asked : 0.6) + Math.max(-0.12, Math.min(0.12, T.starsGot * 0.015 + T.petir * 0.03 - T.rocksHit * 0.05));
+  function lawanBaru(k) { return { irama: 13 + Math.random() * 5, fase: k * Math.PI + (Math.random() - 0.5), lebar: 5.5 + Math.random() * 2.5, nasib: undi() * NASIB - k * 3, pikir: 0 }; }
+  function lawanJalan(o, k, me, T, dt, racing) {
+    const base = T.cfg.laju;
+    if (o.done) { o.z -= base * 0.4 * dt; return; }
+    let f = 1;
+    if (racing && !me.done) {
+      const depan = me.z - o.z, akhir = T.gi >= T.gates.length, nilai = nilaiLari(T);                              // depan: positif = lawan di depan pemain
+      let mau;
+      if (akhir) {
+        mau = (PAR - nilai) * TAJAM + o.ai.nasib;
+        mau = Math.sign(mau || 1) * Math.max(2.5, Math.min(12, Math.abs(mau)));                                    // jangan seri
+      } else {
+        mau = Math.sin(T.rt * 2 * Math.PI / o.ai.irama + o.ai.fase) * o.ai.lebar * Math.min(1, T.rt / 6) + Math.max(-3, Math.min(3, (0.7 - nilai) * 8));
+      }
+      f = 1 + Math.max(akhir ? -0.4 : -0.35, Math.min(akhir ? 0.62 : 0.4, (mau - depan) * (akhir ? 0.12 : 0.07)));
+    }
+    o.boost = f > 1.2 ? 0.1 : 0;                                                                                    // nyala api saat mengejar
+    o.speed += (base * f - o.speed) * Math.min(1, dt * 2.5);
+    o.z -= o.speed * dt;
+    // pilih jalur: tidak menumpuk dengan pembalap lain dan menghindari batu
+    o.ai.pikir -= dt;
+    if (racing && o.ai.pikir <= 0) {
+      o.ai.pikir = 0.25;
+      const lain = T.racers.filter(x => x !== o && Math.abs(x.z - o.z) < 6), biaya = i =>
+        lain.reduce((t, x) => t + (x.lane === i ? (x === me ? 12 : 8) : 0), 0) + (T.W.items.some(x => !x.got && x.type === "rock" && x.lane === i && x.z < o.z + 1 && x.z > o.z - 16) ? 9 : 0) + Math.abs(i - o.lane) * 1.5 + (Math.random() < 0.06 ? -4 : 0);
+      o.lane = [0, 1, 2].map(i => [biaya(i), i]).sort((x, y) => x[0] - y[0])[0][1];
+    }
+  }
+
   function update(dt) {
     const base = T.cfg.laju;
     const me = T.racers[0];
@@ -611,24 +647,7 @@
     if (me.stumble > 0) { sp *= STUMBLE_MUL; me.stumble -= dt; }
     me.speed += (sp - me.speed) * Math.min(1, dt * 3);
     if (!me.done) me.z -= me.speed * dt;
-    // lawan: kecepatan dasar setara pemain, irama sendiri, kadang menabrak batu atau dapat turbo,
-    // dan penyesuaian posisi yang kecil (supaya tidak mustahil dikejar dan tidak terlalu jauh tertinggal)
-    T.racers.slice(1).forEach((o, k) => {
-      if (o.done) { o.z -= base * 0.4 * dt; return; }
-      const gap = o.z - me.z; // positif = lawan di belakang
-      if (racing) {
-        if (o.stumble <= 0 && o.boost <= 0) {
-          if (Math.random() < dt * 0.05) o.stumble = 2.0;
-          else if (Math.random() < dt * 0.05) o.boost = 1.6;
-        }
-      }
-      let f = T.cfg.opp + (k ? -0.02 : 0.02) + Math.max(-0.06, Math.min(0.08, gap * 0.004));
-      if (o.boost > 0) { f *= BOOST_MUL; o.boost -= dt; }
-      if (o.stumble > 0) { f *= STUMBLE_MUL; o.stumble -= dt; }
-      o.speed += (base * f - o.speed) * Math.min(1, dt * 2);
-      o.z -= o.speed * dt;
-      if (Math.random() < dt * 0.25) o.lane = PP.rand(0, 2);
-    });
+    T.racers.slice(1).forEach((o, k) => lawanJalan(o, k, me, T, dt, racing));
     T.racers.forEach((r, idx) => {
       r.x += (LANES[r.lane] - r.x) * Math.min(1, dt * 6);
       r.m.position.x = r.x;
@@ -658,6 +677,7 @@
         me.boost = Math.max(me.boost, 0.6); // bintang: +0,3 detik
       } else {
         it.obj.visible = false;
+        T.petir++;
         me.boost = Math.max(me.boost, 1.6); // petir: +0,8 detik
         PP.sfx.zing();
         pop("⚡ Ngebut!", 900);
@@ -761,7 +781,7 @@
     main(p, l, el, a) { stage = el; api = a; R0 = aturan(p, l); showSelect(); },
     berhenti
   });
-  PP.balapUji = { genQuestion, aturan, materiDi, T: () => T, durasi: () => DURASI };
+  PP.balapUji = { lawanJalan, lawanBaru, LANES, genQuestion, aturan, materiDi, T: () => T, durasi: () => DURASI };
   PP.daftar({
     id: "balap", name: "Balapan Panda", desc: "Balap 3D sambil jawab", icon: "🏎️", c1: "#fbbf24", c2: "#f97316",
     music: "balap", pulau: P, start: P.start, stop: P.stop
