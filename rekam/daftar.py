@@ -20,6 +20,13 @@ UMUM="""()=>{const C={},K=[];const catat=(t,n)=>PP.rekaman.rencana(t).forEach(k=
  catat(`Halo ${nm}! Yuk kumpulkan bintang dan buka telur kejutan!`,300);catat(`Hai ${nm}! Pilih permainan yang kamu suka!`,300);
  ["Ketuk telurnya tiga kali!","Hore!","Kamu dapat stiker!","Kamu dapat stiker emas!","Wah!","Buka telur kejutan untuk dapat stiker ini!","Halo! Suara pemandu sudah berfungsi.","Siap-siap!","Yuk!","Betul! Turbo!","Hebat! Ngebut!","Pintar! Wuuush!","Belum tepat! Yuk kejar!","Pilih kendaraanmu!","Yuk balapan!","Balapan final!","Bagus Karin!","Keren sekali!","Hebat!","Bagus sekali Karin! Gambarmu jadi hidup!","Nyam nyam!","Ketuk hadiahnya!","Hore! Level selesai!","Level terakhir!"].forEach(x=>catat(x,200));
  PP.games.forEach(g=>catat(g.name+'!',400));
+ // Gambar Hidup: soal warna, kuas hias, galeri, toko
+ {const W=["merah","jingga","kuning","hijau","biru","ungu","merah muda","cokelat","hitam","biru muda","abu-abu","hijau muda"],A=Object.values(GAMBAR_ARTS),NUM=["nol","satu","dua","tiga","empat","lima"];
+  W.forEach(w=>{catat(w,200);catat(`Warnai badan dengan warna ${w}!`,60)});
+  A.forEach(a=>{catat(a.nama,25);a.parts.forEach(q=>catat(`Warnai ${q.n} dengan warna merah!`,12))});
+  ["Kuas pelangi","Kuas bintang","Kuas polkadot","Kuas garis-garis","Kuas biasa","Yuk hias gambarmu!","Mau ke dunia mana?","Mau mewarnai apa?","Warnai gambarnya!","Warnai dulu yuk!"].forEach(x=>catat(x,150));
+  ["Warnai satu gambar dulu yuk!","Pilih gambarmu!","Belum ada gambar. Yuk mewarnai!","Ini kesayanganmu!","Tidak jadi kesayangan","Ini kesayangan, tidak dijual"].forEach(x=>catat(x,40));
+  for(let n=1;n<6;n++)catat(`Terjual! Kamu dapat ${NUM[n]} bintang. Terima kasih!`,20)}
  ["Hampir! Coba lagi yuk!","Pelan-pelan, kamu pasti bisa!","Yuk coba sekali lagi!","Tulis yang besar dan pelan yuk!","Jangan dicoret-coret ya. Tulis pelan-pelan!","Ikuti bayangannya pelan-pelan yuk!","Lihat bayangannya, yuk ikuti!","Tulis dulu yuk!","Tulis yang besar yuk!","Itu huruf kecil. Yuk tulis huruf besarnya!","Huruf pertama pakai huruf besar. Lihat bayangannya!","Kata berikutnya!","Yuk kejar!","Belum tepat!","Hore! Kamu juara satu! Hebat sekali!","Juara dua! Hebat, hampir juara satu!","Juara tiga! Yuk coba lagi, pasti bisa lebih cepat!","Yuk balap lagi!"].forEach(x=>catat(x,150));
  for(let l=1;l<=5;l++){catat(`Yuk main level ${l}!`,250);if(l>1)catat(`Level ${l} masih terkunci. Selesaikan level ${l-1} dulu yuk!`,40)}catat('Yuk main level satu!',250);
  for(const g of PP.games)if(g.pulau){const D=PP.dunia[{kata:'kebun',tulis:'buku',tangkap:'awan',kartu:'angkasa',balap:'arena',angka:'laut'}[g.id]],s=D.sebut;catat(`Yuk mulai petualangan dari ${s} satu!`,120);catat(`Lanjutkan petualanganmu, atau pilih ${s}!`,200);

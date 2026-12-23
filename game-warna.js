@@ -92,13 +92,22 @@
   }
   // Tiap dunia memuat paling banyak PER_DUNIA gambar. Kalau penuh, anak diminta menjual satu
   // sebelum mewarnai lagi (lihat TOKO), jadi tidak ada gambar yang hilang sendiri.
-  // Batas huruf hanya pengaman jatah simpanan browser: 48 gambar penuh coretan masih di bawahnya.
+  // Batas huruf hanya pengaman jatah simpanan browser: 48 gambar yang dihias penuh masih di bawahnya.
   function saveAll(a) {
     const n = {};
     a = a.filter(x => (n[ARTS[x.t].dunia] = (n[ARTS[x.t].dunia] || 0) + 1) <= PER_DUNIA);
     let s = JSON.stringify(a);
     while (a.length > 1 && s.length > MAKS_HURUF) { a.pop(); s = JSON.stringify(a); }
     try { localStorage.setItem(KEY, s); } catch (e) { if (a.length > 1) { a.pop(); saveAll(a); } }
+  }
+  // Gambar yang penuh hiasan terlalu besar sebagai PNG: disimpan sebagai JPEG berlatar putih (tampilannya sama karena
+  // makeSprite selalu mengalasi putih), l = semua bagian diwarnai, karena JPEG tidak menyimpan bagian yang kosong.
+  function berkas(c, a) {
+    const png = c.toDataURL("image/png");
+    if (png.length < 30000) return { png };
+    const j = newCanvas(c.width), g = j.getContext("2d");
+    g.fillStyle = "#fff"; g.fillRect(0, 0, c.width, c.width); g.drawImage(c, 0, 0);
+    return { png: j.toDataURL("image/jpeg", 0.85), l: lengkap(a, c) ? 1 : 0 };
   }
   const milik = id => loadAll().filter(x => ARTS[x.t].dunia === id);
   const penuh = id => milik(id).length >= PER_DUNIA;
@@ -245,6 +254,50 @@
     if (PP.alive(t) && sp.length) showScene(d, sp);
   }
 
+  // ---------------- KUAS HIAS ----------------
+  // Hiasan yang tidak bisa dibuat Isi. Warnanya mengikuti warna yang dipilih (pelangi berwarna sendiri);
+  // bintang, polkadot, dan garis diberi putih supaya tetap kelihatan di atas warna yang sama.
+  const KUAS = [["pelangi", "Kuas pelangi"], ["bintang", "Kuas bintang"], ["polkadot", "Kuas polkadot"], ["garis", "Kuas garis-garis"], ["biasa", "Kuas biasa"]];
+  const JARAK = { bintang: 11, polkadot: 7.5, garis: 3 };
+  const goresBaru = () => ({ d: 0, sisa: 0, n: 0 });
+  function cap(g, kuas, hex, x, y, arah, n) {
+    if (kuas === "polkadot") {
+      const sisi = n % 2 ? 3.4 : -3.4, q = n % 3 ? 2.1 : 2.9;
+      g.beginPath(); g.arc(x - Math.sin(arah) * sisi, y + Math.cos(arah) * sisi, q, 0, 7);
+    } else {
+      const q = n % 2 ? 3.6 : 5, a0 = n * 0.7;
+      g.beginPath();
+      for (let i = 0; i < 10; i++) { const a = a0 + i * Math.PI / 5, k = i % 2 ? q * 0.48 : q; g[i ? "lineTo" : "moveTo"](x + Math.cos(a) * k, y + Math.sin(a) * k); }
+      g.closePath();
+    }
+    g.lineWidth = 1.7; g.lineJoin = "round"; g.strokeStyle = "#fff"; g.stroke();
+    g.fillStyle = hex; g.fill();
+  }
+  // satu ruas goresan dari p1 ke p2 (satuan 0..100). st menyimpan jarak supaya coraknya menyambung antar ruas.
+  function gores(g, kuas, hex, p1, p2, st) {
+    const dx = p2.x - p1.x, dy = p2.y - p1.y, L = Math.hypot(dx, dy), arah = Math.atan2(dy, dx), awal = st.d === 0 && st.n === 0;
+    if (kuas === "biasa" || kuas === "pelangi") {
+      g.lineWidth = BRUSH; g.lineCap = g.lineJoin = "round";
+      const m = kuas === "biasa" ? 1 : Math.max(1, Math.ceil(L / 1.5));
+      for (let i = 0; i < m; i++) {
+        g.strokeStyle = kuas === "biasa" ? hex : `hsl(${Math.round((st.d + L * i / m) * 6) % 360} 90% 58%)`;
+        g.beginPath(); g.moveTo(p1.x + dx * i / m, p1.y + dy * i / m); g.lineTo(p1.x + dx * (i + 1) / m + 0.02, p1.y + dy * (i + 1) / m); g.stroke();
+      }
+      st.d += L; st.n++;
+      return;
+    }
+    const J = JARAK[kuas];
+    if (awal && kuas !== "garis") { cap(g, kuas, hex, p1.x, p1.y, arah, st.n++); st.sisa = J; }
+    if (awal && kuas === "garis" && L < 0.01) { g.fillStyle = "#fff"; g.fillRect(p1.x - 4.5, p1.y - 4.5, 9, 9); g.fillStyle = hex; g.fillRect(p1.x - 4.5, p1.y - 4.5, 3, 9); g.fillRect(p1.x + 1.5, p1.y - 4.5, 3, 9); return; }
+    let t = awal && kuas === "garis" ? 0 : st.sisa;
+    for (; t <= L; t += J) {
+      const x = p1.x + dx * t / L, y = p1.y + dy * t / L;
+      if (kuas === "garis") { g.save(); g.translate(x, y); g.rotate(arah); g.fillStyle = st.n++ % 2 ? "#fff" : hex; g.fillRect(-J / 2 - 0.2, -BRUSH / 2, J + 0.4, BRUSH); g.restore(); }
+      else cap(g, kuas, hex, x, y, arah, st.n++);
+    }
+    st.sisa = t - L; st.d += L;
+  }
+
   // ---------------- MEWARNAI ----------------
   function showColoring(type) {
     const d0 = duniaDari(type);
@@ -262,8 +315,8 @@
     stage.appendChild(wrap);
     const dock = PP.el("div", "wr-dock", "");
     const tools = PP.el("div", "wr-tools", `
-      <button data-m="coret" class="on">🖌️<small>Coret</small></button>
-      <button data-m="isi">🪣<small>Isi</small></button>
+      <button data-m="isi" class="on">🪣<small>Isi</small></button>
+      <button data-m="hias">🖌️<small>Hias</small></button>
       <button data-m="hapus">🧽<small>Hapus</small></button>
       <button data-m="ulang">🗑️<small>Ulang</small></button>`);
     const pal = PP.el("div", "wr-pal", "");
@@ -272,11 +325,15 @@
       s.style.background = hex; s.dataset.i = i;
       pal.appendChild(s);
     });
+    // rak kuas muncul di bawah gambar hanya saat Hias dipilih
+    const rak = PP.el("div", "wr-kuas");
+    KUAS.forEach(([id]) => { const b = PP.el("button"), c = newCanvas(120, 88); b.dataset.k = id; b.appendChild(c); rak.appendChild(b); });
+    wrap.appendChild(rak);
     dock.appendChild(tools); dock.appendChild(pal);
     stage.appendChild(dock);
 
     const paint = newCanvas(SZ), pg = paint.getContext("2d"), vg = view.getContext("2d");
-    let mode = "coret", ci = 4, drawing = false, lastPt = null, ch = null, chDone = 0, stars = 0, busy = false, lastTs = 0;
+    let mode = "isi", kuas = "pelangi", gs = goresBaru(), ci = 4, drawing = false, lastPt = null, ch = null, chDone = 0, stars = 0, busy = false, lastTs = 0;
     const sudah = new Set();
     const myTok = tok;
     // jendela pandang (satuan 0..100) yang meluncur ke bagian yang sedang ditantang
@@ -307,12 +364,30 @@
     }
     function stroke(p1, p2, erase) {
       pg.save(); pg.scale(U, U);
-      pg.lineWidth = BRUSH; pg.lineCap = "round"; pg.lineJoin = "round";
-      if (erase) pg.globalCompositeOperation = "destination-out";
-      pg.strokeStyle = erase ? "#000" : COLORS[ci][1];
-      pg.beginPath(); pg.moveTo(p1.x, p1.y); pg.lineTo(p2.x + 0.02, p2.y); pg.stroke();
-      if (!erase) { pg.globalCompositeOperation = "destination-in"; pg.drawImage(a.siluet, 0, 0, 100, 100); }   // coretan di luar gambar dibuang
+      if (erase) {
+        pg.lineWidth = BRUSH; pg.lineCap = "round"; pg.lineJoin = "round";
+        pg.globalCompositeOperation = "destination-out";
+        pg.beginPath(); pg.moveTo(p1.x, p1.y); pg.lineTo(p2.x + 0.02, p2.y); pg.stroke();
+      } else {
+        gores(pg, kuas, COLORS[ci][1], p1, p2, gs);
+        pg.globalCompositeOperation = "destination-in"; pg.drawImage(a.siluet, 0, 0, 100, 100);   // hiasan di luar gambar dibuang
+      }
       pg.restore();
+    }
+    function gambarRak() {
+      rak.classList.toggle("tampak", mode === "hias");
+      rak.querySelectorAll("button").forEach(b => {
+        b.classList.toggle("on", b.dataset.k === kuas);
+        const g = b.firstChild.getContext("2d"), st = goresBaru();
+        g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, 120, 88); g.scale(4.3, 4.3);
+        let q = { x: 5, y: 13.4 };
+        for (let i = 1; i <= 12; i++) { const n = { x: 5 + i * 1.55, y: 10.2 + Math.cos(i / 12 * 6.28) * 3.2 }; gores(g, b.dataset.k, COLORS[ci][1], q, n, st); q = n; }
+      });
+    }
+    function pakai(m) {
+      mode = m;
+      tools.querySelectorAll("button").forEach(x => x.classList.toggle("on", x.dataset.m === m));
+      gambarRak();
     }
     function fillAt(p) {
       scratch.setTransform(U, 0, 0, U, 0, 0);
@@ -341,7 +416,8 @@
     function nextChallenge() {
       if (chDone >= nTantang) {
         ch = null; fitTarget();
-        say("Bebas! Warnai sesukamu!");
+        pakai("hias");
+        say("Yuk hias gambarmu!");
         return;
       }
       let cand = a.parts.filter(p => p.probes.length > 3 && !sudah.has(p));
@@ -372,7 +448,7 @@
       e.preventDefault();
       const p = pt(e);
       if (mode === "isi") { fillAt(p); afterPaint(); return; }
-      drawing = true; lastPt = p;
+      drawing = true; lastPt = p; gs = goresBaru();
       try { view.setPointerCapture(e.pointerId); } catch (x) {}
       stroke(p, p, mode === "hapus");
     });
@@ -389,13 +465,18 @@
     tools.querySelectorAll("button").forEach(b => PP.tapNow(b, () => {
       const m = b.dataset.m;
       if (m === "ulang") { pg.clearRect(0, 0, SZ, SZ); PP.sfx.flip(); return; }
-      mode = m; PP.sfx.tap();
-      tools.querySelectorAll("button").forEach(x => x.classList.toggle("on", x === b));
+      PP.sfx.tap(); pakai(m);
+    }));
+    rak.querySelectorAll("button").forEach((b, i) => PP.tapNow(b, () => {
+      kuas = b.dataset.k; gambarRak(); PP.sfx.tap();
+      PP.speak(KUAS[i][1]);
     }));
     pal.querySelectorAll(".wr-sw").forEach(s => PP.tapNow(s, () => {
       ci = +s.dataset.i;
       pal.querySelectorAll(".wr-sw").forEach(x => x.classList.toggle("on", x === s));
-      if (mode === "hapus") { mode = "coret"; tools.querySelectorAll("button").forEach(x => x.classList.toggle("on", x.dataset.m === "coret")); }
+      if (mode === "hapus") mode = "isi";
+      else if (mode === "hias" && kuas === "pelangi") kuas = "biasa";          // pelangi tidak memakai warna pilihan
+      pakai(mode);
       PP.sfx.tap();
       PP.speak(COLORS[ci][0]);
     }));
@@ -416,7 +497,7 @@
       const small = newCanvas(256); small.getContext("2d").drawImage(paint, 0, 0, 256, 256);
       const id = Date.now();
       const all = loadAll();
-      all.unshift({ id, t: type, png: small.toDataURL("image/png") });
+      all.unshift(Object.assign({ id, t: type }, berkas(small, a)));
       saveAll(all);
       const nm = PP.name();
       const kabarBaru = kabar.length ? ` Hore! ${kabar.join(" dan ")} terbuka!` : "";
@@ -448,6 +529,7 @@
       }
     }
     raf = requestAnimationFrame(frame);
+    gambarRak();
     cleanup = () => {};
     say("Warnai gambarnya!");
     setTimeout(() => { if (PP.alive(myTok) && !ch) nextChallenge(); }, 1800);
@@ -456,15 +538,18 @@
   // ---------------- KOLEKSI & TOKO LUKISAN PANDA ----------------
   // Harga: 1 bintang kalau baru sebagian diwarnai, sesuai tingkat gambar (1-5) kalau semua bagian diwarnai.
   // Hitungan kunci tidak berkurang saat gambar dijual.
-  async function harga(item) {
-    const a = ARTS[item.t], img = await imgOf(item.png);
-    prep(a);
-    if (!img) return 1;
+  function lengkap(a, img) {
     const N = 200, c = newCanvas(N), g = c.getContext("2d", { willReadFrequently: true });
     g.drawImage(img, 0, 0, N, N);
     const px = g.getImageData(0, 0, N, N).data;
-    const lengkap = a.parts.every(p => p.probes.length < 4 || p.probes.filter(([x, y]) => px[(y * 2 * N + x * 2) * 4 + 3] > 150).length >= p.probes.length * 0.5);
-    return lengkap ? a.tingkat : 1;
+    return a.parts.every(p => p.probes.length < 4 || p.probes.filter(([x, y]) => px[(y * 2 * N + x * 2) * 4 + 3] > 150).length >= p.probes.length * 0.5);
+  }
+  async function harga(item) {
+    const a = ARTS[item.t];
+    prep(a);
+    if (item.l !== undefined) return item.l ? a.tingkat : 1;
+    const img = await imgOf(item.png);
+    return img && lengkap(a, img) ? a.tingkat : 1;
   }
   const bintang = n => "⭐" + n;
   function kartuGambar(item, sisi) {

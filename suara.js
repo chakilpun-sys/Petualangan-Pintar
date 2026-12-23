@@ -40,6 +40,7 @@
     [/^kamu dapat stiker (emas )?(.+)$/i, (e, x) => [e ? "Kamu dapat stiker emas!" : "Kamu dapat stiker!", `${besar(x)}.`]],
     [/^kumpulkan (\d+) bintang lagi untuk membuka telur kejutan$/i, n => [`${n} bintang lagi.`, "Untuk membuka telur kejutan!"]],
     [/^(naik ke level) (\d+)$/i, (a, n) => ["Naik level!", `Level ${n}.`]],
+    [/^warnai (.+) dengan warna (.+)$/i, (x, w) => [`Warnai ${x}!`, `Pakai warna ${w}!`]],
     [/^(yang .+), atau (yang .+)$/i, (a, b) => [`${besar(a)}.`, `Atau ${b.toLowerCase()}?`]]
   ];
   function urai(k) {                                                // satu kalimat -> potongan pengganti, atau null

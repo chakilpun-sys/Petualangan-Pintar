@@ -131,6 +131,13 @@ Aplikasi edukasi untuk Karin (4 tahun), dibuat pemilik sendiri. PWA (HTML/CSS/JS
 - Permintaan pemilik: setelah narator menyebut warna, tombol warna yang benar dulu berdenyut. Sekarang tidak; anak mencari sendiri. Garis tepi jingga pada bagian yang harus diwarnai tetap ada.
 - Pengamatan pemilik: Karin hanya memakai Isi, kuas (Coret) tidak pernah. Isi jangan dihilangkan. Usulan kuas hias menunggu persetujuan.
 
+### 2026.12.23-n: kuas hias di Gambar Hidup
+- Disetujui pemilik. Karin selalu memakai Isi, jadi kuas tidak lagi bersaing dengan Isi: tombol Coret diganti **Hias** dengan 5 kuas (pelangi, bintang, polkadot, garis-garis, biasa). Alat awal sekarang Isi.
+- Setelah semua soal warna selesai: "Yuk hias gambarmu!" dan kuas pelangi langsung terpilih. Tidak ada benar salah, boleh langsung selesai.
+- Pelangi berwarna sendiri; kalau anak memilih warna saat memakai pelangi, berganti ke kuas biasa. Bintang, polkadot, garis diberi putih supaya kelihatan di atas warna yang sama.
+- Simpanan: gambar yang penuh hiasan disimpan sebagai JPEG (sekitar 21 ribu huruf, PNG bisa 80 ribu), supaya 48 gambar tetap muat dan tidak ada yang terhapus. `l` = semua bagian diwarnai (untuk harga di toko).
+- `rekam/daftar.py`: kalimat Gambar Hidup ternyata belum masuk daftar rekaman, sekarang masuk. "Warnai badan dengan warna kuning" direkam sebagai "Warnai badan! Pakai warna kuning!".
+
 ## Sudah dites di HP anak
 - Balapan Panda, Hitung Ceria, Susun Kata, Tangkap Benda, Kartu Ajaib: dinyatakan aman oleh pemilik (2026-12-16).
 - Gambar Hidup: pemilik sudah mencoba di HP anak (2026-12-17). Zoom dan layar penuh dinilai lebih baik (`-j`).
