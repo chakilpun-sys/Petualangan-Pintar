@@ -4,7 +4,7 @@
 // bintang/telur/stiker, naik-turun level, menu, pengaturan.
 // Setiap game mendaftar lewat PP.daftar({...}) di file game-*.js.
 // =====================================================================
-const APP_VERSION = "2026.12.23-j";
+const APP_VERSION = "2026.12.23-k";
 const MAX_LEVEL = 10;
 const BENAR_NAIK = 5;   // jawaban benar berturut-turut untuk naik level
 const SALAH_TURUN = 3;  // salah berturut-turut untuk turun level
@@ -239,6 +239,14 @@ const musicBus = AC.createGain();
 const sfxBus = AC.createGain();
 musicBus.connect(master);
 sfxBus.connect(master);
+// Jalur suara narator rekaman: dikeraskan 2x lalu dijaga supaya tidak pecah (hasilnya sekitar dua kali lebih kuat dari rekaman aslinya)
+const naratorBus = AC.createGain();
+naratorBus.gain.value = 2;
+{
+  const c = AC.createDynamicsCompressor();
+  c.threshold.value = -10; c.knee.value = 6; c.ratio.value = 12; c.attack.value = 0.002; c.release.value = 0.12;
+  naratorBus.connect(c); c.connect(AC.destination);
+}
 const MUSIC_VOL = 0.42;
 const MUSIC_DUCK = 0.12;
 musicBus.gain.value = MUSIC_VOL;
@@ -494,7 +502,7 @@ PP.speak = (text, opts = {}) => {
   R.henti();
   if (!R.cari(text)) return hp();                                   // belum ada rekamannya: suara HP seperti biasa
   if ("speechSynthesis" in window && (speechSynthesis.speaking || speechSynthesis.pending)) speechSynthesis.cancel();
-  return R.putar(text, AC, master, () => my === speechSeq, () => { PP.speaking = true; duck(true); }).then(ok => {
+  return R.putar(text, AC, naratorBus, () => my === speechSeq, () => { PP.speaking = true; duck(true); }).then(ok => {
     if (my !== speechSeq) return;
     if (!ok) return hp();
     PP.speaking = false; duck(false);

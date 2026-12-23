@@ -114,6 +114,11 @@ Aplikasi edukasi untuk Karin (4 tahun), dibuat pemilik sendiri. PWA (HTML/CSS/JS
 - Dibuang untuk direkam ulang: "Bukan A" (vokalnya jadi "eu"), "Tangkap yang berwarna oranye" dan "Pulau 8" (ujung terpotong karena kalimat terakhir di rekaman).
 - Perekam dibenahi: kalimat penutup yang tidak dipakai di akhir tiap permintaan; pemeriksa warna vokal untuk huruf A, I, U, E, O; pendapat kedua dari Whisper turbo untuk kata pendek yang salah dikenali ("Daun" terdengar "Down"), supaya kata yang sebenarnya benar tidak terus ditolak. Ditambah penyama ejaan bunyi (Clip = klip, konggang = kungkang). Total sore ini 690 kalimat.
 
+### 2026.12.23-k: narator dikeraskan, contoh huruf di Tulis disembunyikan
+- Pemilik melihat Karin main: suara rekaman kalah lantang dari Damayanti. Diukur: musik sudah turun saat narator bicara (sekitar 20 dB di bawah suara), penyebabnya rekaman terlalu pelan. Dibuat jalur `naratorBus` sendiri, naik sekitar 6,5 dB, puncak tetap di bawah batas pecah. Rekaman tidak perlu diulang.
+- Tulis: contoh huruf di atas kotak tidak tampil lagi untuk soal huruf; muncul sebentar hanya lewat tombol mata.
+- Temuan, menunggu persetujuan pemilik: coretan asal lolos di Tulis karena percobaan ke-6 selalu diloloskan; Balapan simulasi arena 1 dengan 90% jawaban benar = 98% juara 1 dan 91% waktu di depan; menu utama diminta jadi ikon besar geser kiri kanan.
+
 ## Sudah dites di HP anak
 - Balapan Panda, Hitung Ceria, Susun Kata, Tangkap Benda, Kartu Ajaib: dinyatakan aman oleh pemilik (2026-12-16).
 - Gambar Hidup: pemilik sudah mencoba di HP anak (2026-12-17). Zoom dan layar penuh dinilai lebih baik (`-j`).
