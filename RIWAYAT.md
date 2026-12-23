@@ -112,7 +112,7 @@ Aplikasi edukasi untuk Karin (4 tahun), dibuat pemilik sendiri. PWA (HTML/CSS/JS
 ### 2026-12-23 (sore): cicilan pertama dan pembenahan perekam
 - Jadwal pertama jalan (GitHub mulai telat 45 menit, wajar): 10 permintaan, 538 kalimat baru, total 648 setelah 3 dibuang.
 - Dibuang untuk direkam ulang: "Bukan A" (vokalnya jadi "eu"), "Tangkap yang berwarna oranye" dan "Pulau 8" (ujung terpotong karena kalimat terakhir di rekaman).
-- Perekam dibenahi: kalimat penutup yang tidak dipakai di akhir tiap permintaan; pemeriksa warna vokal untuk huruf A, I, U, E, O; pendapat kedua dari Whisper turbo untuk kata pendek yang salah dikenali ("Daun" terdengar "Down"), supaya kata yang sebenarnya benar tidak terus ditolak.
+- Perekam dibenahi: kalimat penutup yang tidak dipakai di akhir tiap permintaan; pemeriksa warna vokal untuk huruf A, I, U, E, O; pendapat kedua dari Whisper turbo untuk kata pendek yang salah dikenali ("Daun" terdengar "Down"), supaya kata yang sebenarnya benar tidak terus ditolak. Ditambah penyama ejaan bunyi (Clip = klip, konggang = kungkang). Total sore ini 690 kalimat.
 
 ## Sudah dites di HP anak
 - Balapan Panda, Hitung Ceria, Susun Kata, Tangkap Benda, Kartu Ajaib: dinyatakan aman oleh pemilik (2026-12-16).

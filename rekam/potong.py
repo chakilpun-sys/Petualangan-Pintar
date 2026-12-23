@@ -17,7 +17,20 @@ def ucap(t):
     return t[:1].upper() + t[1:]
 def rapi(t): return re.sub(r"[^a-z]", "", ucap(t).lower().replace("é", "e"))
 NAMA_HURUF = dict(a="a ah", b="be bé", c="ce che c", d="de", e="e eh ey", f="ef eff", g="ge", h="ha h", i="i ih e", j="je", k="ka k", l="el", m="em", n="en", o="o oh", p="pe", q="ki kiu q", r="er r", s="es", t="te", u="u uh", v="ve fe v f", w="we w", x="eks x", y="ye y", z="zet z set")
+# pengenal suara suka menulis kata Indonesia dengan ejaan Inggris yang bunyinya sama
+INGGRIS = {"down": "daun", "i am": "ayam", "clip": "klip", "blueberry": "bluberi", "strawberry": "stroberi", "strawberries": "stroberi", "cherry": "ceri", "taxi": "taksi", "juice": "jus", "cactus": "kaktus", "hello": "halo", "drum": "drum", "tee": "teh", "tea": "teh"}
+def bunyi(t):
+    """samakan huruf yang bunyinya nyaris sama di telinga pengenal: p/b, t/d, k/g, u/o, y/i"""
+    t = " ".join(ucap(t).lower().split())
+    for x, y in INGGRIS.items(): t = re.sub(r"\b%s\b" % x, y, t)
+    t = re.sub(r"[^a-z]", "", t).replace("sy", "s").replace("sh", "s"); t = re.sub(r"(.)\1+", r"\1", t.translate(str.maketrans("bdgqovyz", "ptkkufis")).replace("h", ""))
+    return t
 def mirip(a, b):
+    n = _mirip(a, b)
+    if n >= .8 or len(rapi(b)) < 3: return n
+    x, y = bunyi(a), bunyi(b)
+    return max(n, .9 * difflib.SequenceMatcher(None, x, y, autojunk=False).ratio()) if x and y else n      # tidak pernah lebih tinggi dari kecocokan yang persis
+def _mirip(a, b):
     a, b = rapi(a), rapi(b)
     if not a or not b: return 0
     if len(b) == 1 and (a == b or a in NAMA_HURUF[b].split()): return 1        # satu huruf: "N" boleh tertulis "en"
