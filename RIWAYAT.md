@@ -138,6 +138,17 @@ Aplikasi edukasi untuk Karin (4 tahun), dibuat pemilik sendiri. PWA (HTML/CSS/JS
 - Simpanan: gambar yang penuh hiasan disimpan sebagai JPEG (sekitar 21 ribu huruf, PNG bisa 80 ribu), supaya 48 gambar tetap muat dan tidak ada yang terhapus. `l` = semua bagian diwarnai (untuk harga di toko).
 - `rekam/daftar.py`: kalimat Gambar Hidup ternyata belum masuk daftar rekaman, sekarang masuk. "Warnai badan dengan warna kuning" direkam sebagai "Warnai badan! Pakai warna kuning!".
 
+### 2026.12.23-o: game 8, Warung Panda
+- Disetujui pemilik ("bagus, kerjakan, tapi jangan asal jadi"). Main jual beli: pembeli datang, menyebut pesanan, Karin mengambil barang ke keranjang, lalu ketuk centang untuk memberikan. Barang di keranjang bisa diketuk untuk dikembalikan. Tidak ada batas waktu.
+- Dunia **pasar** (Toko 1, 2, 3, ...): 11 toko (buah, mainan, kue, sayur, alat tulis, warung makan, baju, musik, dapur burger, kedai es krim, kedai sate buah). 6 pembeli per level, 5 level per toko, 25 toko bermateri lalu campuran tanpa habis.
+- Tangga: ambilkan satu, berapa banyak, dua macam, tambah & kurangi, ingat pesanan, memasak berlapis, baca pesanan, kenal uang, jumlah harga, uang kembalian, pasar ramai.
+- Saat salah, pembeli bilang apa yang kurang ("Apel masih kurang. 3 apel."), salah dua kali gambar pesanan diperlihatkan. Selama pembeli bicara, mengambil barang hanya berbunyi ting supaya pesanannya tidak terpotong. Kalau suara dimatikan, pesanan selalu bergambar.
+- File: `data-warung.js` (barang, harga, toko, materi), `game-warung.js`, dunia `pasar` di `pulau-gambar.js`, gaya `wp-*`. Barang baru = satu baris di `WARUNG_BARANG`.
+- Uang digambar sendiri (warna mirip rupiah, bergambar panda), bukan gambar uang asli.
+- Diuji: 18.000 pesanan diperiksa aturannya, robot main sampai tamat di 40-an level (benar, salah, ragu), ketuk acak, layar 320 sampai 414, pembaruan dari versi -n (bintang tetap), tanpa internet. Belum dites di iPhone Karin.
+- Pelajaran: `PP.sample(pool, 0)` mengembalikan satu benda, bukan kosong. Ketahuan dari gambar layar (materi "satu barang" memberi dua barang), bukan dari uji aturan.
+- `rekam/daftar.py`: kalimat Warung Panda masuk; kalimat yang sangat jarang tidak dibawa terus. Total sekitar 8.700 kalimat.
+
 ## Sudah dites di HP anak
 - Balapan Panda, Hitung Ceria, Susun Kata, Tangkap Benda, Kartu Ajaib: dinyatakan aman oleh pemilik (2026-12-16).
 - Gambar Hidup: pemilik sudah mencoba di HP anak (2026-12-17). Zoom dan layar penuh dinilai lebih baik (`-j`).

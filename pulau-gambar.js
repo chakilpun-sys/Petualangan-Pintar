@@ -1,7 +1,7 @@
 // =====================================================================
 // GAMBAR DUNIA PULAU (dipakai pulau.js). Semua digambar dengan SVG, tanpa file gambar.
 // PP.dunia.<nama> = satu dunia lengkap untuk satu game:
-//   laut (Hitung Ceria), kebun (Susun Kata), buku (Tulis), awan (Tangkap Benda), angkasa (Kartu Ajaib), arena (Balapan)
+//   laut (Hitung Ceria), kebun (Susun Kata), buku (Tulis), awan (Tangkap Benda), angkasa (Kartu Ajaib), arena (Balapan), pasar (Warung Panda)
 //   tema(p)   -> warna tempat ke-p            tempat(p) -> gambar tempat itu di peta
 //   dalam(p, w, h, titik) -> pemandangan di dalamnya, titik = posisi level
 //   teman(p)  -> [emoji, nama, makanan]       sebut     -> "Pulau", "Kandang", "Planet", ...
@@ -149,6 +149,21 @@ PP.dunia = (() => {
   const gbBuku = (p, t) => { const w = ["#ef4444", "#3b82f6", "#22c55e", "#f59e0b", "#a855f7", "#ec4899"], c = i => w[(p + i) % 6]; return `<svg viewBox="0 0 200 142" aria-hidden="true"><ellipse cx="100" cy="132" rx="88" ry="10" fill="#000" opacity=".12"/>${[[24, 112, 152, 20, 0], [32, 92, 140, 20, 1], [20, 72, 148, 20, 2]].map(([x, y, l, h, i]) => `<rect x="${x}" y="${y}" width="${l}" height="${h}" rx="5" fill="${c(i)}"/><rect x="${x + 10}" y="${y + 4}" width="${l - 10}" height="${h - 8}" rx="2" fill="#fffbeb"/><path d="M${x + 14} ${y + 8} H${x + l - 3} M${x + 14} ${y + 12} H${x + l - 3}" stroke="#d6d3d1" stroke-width="1"/><rect x="${x + 2}" y="${y}" width="9" height="${h}" rx="4" fill="${c(i)}"/>`).join("")}${di(96, 72, 1, BANGUNAN[(p + 2) % BANGUNAN.length])}${b(t.dekor[0], 48, 72, 0.7)}${b(t.dekor[1], 146, 72, 0.7)}</svg>`; };
   const gbArena = (p, t) => `<svg viewBox="0 0 200 142" aria-hidden="true">${alas(t.tanah, t.tua)}<ellipse cx="100" cy="99" rx="72" ry="19" fill="#475569"/><ellipse cx="100" cy="99" rx="62" ry="14.500" fill="none" stroke="#fff" stroke-width="2" stroke-dasharray="8 7"/><ellipse cx="100" cy="98" rx="44" ry="8.500" fill="${t.tanah}"/><path d="M52 76 L60 50 H140 L148 76Z" fill="#e2e8f0"/><path d="M56 63 H144 M54 69 H146" stroke="#94a3b8" stroke-width="2"/>${[62, 74, 86, 98, 110, 122, 134].map((x, i) => `<circle cx="${x}" cy="${i % 2 ? 60 : 66}" r="3.600" fill="${["#ef4444", "#3b82f6", "#facc15", "#22c55e"][i % 4]}"/>`).join("")}<path d="M56 50 L100 34 L144 50Z" fill="${["#ef4444", "#3b82f6", "#a855f7", "#f97316"][p % 4]}"/>${b("bendera", 100, 38, 0.6)}${b(t.dekor[0], 26, 104, 0.6)}${b(t.dekor[1], 174, 104, 0.6)}<g transform="translate(94 104)">${[0, 1, 2].map(i => [0, 1, 2].map(j => `<rect x="${i * 4}" y="${j * 4}" width="4" height="4" fill="${(i + j) % 2 ? "#fff" : "#111827"}"/>`).join("")).join("")}</g></svg>`;
 
+  // toko di pasar: bangunan, tenda bergaris, papan bergambar dagangan, dan dua peti di depannya
+  const tenda = (x, y, l, t, n, c1, c2) => Array.from({ length: n }, (_, i) => { const w = l / n, a = x + i * w; return `<path d="M${a} ${y} H${a + w} V${y + t} a${w / 2} ${w / 2.4} 0 0 1 ${-w} 0Z" fill="${i % 2 ? c2 : c1}"/>`; }).join("");
+  const peti = (x, y, emo) => `<text x="${x}" y="${y - 7}" font-size="15" text-anchor="middle">${emo}</text><text x="${x + 11}" y="${y - 6}" font-size="15" text-anchor="middle">${emo}</text><path d="M${x - 9} ${y - 9} H${x + 21} L${x + 18} ${y + 6} H${x - 6}Z" fill="#b45309"/><path d="M${x - 8} ${y - 4} H${x + 20} M${x - 7} ${y + 1} H${x + 19}" stroke="#92400e" stroke-width="1.500"/>`;
+  const gbToko = (p, t) => {
+    const k = WARUNG_TOKO[t.id], isi = k.isi ? [k.isi[p % k.isi.length].icon, k.isi[(p + 3) % k.isi.length].icon] : [k.icon, k.icon];
+    return `<svg viewBox="0 0 200 142" aria-hidden="true">${alas(t.tanah, t.tua)}
+      <path d="M50 100 V44 H150 V100Z" fill="${t.dinding}"/><path d="M50 100 V44 H58 V100Z" fill="#000" opacity=".07"/>
+      <path d="M44 46 L56 22 H144 L156 46Z" fill="${t.atap}"/><path d="M56 22 H144 L147 28 H53Z" fill="#fff" opacity=".25"/>
+      <rect x="62" y="68" width="42" height="24" rx="3" fill="#fef9c3" stroke="#92400e" stroke-width="3"/><path d="M83 68 V92" stroke="#92400e" stroke-width="2"/>
+      <path d="M114 100 V74 Q114 68 120 68 H134 Q140 68 140 74 V100Z" fill="#92400e"/><circle cx="135" cy="86" r="2" fill="#fde047"/>
+      ${tenda(46, 46, 108, 11, 9, t.tenda[0], t.tenda[1])}
+      <circle cx="100" cy="24" r="19" fill="#fffbeb" stroke="${t.tenda[0]}" stroke-width="4"/><text x="100" y="32" font-size="22" text-anchor="middle">${k.icon}</text>
+      ${b(t.dekor[0], 30, 104, 0.62)}${b(t.dekor[1], 176, 102, 0.55)}${peti(58, 112, isi[0])}${peti(96, 116, isi[1])}</svg>`;
+  };
+
   // ================= DAFTAR DUNIA =================
   const HEWAN = [["🐰", "Kelinci"], ["🐢", "Kura-kura"], ["🦊", "Rubah"], ["🐨", "Koala"], ["🐧", "Penguin"], ["🦁", "Singa"], ["🐘", "Gajah"], ["🦒", "Jerapah"],
     ["🐵", "Monyet"], ["🐬", "Lumba-lumba"], ["🦉", "Burung Hantu"], ["🐯", "Harimau"], ["🐿️", "Tupai"], ["🦔", "Landak"], ["🐸", "Katak"], ["🦄", "Unicorn"],
@@ -160,7 +175,7 @@ PP.dunia = (() => {
     makasih: nm => `${nm} senang sekali! Terima kasih sudah menolong!`, hore: nm => `${nm} selamat!`, ikut: nm => `${nm} ikut berpetualang!`
   };
   const buatDunia = o => {
-    const daftarTeman = o.teman || HEWAN, tema = o.temaTeman ? p => o.TEMA[daftarTeman[(p - 1) % daftarTeman.length][3]] : p => o.TEMA[(p - 1) % o.TEMA.length];
+    const daftarTeman = o.teman || HEWAN, tema = o.temaDi ? p => o.TEMA.find(x => x.id === o.temaDi(p)) : o.temaTeman ? p => o.TEMA[daftarTeman[(p - 1) % daftarTeman.length][3]] : p => o.TEMA[(p - 1) % o.TEMA.length];
     return Object.assign({ kata: TOLONG, ikon: ["🔒", "🔓"], lengkung }, o, {
       tema, teman: p => daftarTeman[(p - 1) % daftarTeman.length], tempat: p => o.gambar(p, tema(p)), dalam: (p, w, h, titik) => dalam(tema(p), w, h, titik), kabut: kabut(...(o.warnaKabut || ["#fff", "#dbeafe"]))
     });
@@ -240,6 +255,26 @@ PP.dunia = (() => {
         { id: "salju", latar: "salju", naik: "🏎️", hias: ["⛄", "❄️", "🌲"], laut: "#cfe6f5", tanah: "#f1f8ff", tua: "#a9cfe8", pasir: "#dbeafe", jalan: "#94a3b8", langit: ["#a5d8ff", "#eff8ff"], dekor: ["cemaraSalju", "kerucut", "batuSalju"] },
         { id: "angkasaA", latar: "malam", naik: "🏎️", hias: ["🌙", "⭐", "🪐"], laut: "#9b8cf0", tanah: "#a78bfa", tua: "#6d28d9", pasir: "#c4b5fd", jalan: "#475569", langit: ["#818cf8", "#e0e7ff"], dekor: ["kristal", "bendera", "bintang"] }
       ]
+    }),
+    // tiap tema = satu toko di data-warung.js (id sama); tenda, dinding, atap juga dipakai layar warungnya
+    pasar: buatDunia({
+      id: "pasar", sebut: "Toko", gambar: gbToko, temaDi: warungToko, pergi: "Mampir ke", ikonPergi: "🛒", temanTampak: true, warnaKabut: ["#cbd5e1", "#94a3b8"], petaLangit: ["#fb923c", "#fed7aa"],
+      penghuni: ["🌳", "⛲", "🌷", "🏠", "🌲", "🚲", "🌻", "🏡"], teman: HEWAN.slice(3, 25).concat(HEWAN.slice(0, 3)), ikon: ["🧺", "💰"],
+      kendaraan: `<path d="M4 18 H14 L24 52 H68" stroke="#475569" stroke-width="5" fill="none" stroke-linecap="round" stroke-linejoin="round"/><path d="M17 26 H76 L68 48 H23Z" fill="#fbbf24"/><path d="M19 33 H73 M21 40 H71 M34 26 L37 48 M48 26 V48 M61 26 L57 48" stroke="#b45309" stroke-width="2.500"/>${roda(31, 62, 7)}${roda(62, 62, 7)}`,
+      kata: { misi: nm => `Bantu ${nm} berjualan!`, buka: nm => `${nm} butuh bantuan di tokonya.`, minta: nm => `Aku ${nm}! Tokoku ramai sekali. Selesaikan semua level dulu!`, makasih: nm => `${nm} senang sekali! Dagangannya laris!`, hore: nm => `Dagangan ${nm} laris manis!`, ikut: nm => `${nm} jadi pelanggan setiamu!` },
+      TEMA: [
+        ["buah", "kotak", "🛵", ["🍎", "🌳", "🍌"], "#a8dd8f", "#86efac", "#16a34a", ["#bbf7d0", "#f0fdf4"], ["pohon", "bunga", "pohon"], ["#ef4444", "#fff"], "#fef3c7", "#15803d"],
+        ["sayur", "hijau", "🚜", ["🥕", "🌿", "🌽"], "#b7d98b", "#bef264", "#65a30d", ["#d9f99d", "#f7fee7"], ["bunga", "pohon", "jamur"], ["#22c55e", "#fff"], "#ecfccb", "#a16207"],
+        ["roti", "pagi", "🚲", ["🍩", "🏠", "🍪"], "#f7d49a", "#fed7aa", "#ea580c", ["#fdba74", "#fff7ed"], ["bunga", "permen", "bunga"], ["#f472b6", "#fff"], "#fff1f2", "#9d174d"],
+        ["makanan", "kotak", "🛵", ["🍜", "🌳", "🍚"], "#f3c6a5", "#fcd34d", "#d97706", ["#fcd34d", "#fffbeb"], ["pohon", "batu", "pohon"], ["#f97316", "#fff7ed"], "#fef9c3", "#b91c1c"],
+        ["mainan", "langit", "🛴", ["🎈", "☁️", "🪁"], "#b5d4f7", "#93c5fd", "#2563eb", ["#93c5fd", "#eff6ff"], ["permen", "bintang", "permen"], ["#3b82f6", "#fde047"], "#e0f2fe", "#7c3aed"],
+        ["sekolah", "rak", "🚲", ["📘", "🌳", "✏️"], "#f6dd8f", "#fde68a", "#ca8a04", ["#fde68a", "#fefce8"], ["pensil", "krayon", "tumpuk"], ["#facc15", "#1d4ed8"], "#dbeafe", "#1e40af"],
+        ["baju", "ungu", "🛵", ["👗", "🌷", "🧢"], "#dcc7f5", "#d8b4fe", "#9333ea", ["#d8b4fe", "#faf5ff"], ["bunga", "kristal", "bunga"], ["#a855f7", "#fff"], "#fae8ff", "#6b21a8"],
+        ["musik", "malam", "🚙", ["🎵", "⭐", "🎶"], "#a9aef2", "#a5b4fc", "#4f46e5", ["#a5b4fc", "#eef2ff"], ["bintang", "kristal", "bintang"], ["#4f46e5", "#fbbf24"], "#e0e7ff", "#312e81"],
+        ["burger", "gurun", "🛹", ["🍔", "🌵", "🍟"], "#f5c98b", "#fdba74", "#c2410c", ["#fdba74", "#fff7ed"], ["kaktus", "batu", "kaktus"], ["#dc2626", "#fde047"], "#fef3c7", "#7f1d1d"],
+        ["eskrim", "salju", "🛷", ["🍦", "❄️", "🍧"], "#bfe6f5", "#cffafe", "#06b6d4", ["#a5f3fc", "#ecfeff"], ["cemaraSalju", "batuSalju", "permen"], ["#06b6d4", "#fff"], "#fce7f3", "#0e7490"],
+        ["sate", "pantai", "🚲", ["🍡", "🌴", "🍓"], "#f3dd9b", "#fde68a", "#f59e0b", ["#67e8f9", "#fefce8"], ["palem", "payung", "palem"], ["#14b8a6", "#fff"], "#fef9c3", "#0f766e"]
+      ].map(([id, latar, naik, hias, laut, tanah, tua, langit, dekor, tenda, dinding, atap]) => ({ id, latar, naik, hias, laut, tanah, tua, langit, dekor, tenda, dinding, atap, pasir: "#f5e6c8", jalan: "#e7dcc8" }))
     })
   };
 })();

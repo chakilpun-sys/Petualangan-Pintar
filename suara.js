@@ -34,13 +34,17 @@
     [/^(?!itu |yang |semua |ini |mana |cari |ada )(.+?) (?:itu|termasuk) (?!yang)(.+)$/i, (x, y) => [`Itu ${x}.`, `Termasuk ${y}.`]],
     [/^(?!itu |yang |semua |ini |mana |cari |ada |kumpulkan |tangkap |hewan |buah |sayur |bentuk |kendaraan |pakaian )(.+?) itu yang berwarna (.+)$/i, (x, y) => [`Itu ${x}.`, `Warnanya ${y}.`]],
     [/^(?!itu |yang |semua |ini |mana |cari |ada |kumpulkan |tangkap |hewan |buah |sayur |bentuk |kendaraan |pakaian )(.+?) berwarna (.+)$/i, (x, y) => [`Itu ${x}.`, `Warnanya ${y}.`]],
-    [/^((?:pulau|kandang|buku|awan|planet|arena) \d+) (masih terkunci|sudah selesai|selesai)$/i, (a, b) => [`${besar(a)}.`, `${besar(b)}.`]],
-    [/^selesaikan ((?:pulau|kandang|buku|awan|planet|arena|level) \d+) dulu yuk$/i, a => ["Selesaikan dulu ya!", `${besar(a)}.`]],
-    [/^yuk (?:\S+ ){1,2}((?:pulau|kandang|buku|awan|planet|arena) \d+)$/i, a => ["Yuk kita berangkat!", `${besar(a)}.`]],
+    [/^((?:pulau|kandang|buku|awan|planet|arena|toko) \d+) (masih terkunci|sudah selesai|selesai)$/i, (a, b) => [`${besar(a)}.`, `${besar(b)}.`]],
+    [/^selesaikan ((?:pulau|kandang|buku|awan|planet|arena|toko|level) \d+) dulu yuk$/i, a => ["Selesaikan dulu ya!", `${besar(a)}.`]],
+    [/^yuk (?:\S+ ){1,2}((?:pulau|kandang|buku|awan|planet|arena|toko) \d+)$/i, a => ["Yuk kita berangkat!", `${besar(a)}.`]],
     [/^kamu dapat stiker (emas )?(.+)$/i, (e, x) => [e ? "Kamu dapat stiker emas!" : "Kamu dapat stiker!", `${besar(x)}.`]],
     [/^kumpulkan (\d+) bintang lagi untuk membuka telur kejutan$/i, n => [`${n} bintang lagi.`, "Untuk membuka telur kejutan!"]],
     [/^(naik ke level) (\d+)$/i, (a, n) => ["Naik level!", `Level ${n}.`]],
     [/^warnai (.+) dengan warna (.+)$/i, (x, w) => [`Warnai ${x}!`, `Pakai warna ${w}!`]],
+    // Warung Panda
+    [/^(tambah|kurangi) (\d+ .+)$/i, (a, x) => [`${besar(a)}!`, `${x}.`]],
+    [/^(?!uangnya|ini )(.+) (tidak dipesan|kebanyakan|masih kurang|tidak jadi)$/i, (x, a) => [`${besar(x)}.`, `${besar(a)}.`]],
+    [/^(?!baru|itu|harganya|uangku|kembaliannya|semuanya|tolong)(\p{L}[\p{L} -]*) (\d+ ribu)$/iu, (x, n) => [`${besar(x)}.`, `${n}.`]],
     [/^(yang .+), atau (yang .+)$/i, (a, b) => [`${besar(a)}.`, `Atau ${b.toLowerCase()}?`]]
   ];
   function urai(k) {                                                // satu kalimat -> potongan pengganti, atau null

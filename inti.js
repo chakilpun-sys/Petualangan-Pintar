@@ -4,7 +4,7 @@
 // bintang/telur/stiker, naik-turun level, menu, pengaturan.
 // Setiap game mendaftar lewat PP.daftar({...}) di file game-*.js.
 // =====================================================================
-const APP_VERSION = "2026.12.23-n";
+const APP_VERSION = "2026.12.23-o";
 const MAX_LEVEL = 10;
 const BENAR_NAIK = 5;   // jawaban benar berturut-turut untuk naik level
 const SALAH_TURUN = 3;  // salah berturut-turut untuk turun level
@@ -94,7 +94,7 @@ const STORAGE_KEY = "petualangan_pintar_v5";
 function load(key) {
   try { return JSON.parse(localStorage.getItem(key) || "null"); } catch (e) { return null; }
 }
-const GAME_IDS = ["kata", "angka", "tangkap", "balap", "kartu", "warna", "tulis"];
+const GAME_IDS = ["kata", "angka", "tangkap", "balap", "kartu", "warna", "tulis", "warung"];
 
 const S = (PP.state = {
   stars: 0,
@@ -850,8 +850,8 @@ PP.tap($("hero"), () => { PP.sfx.pop(); PP.greet(); });
 // Korsel game: satu game besar di tengah, tetangganya mengecil, memutar, dan memudar di kiri dan kanan. Digeser berputar tanpa ujung.
 // Ketuk yang di tengah = main, ketuk yang di samping = geser ke sana. Narator menyebut nama game yang sedang di tengah.
 // dunia = pemandangan di belakangnya (pulau-gambar.js), mengikuti tempat yang sedang dimainkan. Game baru tanpa dunia memakai sanggar.
-const DUNIA_MENU = { kartu: "angkasa", tangkap: "awan", tulis: "buku", warna: "sanggar", kata: "kebun", balap: "arena", angka: "laut" };
-const URUTAN_MENU = ["angka", "kata", "tulis", "tangkap", "kartu", "balap", "warna"];
+const DUNIA_MENU = { kartu: "angkasa", tangkap: "awan", tulis: "buku", warna: "sanggar", kata: "kebun", balap: "arena", angka: "laut", warung: "pasar" };
+const URUTAN_MENU = ["angka", "kata", "tulis", "warung", "tangkap", "kartu", "balap", "warna"];
 const korsel = (() => {
   let luar, kartu = [], latar = [], daftar = [], n = 0, pos = 0, tuju = 0, raf = 0, terakhirT = 0, seret = null, tengah = -1, sebutT = 0, pergi = false;
   const mod = i => ((i % n) + n) % n;
