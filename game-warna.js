@@ -338,12 +338,9 @@
       });
       return ok / Math.max(1, ch.part.probes.length) > 0.5;
     }
-    function setHint() {
-      pal.querySelectorAll(".wr-sw").forEach(s => s.classList.toggle("hint", !!ch && +s.dataset.i === ch.ci));
-    }
     function nextChallenge() {
       if (chDone >= nTantang) {
-        ch = null; setHint(); fitTarget();
+        ch = null; fitTarget();
         say("Bebas! Warnai sesukamu!");
         return;
       }
@@ -353,7 +350,7 @@
       sudah.add(part);
       let c; do { c = PP.rand(0, COLORS.length - 1); } while (["hitam", "cokelat", "abu-abu"].includes(COLORS[c][0]));
       ch = { part, ci: c };
-      setHint(); fitTarget();
+      fitTarget();                                                   // warna yang benar sengaja tidak ditandai: anak mencari sendiri
       say(`🎯 Warnai ${part.n} dengan warna ${COLORS[c][0]}!`, `Warnai ${part.n} dengan warna ${COLORS[c][0]}!`);
     }
     function afterPaint() {
@@ -365,7 +362,7 @@
       if (stars < 3 && lama < 3) { stars++; PP.addStar(1); PP.save(); PP.renderTop(); }
       const nm = PP.name();
       PP.speak(PP.pick(["Hebat!", "Pintar!", "Keren sekali!", nm ? `Bagus ${nm}!` : "Bagus!"]));
-      ch = null; setHint(); fitTarget();
+      ch = null; fitTarget();
       setTimeout(() => { if (PP.alive(myTok)) { busy = false; nextChallenge(); } }, 1500);
     }
 

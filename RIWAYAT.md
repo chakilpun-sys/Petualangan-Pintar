@@ -127,6 +127,10 @@ Aplikasi edukasi untuk Karin (4 tahun), dibuat pemilik sendiri. PWA (HTML/CSS/JS
 - Diperbaiki sekalian: soal lawan kata di Balapan bisa punya dua pilihan sama ("dalam, dalam").
 - `rekam/daftar.py`: kalimat baru ditambahkan, kalimat dari hitungan lama tidak hilang.
 
+### 2026.12.23-m: Gambar Hidup, warna yang benar tidak ditandai lagi
+- Permintaan pemilik: setelah narator menyebut warna, tombol warna yang benar dulu berdenyut. Sekarang tidak; anak mencari sendiri. Garis tepi jingga pada bagian yang harus diwarnai tetap ada.
+- Pengamatan pemilik: Karin hanya memakai Isi, kuas (Coret) tidak pernah. Isi jangan dihilangkan. Usulan kuas hias menunggu persetujuan.
+
 ## Sudah dites di HP anak
 - Balapan Panda, Hitung Ceria, Susun Kata, Tangkap Benda, Kartu Ajaib: dinyatakan aman oleh pemilik (2026-12-16).
 - Gambar Hidup: pemilik sudah mencoba di HP anak (2026-12-17). Zoom dan layar penuh dinilai lebih baik (`-j`).
