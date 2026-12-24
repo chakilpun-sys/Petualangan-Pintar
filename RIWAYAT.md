@@ -149,6 +149,11 @@ Aplikasi edukasi untuk Karin (4 tahun), dibuat pemilik sendiri. PWA (HTML/CSS/JS
 - Pelajaran: `PP.sample(pool, 0)` mengembalikan satu benda, bukan kosong. Ketahuan dari gambar layar (materi "satu barang" memberi dua barang), bukan dari uji aturan.
 - `rekam/daftar.py`: kalimat Warung Panda masuk; kalimat yang sangat jarang tidak dibawa terus. Total sekitar 8.700 kalimat.
 
+### 2026-12-24: rekaman hari kedua
+- 586 dari 600 kalimat lulus, total 1.276. Pemeriksa sudah stabil, jadi pemeriksaan harian dihentikan.
+- Urutan rekaman diubah: 681 kalimat yang dipakai di dua tempat pertama semua game didahulukan (Balapan tadinya 0% di arena 1).
+- Kata berakhiran "el" (apel, wortel) sering tertulis "apa"/"warta" oleh pengenal suara. Belum pasti rekamannya yang salah; minta pemilik mendengarkan.
+
 ## Sudah dites di HP anak
 - Balapan Panda, Hitung Ceria, Susun Kata, Tangkap Benda, Kartu Ajaib: dinyatakan aman oleh pemilik (2026-12-16).
 - Gambar Hidup: pemilik sudah mencoba di HP anak (2026-12-17). Zoom dan layar penuh dinilai lebih baik (`-j`).

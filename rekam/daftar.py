@@ -55,7 +55,7 @@ try:
     def buka():
       pg=b.new_context(service_workers="block").new_page(); pg.goto(f"http://localhost:{port}/index.html"); pg.wait_for_timeout(700); pg.evaluate("()=>{PP.state.childName='karin';document.getElementById('btn-start').classList.remove('hidden');document.getElementById('btn-start').click()}"); pg.wait_for_timeout(600); return pg
     pg=buka(); tambah(pg.evaluate(UMUM),1)
-    for (p0,p1,ul,bb) in ((1,4,4,3),(5,10,2,1.2),(11,20,1,.5)):
+    for (p0,p1,ul,bb) in ((1,2,6,25),(1,4,4,3),(5,10,2,1.2),(11,20,1,.5)):
       for g in ["kata","angka","tangkap","kartu","tulis","balap","warung"]:
         pg=buka(); c=pg.evaluate(JS,[g,p0,p1,ul]); tambah(c,bb); print(p0,p1,g,len(c),"total",len(T),flush=True); pg.close()
     b.close()
