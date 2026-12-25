@@ -6,7 +6,7 @@ try:
   with sync_playwright() as p:
     b=p.chromium.launch(executable_path="/usr/bin/google-chrome",args=["--no-sandbox"]); pg=b.new_context(viewport={"width":414,"height":820},service_workers="block").new_page(); errs=[]; pg.on("pageerror",lambda e:errs.append(str(e))); L=[]
     pg.goto("http://localhost:8863/index.html"); pg.wait_for_timeout(800)
-    pg.evaluate("()=>{document.getElementById('btn-start').classList.remove('hidden');document.getElementById('btn-start').click();window.UC=[];PP.speak=t=>{UC.push(t);return Promise.resolve()};}"); pg.wait_for_timeout(1200)
+    pg.evaluate("()=>{document.getElementById('btn-start').classList.remove('hidden');document.getElementById('btn-start').click();window.UC=[];PP.speak=t=>{UC.push(t);return Promise.resolve()};PP.state.fullName='Siti Rahmawati';}"); pg.wait_for_timeout(1200)
     print(json.dumps(pg.evaluate("""()=>{const e=new Set(),n={},c={};let dbl=0,tot=0;for(let r=0;r<30;r++)for(let p=1;p<=45;p++)for(let l=1;l<=5;l++){const a=PP.tulisUji.buat(p,l,5),k=new Set();a.forEach(q=>{tot++;n[q.j]=(n[q.j]||0)+1;if(k.has(q.kunci))dbl++;k.add(q.kunci);(c[q.j]=c[q.j]||[]).push(q);
       q.words.forEach(w=>{for(const ch of w)if(!TULIS_GLYPH[ch])e.add('tanpa bentuk '+ch+' di '+w);if(w.length>12)e.add('panjang '+w)});
       if(q.j==='hitung'){const v=eval(q.rumus.replace('=','').replace('−','-').replace('×','*'));if(String(v)!==q.words[0]||v<0)e.add('hitung '+q.rumus+q.words[0])}})}window.C=c;return {tot,dbl,n,e:[...e].slice(0,10),kal:c.kalimat.slice(0,6).map(x=>x.praise)}}"""),ensure_ascii=False))

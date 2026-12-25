@@ -156,11 +156,23 @@ Aplikasi edukasi untuk Karin (4 tahun), dibuat pemilik sendiri. PWA (HTML/CSS/JS
 
 ### 2026-12-24 (malam): nama lengkap anak dihapus dari catatan ini
 - Disetujui pemilik, karena repo ini publik. Hanya dokumen, versi game tidak berubah. Jangan menulis nama lengkap anak di catatan lagi.
-- Namanya masih ada di `data-tulis.js`, `game-tulis.js`, `rekam/daftar.json` (dipakai game Tulis dan rekaman narator), dan di riwayat commit lama. Belum diputuskan pemilik.
+- Namanya masih ada di `data-tulis.js`, `game-tulis.js`, `rekam/daftar.json` (dipakai game Tulis dan rekaman narator), dan di riwayat commit lama. Belum diputuskan pemilik. (Kode dan daftar rekaman dibereskan 2026-12-26, lihat di bawah.)
+
+### 2026.12.26-a: nama lengkap anak pindah ke Pengaturan
+- Disetujui pemilik. Nama lengkap diketik sekali di Pengaturan, hanya tersimpan di HP itu (`fullName` di simpanan, dibaca lewat `PP.fullName()`). Tidak ada lagi di kode maupun `rekam/daftar.json`. Kalimat yang menyebutnya dibaca suara HP, tidak direkam.
+- Kalau belum diisi, soal nama lengkap diganti menulis nama panggilan, jadi game tetap jalan.
+- Hanya huruf a-z yang dipakai (tanda petik dan aksen dibuang), boleh lebih dari dua kata.
+- Diuji di browser: kosong, terisi, isian aneh, pembaruan dari simpanan lama (bintang dan buku tetap), layar 320 dan 414, robot menulis 32 level. Belum dites di iPhone Karin.
+- Masih ada: nama lengkap di riwayat commit lama. Membersihkannya berarti menulis ulang seluruh riwayat repo; belum diputuskan.
+
+### 2026-12-26: kabar pemilik dan rekaman hari ketiga
+- Pemilik: Warung Panda, menu geser, Balapan, dan kuas Hias "sudah bagus". Kata "apel" di Toko Buah terdengar baik.
+- Rekaman 25 Des: 587 dari 600 lulus, total 1.863 dari 8.668 kalimat. Dari 700 kalimat teratas tinggal 90.
 
 ## Sudah dites di HP anak
 - Balapan Panda, Hitung Ceria, Susun Kata, Tangkap Benda, Kartu Ajaib: dinyatakan aman oleh pemilik (2026-12-16).
 - Gambar Hidup: pemilik sudah mencoba di HP anak (2026-12-17). Zoom dan layar penuh dinilai lebih baik (`-j`).
+- Warung Panda, menu geser, Balapan dengan lawan menempel, kuas Hias (`2026.12.23-o`): dinilai "sudah bagus" oleh pemilik (2026-12-26).
 
 ## Belum dikerjakan
 - Tema menu utama mengikuti dunia pulau: dikerjakan terakhir, setelah semua game.

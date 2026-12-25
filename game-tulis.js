@@ -191,9 +191,13 @@
       return jadi({ words: [k], emoji: "👂", ref: "ingatan", tunjuk: "Dengar, lalu tulis!", say: `Dengar, lalu tulis. ${k}`, praise: k });
     }
     if (type === "namaKarin") return jadi({ words: ["karin"], emoji: "🙂", tunjuk: "Tulis namamu, Karin!", say: "Tulis namamu, karin", praise: "karin" });
-    if (type === "namaLengkap") return jadi({ words: ["khairina", "mizani"], emoji: "✍️", besarDi: c.ketat ? "semua" : "", tunjuk: "Tulis nama lengkapmu!", say: "Tulis nama lengkapmu. Kata pertama, khairina", praise: "khairina mizani" });
+    if (type === "namaLengkap") {                                  // dari Pengaturan; kalau belum diisi, menulis nama panggilan
+      const nl = PP.fullName();
+      if (!nl.length) return Object.assign(makeItem("namaKarin", c), { besarDi: c.ketat ? "semua" : "" });
+      return jadi({ words: nl, emoji: "✍️", besarDi: c.ketat ? "semua" : "", tunjuk: "Tulis nama lengkapmu!", say: `Tulis nama lengkapmu. ${nl.length > 1 ? "Kata pertama, " : ""}${nl[0]}`, praise: nl.join(" ") });
+    }
     if (type === "kapital") {
-      const nm = PP.pick(TULIS_NAMA_KAPITAL);
+      const nm = PP.pick(TULIS_NAMA_KAPITAL.concat(PP.fullName()));
       return jadi({ words: [nm], emoji: "🔠", besarDi: "semua", tunjuk: c.ref === "ingatan" ? "Huruf pertama pakai huruf besar!" : `Tulis ${besar(nm)}, huruf pertama besar`, say: `Tulis ${nm}. Huruf pertama pakai huruf besar`, praise: nm });
     }
     // kalimat: ditulis kata demi kata, kata pertama berawalan huruf besar
@@ -431,7 +435,7 @@
     info(p) { const { m, ke } = materiDi(p); return { nama: m.nama, icon: m.icon, baru: ke === 0 }; },
     buat,
     tampil(q, el, a) { teardown(); stage = el; api = a; round(q); },
-    kenalan(p, el) { const { m } = materiDi(p); (m.contoh || []).forEach(t => el.append(contoh(t))); if (m.pesan) el.append(PP.el("div", "kt-contoh", m.pesan)); return m.kata; },
+    kenalan(p, el) { const { m } = materiDi(p), isi = x => (typeof x === "function" ? x() : x); (isi(m.contoh) || []).forEach(t => el.append(contoh(t))); if (m.pesan) el.append(PP.el("div", "kt-contoh", m.pesan)); return isi(m.kata); },
     berhenti: teardown
   });
   Object.assign(PP.tulisUji, { buat, materiDi, makeItem, tampil(q, el, a) { teardown(); stage = el; api = a; round(q); } });

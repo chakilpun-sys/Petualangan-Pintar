@@ -93,14 +93,15 @@ const TULIS_MATERI = [
   { id: "kata3", nama: "Kata Pendek", icon: "📝", tempat: 2, contoh: ["api"], pesan: "🔥 api", kata: "Sekarang menulis kata, satu huruf demi satu huruf. Api!",
     campur: t => ({ kata: { min: 3, maks: _tl(3, 4, t), ref: _tr(t), w: 80 }, angka: { maks: 9, ref: "ingatan", w: 20 } }) },
   { id: "nama", nama: "Menulis Nama", icon: "🙂", tempat: 1, contoh: ["karin"], kata: "Sekarang menulis namamu sendiri. Karin!",
-    campur: t => ({ namaKarin: { ref: _tr(t), w: 20 }, kata: { min: 3, maks: 5, ref: "tampil", w: 60 }, huruf: { set: "khairnmz", ref: "ingatan", w: 20 } }) },
+    campur: t => ({ namaKarin: { ref: _tr(t), w: 20 }, kata: { min: 3, maks: 5, ref: "tampil", w: 60 }, huruf: { set: [...new Set("karin" + PP.fullName().join(""))].join(""), ref: "ingatan", w: 20 } }) },
   { id: "besar", nama: "Huruf Besar", icon: "🔠", tempat: 3, contoh: ["ABG"], kata: "Ini huruf besar. A, b, g besar. Sekarang tulis huruf besarnya ya!",
     campur: t => ({ kapitalHuruf: { set: TULIS_HURUF_SEMUA, ref: _tr(t), w: 80 }, kata: { min: 4, maks: 5, ref: "sekilas", w: 20 } }) },
   { id: "puluhan", nama: "Angka Puluhan", icon: "🔢", tempat: 2, contoh: ["10 25"], kata: "Angka puluhan ditulis dengan dua angka. Sepuluh. Dua puluh lima.",
     campur: t => ({ angka: { min: 10, maks: _tl(20, 99, t), ref: _tr(t), w: 75 }, kata: { min: 4, maks: 5, ref: "sekilas", w: 25 } }) },
   { id: "kata5", nama: "Kata Bergambar", icon: "🖼️", tempat: 3, contoh: ["kuda"], pesan: "🐴 kuda", kata: "Lihat gambarnya, lalu tulis namanya. Kuda!",
     campur: t => ({ kata: { min: 4, maks: _tl(4, 6, t), ref: _tr(t), w: 90 }, namaKarin: { ref: "ingatan", w: 10 } }) },
-  { id: "lengkap", nama: "Nama Lengkap", icon: "🏅", tempat: 2, contoh: ["khairina", "mizani"], kata: "Ini nama lengkapmu. Khairina Mizani!",
+  { id: "lengkap", nama: "Nama Lengkap", icon: "🏅", tempat: 2, contoh: () => (PP.fullName().length ? PP.fullName() : ["karin"]),
+    kata: () => (PP.fullName().length ? `Ini nama lengkapmu. ${PP.fullName().map(x => x.charAt(0).toUpperCase() + x.slice(1)).join(" ")}!` : "Sekarang menulis namamu sendiri. Karin!"),
     campur: t => ({ namaLengkap: { ref: _tr(t), w: 25 }, kata: { min: 4, maks: 6, ref: "sekilas", w: 50 }, angka: { min: 10, maks: 99, ref: "ingatan", w: 25 } }) },
   { id: "hitung", nama: "Tulis Jawaban", icon: "➕", tempat: 2, contoh: ["5"], pesan: "2 + 3 = 5", kata: "Sekarang berhitung sambil menulis. Dua ditambah tiga, tulis lima!",
     campur: t => ({ hitung: { maks: _tl(6, 20, t), w: 80 }, kata: { min: 4, maks: 6, ref: "ingatan", w: 20 } }) },
@@ -116,5 +117,5 @@ const TULIS_MATERI = [
     campur: t => ({ kalimat: { maks: _tl(16, 24, t), ref: "ingatan", w: 40 }, dikte: { min: _tl(5, 8, t), maks: _tl(8, 12, t), w: 30 }, hitung: { maks: _tl(50, 100, t), kali: true, w: 20 }, kapital: { ref: "ingatan", w: 10 } }) }
 ];
 
-// dipakai untuk tantangan huruf kapital (huruf pertama harus huruf besar)
-const TULIS_NAMA_KAPITAL = "karin khairina mizani ayah mama dina budi siti ali rara doni bogor jakarta bandung bali medan solo aceh papua surabaya senin selasa rabu kamis jumat sabtu minggu januari maret april juni juli agustus indonesia jawa".split(" ");
+// dipakai untuk tantangan huruf kapital (huruf pertama harus huruf besar); nama lengkap dari Pengaturan ditambahkan di game-tulis.js
+const TULIS_NAMA_KAPITAL = "karin ayah mama dina budi siti ali rara doni bogor jakarta bandung bali medan solo aceh papua surabaya senin selasa rabu kamis jumat sabtu minggu januari maret april juni juli agustus indonesia jawa".split(" ");

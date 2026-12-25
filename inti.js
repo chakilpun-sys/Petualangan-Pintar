@@ -4,7 +4,7 @@
 // bintang/telur/stiker, naik-turun level, menu, pengaturan.
 // Setiap game mendaftar lewat PP.daftar({...}) di file game-*.js.
 // =====================================================================
-const APP_VERSION = "2026.12.23-o";
+const APP_VERSION = "2026.12.26-a";
 const MAX_LEVEL = 10;
 const BENAR_NAIK = 5;   // jawaban benar berturut-turut untuk naik level
 const SALAH_TURUN = 3;  // salah berturut-turut untuk turun level
@@ -103,6 +103,7 @@ const S = (PP.state = {
   openedEggs: 0,
   stickers: [],
   childName: "",
+  fullName: "",                    // nama lengkap: diketik orang tua di Pengaturan, tidak pernah ditulis di kode
   musicOn: true,
   soundOn: true,
   blind: false,
@@ -586,6 +587,8 @@ PP.active = () => active;
 PP.level = (id = active && active.id) => S.levels[id] || 1;
 PP.newRound = () => ++token;
 PP.alive = t => t === token && !!active;
+// nama lengkap per kata, huruf kecil a-z saja (yang bisa ditulis di game Tulis); kosong kalau belum diisi
+PP.fullName = () => String(S.fullName || "").normalize("NFD").toLowerCase().split(/\s+/).map(x => x.replace(/[^a-z]/g, "")).filter(Boolean);
 PP.name = () => (S.childName || "").trim().replace(/(^|\s)([a-zà-ÿ])/g, (m, a, b) => a + b.toUpperCase());
 
 const guidePanda = $("guide-panda");
@@ -1008,6 +1011,7 @@ function updateDiag() {
 PP.tap($("btn-settings"), () => {
   PP.sfx.tap();
   $("set-name").value = S.childName;
+  $("set-fullname").value = S.fullName;
   $("set-music").checked = S.musicOn;
   $("set-sound").checked = S.soundOn;
   const lg = $("set-levels");
@@ -1040,6 +1044,7 @@ PP.tap($("btn-test"), () => {
 });
 PP.tap($("btn-save"), () => {
   S.childName = $("set-name").value.trim();
+  S.fullName = $("set-fullname").value.trim();
   const wasMusic = S.musicOn;
   S.musicOn = $("set-music").checked;
   S.soundOn = $("set-sound").checked;
